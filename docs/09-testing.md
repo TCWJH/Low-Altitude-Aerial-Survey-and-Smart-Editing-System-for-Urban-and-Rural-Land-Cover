@@ -126,6 +126,20 @@ Tests       15 passed (15)
 `GET /actuator/health` → `{"status":"UP"}`；
 `GET /actuator/prometheus` → 23 KB 指标（`http_server_requests_seconds_count`、`jvm_memory_used_bytes`、`hikaricp_connections_active`、`process_uptime_seconds` 等）。
 
+> 前端 nginx 的 `:3000` 只代理 `/api`，`/actuator/*` 必须直接访问 `:8000`。
+
+## 10.1 CI（GitHub Actions，已实跑通过）
+
+`.github/workflows/ci.yml` 在 `main` 上的第一次运行（run `48139102179`）三个 job 全绿：
+
+| job | 内容 | 结果 |
+| --- | --- | --- |
+| 后端（JUnit 110 条） | Ubuntu runner + `postgis/postgis:15-3.3` + `redis:7.2-alpine` service，`mvn -B test` | ✅ success |
+| 前端（Vitest 15 条） | `npm ci` → `npm test` → `npx tsc --noEmit` → `npm run build` | ✅ success |
+| 端到端（contract §7 二十步） | 干净 runner 上 `docker compose up -d --build --wait` 后跑 `node tests/e2e-acceptance.mjs` | ✅ success |
+
+这条证据的意义：不是只在我这台机器能跑——**换一台没有模型权重、没有数据库的干净 Linux 机器，从源码 build 也能 20/20 通过**。
+
 ## 11. 未覆盖与已知限制
 
 - 50 张影像上限、200 MB 单文件上限：仅做了代码级校验，没有端到端用例。

@@ -83,7 +83,7 @@
 
 - **TTA**：推理请求可带 `"tta": true`，对 4 个翻转分别推理再平均（约 2.3× 耗时，图斑碎片 188→102）。后端不再对学习型模型强制关闭该开关。
 - **模型按需加载**：`/infer/health` 返回 `models[]`，不可用的权重返回 503「所选地表分割权重未安装或无法加载」，不会静默降级。
-- **CI**：`.github/workflows/ci.yml` 分三个 job——后端 `mvn test`（GitHub Actions 起 PostGIS + Redis service）、前端 `npm test` + `tsc --noEmit` + 构建、端到端 `docker compose up --build --wait` 后跑 `tests/e2e-acceptance.mjs`。
+- **CI**：`.github/workflows/ci.yml` 分三个 job——后端 `mvn test`（GitHub Actions 起 PostGIS + Redis service）、前端 `npm test` + `tsc --noEmit` + 构建、端到端 `docker compose up --build --wait` 后跑 `tests/e2e-acceptance.mjs`。**三个 job 已在 `main` 上实跑全绿**（run `48139102179`），即干净 Linux 机器从源码构建也能 20/20 通过。
 
 ## 开发与协作
 
