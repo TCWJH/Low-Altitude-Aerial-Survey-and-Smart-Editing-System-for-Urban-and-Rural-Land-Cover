@@ -12,6 +12,8 @@ import {
   type CreateTaskRequest,
   type ExportCrs,
   type ExportFormat,
+  type HarmonizeRequest,
+  type HarmonizeResult,
   type ImageItem,
   type ImageUploadResponse,
   type InferenceModel,
@@ -268,6 +270,28 @@ export const imagesApi = {
       return mockDb.deleteImage(imageId, getCurrentUserOrThrow());
     }
     await apiClient.delete(`/images/${imageId}`);
+  },
+
+  /**
+   * 契约 §4.3 #15：POST /api/v1/tasks/{id}/harmonize
+   * 把本期影像灰度对齐到参考期；会重写底图，耗时随影像体积增长，故单独放宽超时。
+   */
+  async harmonize(taskId: string, payload: HarmonizeRequest): Promise<HarmonizeResult> {
+    if (USE_MOCK) {
+      // mock 没有真实像素可算，返回一次「空成功」，让页面流程可完整走通而不误报失败
+      return {
+        images: [],
+        method: 'histogram_match',
+        gain: 1,
+        offset: 0,
+        reference_task_id: payload.reference_task_id,
+        normalized: 0,
+      };
+    }
+    const { data } = await apiClient.post<HarmonizeResult>(`/tasks/${taskId}/harmonize`, payload, {
+      timeout: 120_000,
+    });
+    return data;
   },
 
   async getPreviewUrl(image: ImageItem): Promise<string> {

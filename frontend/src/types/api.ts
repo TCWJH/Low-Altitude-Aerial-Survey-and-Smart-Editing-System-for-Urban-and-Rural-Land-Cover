@@ -188,6 +188,25 @@ export interface ImageItem {
   /** Optional client-side georeferencing provenance (non-breaking with backend contract) */
   geo_source?: 'geotiff' | 'exif_gps' | 'mock_grid';
   geo_note?: string;
+  /** 辐射归一化（后端 /harmonize 写入；历史数据无这些字段，故全部可选） */
+  harmonized?: boolean;
+  mean_luma?: number | null;
+  radiometry_method?: string | null;
+  radiometry_reference?: UUID | null;
+}
+
+export interface HarmonizeRequest {
+  reference_task_id: UUID;
+  method: 'histogram_match';
+}
+
+export interface HarmonizeResult {
+  images: ImageItem[];
+  method: string;
+  gain: number;
+  offset: number;
+  reference_task_id: UUID;
+  normalized: number;
 }
 
 export interface ImageUploadFailure {

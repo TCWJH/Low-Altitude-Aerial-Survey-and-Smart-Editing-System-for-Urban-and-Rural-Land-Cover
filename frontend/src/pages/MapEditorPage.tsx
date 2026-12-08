@@ -11,6 +11,7 @@ import {
   EyeOff,
   History,
   Layers,
+  ListChecks,
   LogOut,
   Maximize2,
   MoreHorizontal,
@@ -76,6 +77,9 @@ import { PrecisionSlider } from '../components/map/PrecisionSlider';
 import { formatImageResolution } from '../utils/geo';
 
 const DEFAULT_FALLBACK_BBOX: BBox = [120.0082, 30.3668, 120.0252, 30.3792];
+
+/** 与后端 PolygonService.batch 的上限保持一致，超限请求会被 422 拒绝 */
+const BATCH_MAX = 2000;
 
 function formatTimeShort(iso: string): string {
   return iso.slice(5, 16).replace('T', ' ');
@@ -145,6 +149,13 @@ export function MapEditorPage() {
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const [imagePreviews, setImagePreviews] = useState<Record<string, string>>({});
   const [undoBusy, setUndoBusy] = useState(false);
+
+  // 批量编辑：一次事务提交多个图斑，故用集合维护勾选；版本号单独存，
+  // 是为了在 query 重新拉取完成前，后续写操作也能拿到刚推进的 base_version。
+  const [version, setVersion] = useState<number | null>(null);
+  const [batchMode, setBatchMode] = useState(false);
+  const [batchIds, setBatchIds] = useState<Set<string>>(() => new Set<string>());
+  const [batchClassId, setBatchClassId] = useState<ClassId>(2);
 
   // Close dev dropdown on outside click
   useEffect(() => {
@@ -235,7 +246,12 @@ export function MapEditorPage() {
   }, [imagesQuery.data]);
 
   const allFeatures = polygonsQuery.data?.features ?? [];
-  const baseVersion = task?.current_version ?? polygonsQuery.data?.version ?? 0;
+  const serverVersion = task?.current_version ?? polygonsQuery.data?.version ?? 0;
+  // 服务端版本变化（手动刷新、他人提交）后同步到本地；写操作返回的版本可能更大，取大值防止回退
+  const baseVersion = Math.max(serverVersion, version ?? 0);
+  useEffect(() => {
+    setVersion(serverVersion);
+  }, [serverVersion]);
 
   // Derived filtered features for map display
   const filteredFeatures = useMemo(() => {
@@ -278,10 +294,15 @@ export function MapEditorPage() {
 
   // Reset toolMode to select if permission drops (e.g. role switched or task approved)
   useEffect(() => {
-    if (task && !editAllowed && toolMode !== 'select') {
-      setToolMode('select');
+    if (task && !editAllowed) {
+      if (toolMode !== 'select') setToolMode('select');
+      // 权限掉落后不允许继续批量提交，直接退出并丢弃选择
+      if (batchMode) {
+        setBatchMode(false);
+        setBatchIds(new Set<string>());
+      }
     }
-  }, [task, editAllowed, toolMode]);
+  }, [task, editAllowed, toolMode, batchMode]);
 
   const invalidateTaskWorkspace = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: ['task', taskId] });
@@ -417,6 +438,112 @@ export function MapEditorPage() {
     },
     onError: handleWriteError,
   });
+
+  // 批量编辑：点选切换集合成员；退出时清空，避免下次进入残留上一次的选择
+  const toggleBatchId = (featureId: string) => {
+    setBatchIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(featureId)) next.delete(featureId);
+      else next.add(featureId);
+      return next;
+    });
+  };
+
+  const exitBatchMode = () => {
+    setBatchMode(false);
+    setBatchIds(new Set<string>());
+  };
+
+  const enterBatchMode = () => {
+    // 绘制/擦除模式会和点选抢事件，进入批量时强制回到选择工具
+    setToolMode('select');
+    setSelectedId(null);
+    setBatchIds(new Set<string>());
+    setBatchMode(true);
+  };
+
+  const batchMutation = useMutation({
+    mutationFn: (vars: {
+      action: 'classify' | 'delete';
+      classId?: ClassId;
+      reason?: string | null;
+    }) =>
+      polygonsApi.batch(taskId, {
+        base_version: baseVersion,
+        action: vars.action,
+        feature_ids: Array.from(batchIds),
+        ...(vars.action === 'classify' && vars.classId !== undefined
+          ? { class_id: vars.classId }
+          : {}),
+        ...(vars.action === 'delete' ? { reason: vars.reason ?? null } : {}),
+      }),
+    onSuccess: (res, vars) => {
+      setConflictMessage(null);
+      // 后端返回的版本立即成为后续单条/批量写操作的 base_version，不能等 query 刷新
+      setVersion(res.version);
+      setSelectedId(null);
+      exitBatchMode();
+      invalidateTaskWorkspace();
+      const desc =
+        vars.action === 'classify' && vars.classId !== undefined
+          ? `已将 ${res.processed} 个图斑改为「${LAND_COVER_MAP[vars.classId].label}」（v${res.version}）`
+          : `已删除 ${res.processed} 个图斑（v${res.version}）`;
+      pushToast('success', vars.action === 'classify' ? '批量赋类完成' : '批量删除完成', desc);
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === 'VERSION_CONFLICT') {
+        // 版本碰撞时刷新快照，但保留勾选，用户刷新后可直接重试
+        pushToast('warning', '版本已变化，已刷新，请重试', err.message);
+        setConflictMessage(err.message);
+        invalidateTaskWorkspace();
+        return;
+      }
+      if (err instanceof ApiError && err.status === 409) {
+        pushToast('warning', '当前任务状态不允许批量编辑', err.message);
+        return;
+      }
+      if (err instanceof ApiError && err.status === 422) {
+        pushToast('error', '批量操作未通过校验', err.message);
+        return;
+      }
+      handleWriteError(err);
+    },
+  });
+
+  const submitBatchClassify = () => {
+    if (batchIds.size === 0) {
+      pushToast('info', '请先在地图上点选图斑');
+      return;
+    }
+    if (batchIds.size > BATCH_MAX) {
+      pushToast(
+        'warning',
+        `一次最多处理 ${BATCH_MAX} 个图斑`,
+        `当前已选 ${batchIds.size} 个，请先取消部分选择`,
+      );
+      return;
+    }
+    batchMutation.mutate({ action: 'classify', classId: batchClassId });
+  };
+
+  const submitBatchDelete = () => {
+    if (batchIds.size === 0) {
+      pushToast('info', '请先在地图上点选图斑');
+      return;
+    }
+    if (batchIds.size > BATCH_MAX) {
+      pushToast(
+        'warning',
+        `一次最多处理 ${BATCH_MAX} 个图斑`,
+        `当前已选 ${batchIds.size} 个，请先取消部分选择`,
+      );
+      return;
+    }
+    // 删除不可撤销，原因随版本记录留痕；取消 prompt 返回 null，不能当成空原因提交
+    const reason = window.prompt(`批量删除 ${batchIds.size} 个图斑，填写原因（可留空）：`, '');
+    if (reason === null) return;
+    batchMutation.mutate({ action: 'delete', reason: reason.trim() || null });
+  };
 
   // Review / Submit mutations
   const reviewWorkflowMutation = useMutation({
@@ -602,10 +729,17 @@ export function MapEditorPage() {
         mapCmdRef.current?.cancelActiveDraw();
         setPendingDrawGeom(null);
         setToolMode('select');
+        // 批量模式优先退出，否则 Esc 之后仍然点选不到单选
+        if (batchMode) {
+          setBatchMode(false);
+          setBatchIds(new Set<string>());
+        }
         return;
       }
 
       if (!editAllowed) return;
+      // 批量模式只允许点选，切到绘制/擦除会绕过勾选直接改数据
+      if (batchMode) return;
       const lower = e.key.toLowerCase();
       if (lower === 's') setToolMode('select');
       else if (lower === 'b') setToolMode('draw');
@@ -615,7 +749,7 @@ export function MapEditorPage() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editAllowed, executeUndo, executeRedo]);
+  }, [editAllowed, executeUndo, executeRedo, batchMode]);
 
   const toggleClassVisibility = (cid: ClassId) => {
     setVisibleClasses((prev) => {
@@ -1202,7 +1336,11 @@ export function MapEditorPage() {
                     <button
                       key={id}
                       type="button"
-                      onClick={() => setToolMode(id)}
+                      onClick={() => {
+                        // 切到绘制/擦除后地图点击不再触发勾选，先退出批量模式避免误改数据
+                        if (batchMode) exitBatchMode();
+                        setToolMode(id);
+                      }}
                       title={`${label}（快捷键 ${shortcut}）`}
                       className={`w-9 h-9 rounded flex flex-col items-center justify-center transition-colors relative cursor-pointer ${
                         active
@@ -1221,6 +1359,36 @@ export function MapEditorPage() {
                     </button>
                   );
                 })}
+              </div>
+            )}
+
+            {/* 批量编辑开关：点选多个图斑后一次性提交 */}
+            {editAllowed && (
+              <div className="bg-white border border-[#DCE2E9] rounded-md shadow-sm p-1">
+                <button
+                  type="button"
+                  onClick={() => (batchMode ? exitBatchMode() : enterBatchMode())}
+                  title={
+                    batchMode
+                      ? '退出批量编辑（Esc）'
+                      : '批量编辑：点选多个图斑后统一赋类或删除'
+                  }
+                  aria-pressed={batchMode}
+                  className={`w-9 h-9 rounded flex flex-col items-center justify-center transition-colors cursor-pointer ${
+                    batchMode
+                      ? 'bg-[#1B4965] text-white'
+                      : 'text-[#334155] hover:bg-[#F1F5F9] hover:text-[#111827]'
+                  }`}
+                >
+                  <ListChecks className="w-4 h-4" />
+                  <span
+                    className={`text-[9px] leading-none mt-0.5 ${
+                      batchMode ? 'text-white/85' : 'text-[#94A3B8]'
+                    }`}
+                  >
+                    批量
+                  </span>
+                </button>
               </div>
             )}
 
@@ -1258,7 +1426,7 @@ export function MapEditorPage() {
           </div>
 
           {/* Top-Center Contextual Tool Instruction Bar */}
-          {editAllowed && (
+          {editAllowed && !batchMode && (
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[600] pointer-events-none max-w-[calc(100%-116px)]">
               <div className="bg-white/95 border border-[#DCE2E9] shadow-sm rounded px-3 py-1.5 text-[11.5px] text-[#334155] whitespace-nowrap">
                 {toolMode === 'select' &&
@@ -1275,6 +1443,73 @@ export function MapEditorPage() {
             </div>
           )}
 
+          {/* 批量操作条：勾选与提交集中在这里，不与单选属性面板抢焦点 */}
+          {editAllowed && batchMode && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[600] max-w-[calc(100%-116px)]">
+              <div className="bg-white/95 border border-[#1B4965]/40 shadow-sm rounded px-3 py-2 flex flex-wrap items-center gap-2 text-[11.5px] text-[#334155]">
+                <span className="font-medium">
+                  已选{' '}
+                  <span className="font-mono-tabular text-[#1B4965]">{batchIds.size}</span> 个图斑
+                </span>
+                {batchIds.size > BATCH_MAX && (
+                  <span className="text-rose-600">
+                    超出单次上限 {BATCH_MAX} 个，请取消部分选择
+                  </span>
+                )}
+                <span className="w-px h-4 bg-[#DCE2E9]" />
+                <label className="flex items-center gap-1">
+                  改为
+                  <select
+                    value={batchClassId}
+                    onChange={(e) => {
+                      // 下拉值来自 LAND_COVER_CLASSES 本身，回查拿到带类型的 ClassId，避免裸断言
+                      const next = LAND_COVER_CLASSES.find(
+                        (c) => String(c.class_id) === e.target.value,
+                      );
+                      if (next) setBatchClassId(next.class_id);
+                    }}
+                    disabled={batchMutation.isPending}
+                    className="h-6 rounded border border-[#D0D5DD] bg-white px-1 text-[11.5px]"
+                    aria-label="批量目标类目"
+                  >
+                    {LAND_COVER_CLASSES.filter((c) => c.class_id !== 1).map((c) => (
+                      <option key={c.class_id} value={c.class_id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={submitBatchClassify}
+                  disabled={
+                    batchMutation.isPending || batchIds.size === 0 || batchIds.size > BATCH_MAX
+                  }
+                  className="h-6 px-2 rounded bg-[#1B4965] text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {batchMutation.isPending ? '提交中…' : '批量赋类'}
+                </button>
+                <button
+                  type="button"
+                  onClick={submitBatchDelete}
+                  disabled={
+                    batchMutation.isPending || batchIds.size === 0 || batchIds.size > BATCH_MAX
+                  }
+                  className="h-6 px-2 rounded border border-[#B91C1C]/40 text-[#B91C1C] hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  批量删除
+                </button>
+                <button
+                  type="button"
+                  onClick={exitBatchMode}
+                  className="h-6 px-2 rounded border border-[#D0D5DD] hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  取消
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Actual Leaflet + Geoman Map Canvas */}
           {viewAllowed ? (
             <GisMapCanvas
@@ -1283,6 +1518,7 @@ export function MapEditorPage() {
               imagePreviews={imagePreviews}
               features={filteredFeatures}
               selectedId={selectedId}
+              selectedIds={batchMode ? batchIds : undefined}
               hoveredId={hoveredFeature?.id ?? null}
               toolMode={toolMode}
               canEdit={editAllowed}
@@ -1300,6 +1536,11 @@ export function MapEditorPage() {
                 );
               }}
               onSelectFeature={(id) => {
+                if (batchMode) {
+                  // 批量模式下点图斑是勾选/取消勾选，点空白不改变已有选择
+                  if (id) toggleBatchId(id);
+                  return;
+                }
                 setSelectedId(id);
                 if (id) setRightTab('attributes');
               }}

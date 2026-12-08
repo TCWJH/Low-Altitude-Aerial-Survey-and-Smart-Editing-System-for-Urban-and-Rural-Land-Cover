@@ -199,6 +199,9 @@ export function TaskPipelinePage() {
   const [showLocatorOverlay, setShowLocatorOverlay] = useState(true);
   const [locatorOpacity, setLocatorOpacity] = useState(0.75);
 
+  // 辐射归一化：参考期单独保存，成功后仍能回看是哪一期做的基准
+  const [harmonizeReferenceId, setHarmonizeReferenceId] = useState('');
+
   const taskQuery = useQuery({
     queryKey: ['task', taskId],
     queryFn: () => tasksApi.get(taskId!),
@@ -208,6 +211,13 @@ export function TaskPipelinePage() {
   const imagesQuery = useQuery({
     queryKey: ['images', taskId],
     queryFn: () => imagesApi.list(taskId!),
+    enabled: Boolean(taskId && user),
+  });
+
+  // 参考期候选：只取最近的若干任务，够用且避免一次拉全库
+  const referenceTasksQuery = useQuery({
+    queryKey: ['tasks', 'harmonize-references', taskId, user?.id],
+    queryFn: () => tasksApi.list({ page_size: 50, sort: 'created_at_desc' }),
     enabled: Boolean(taskId && user),
   });
 
@@ -401,6 +411,27 @@ export function TaskPipelinePage() {
     return isTaskParticipant(task, user) || user.role === 'admin';
   }, [task, user]);
 
+  const referenceTasks = useMemo(
+    () => (referenceTasksQuery.data?.items ?? []).filter((t) => t.id !== taskId),
+    [referenceTasksQuery.data, taskId],
+  );
+
+  // 把「为什么不能点」集中表述，按钮禁用与提示文案保持同一个原因
+  const harmonizeLockedReason = useMemo(() => {
+    if (!task) return null;
+    if (task.status === 'reviewing' || task.status === 'done') {
+      return isEn
+        ? 'Task is under review or archived; the basemap is frozen (server returns 409).'
+        : '任务已进入审核或已归档，底图已冻结（后端会返回 409）；如需重新归一化请先驳回。';
+    }
+    if (!canModifyPipeline) {
+      return isEn
+        ? 'Only the task owner (surveyor) or an admin can run normalization.'
+        : '仅任务创建调查员或管理员可以执行辐射归一化。';
+    }
+    return null;
+  }, [task, canModifyPipeline, isEn]);
+
   const [confirmManual, setConfirmManual] = useState(false);
   const manual = useMutation({
     mutationFn: (id: string) => surveyTools.startManual(id),
@@ -497,6 +528,50 @@ export function TaskPipelinePage() {
       pushToast('error', isEn ? 'Failed to remove image' : '删除影像失败', msg);
     },
   });
+
+  const harmonizeMutation = useMutation({
+    mutationFn: (referenceTaskId: string) =>
+      imagesApi.harmonize(taskId!, {
+        reference_task_id: referenceTaskId,
+        method: 'histogram_match',
+      }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['images', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      pushToast(
+        'success',
+        isEn ? 'Radiometric normalization finished' : '辐射归一化完成',
+        isEn
+          ? `Gain ${res.gain.toFixed(2)} · ${res.normalized} scene(s) rewritten`
+          : `增益比 ${res.gain.toFixed(2)} · 已重写 ${res.normalized} 景影像的灰度分布`,
+      );
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 409) {
+        // 状态可能刚变为审核中/已完成，刷新任务让按钮的禁用原因同步更新
+        queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+        pushToast(
+          'warning',
+          isEn ? 'Task state changed' : '任务状态已变化，底图被冻结',
+          err.message,
+        );
+        return;
+      }
+      pushToast(
+        'error',
+        isEn ? 'Normalization failed' : '辐射归一化失败',
+        err instanceof ApiError ? err.message : err instanceof Error ? err.message : undefined,
+      );
+    },
+  });
+
+  const harmonizeReferenceName = useMemo(() => {
+    const result = harmonizeMutation.data;
+    if (!result) return '';
+    const hit = referenceTasks.find((t) => t.id === result.reference_task_id);
+    return hit?.name ?? result.reference_task_id;
+  }, [harmonizeMutation.data, referenceTasks]);
 
   const startInferenceMutation = useMutation({
     mutationFn: () => {
@@ -1344,6 +1419,113 @@ export function TaskPipelinePage() {
               </div>
             )}
 
+            {/* Radiometric normalization: aligns grayscale to a reference period and rewrites the basemap */}
+            <div className="border border-[#E4E7EC] rounded p-3.5 bg-[#FAFAFB]/60 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#18181B]">
+                  <Layers className="w-3.5 h-3.5 text-[#1B4965]" />
+                  <span>{isEn ? 'Radiometric Normalization' : '辐射归一化'}</span>
+                </div>
+                <span className="text-[10.5px] px-1.5 py-px rounded border border-amber-200 bg-amber-50 text-amber-700">
+                  {isEn ? 'Rewrites basemap' : '会重写底图'}
+                </span>
+              </div>
+              <p className="text-[11.5px] text-[#71717A] leading-relaxed">
+                {isEn
+                  ? 'Aligns this period’s grayscale distribution to a reference period, removing brightness differences caused by imaging conditions. Only use it when two periods must be compared; it rewrites the basemap.'
+                  : '把本期影像的灰度分布对齐到参考期，消除成像亮度差异；只应在需要双期对比时使用，会重写底图。'}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 text-[11.5px] text-[#3F3F46]">
+                  <span>{isEn ? 'Reference period' : '参考期'}</span>
+                  <select
+                    value={harmonizeReferenceId}
+                    onChange={(e) => setHarmonizeReferenceId(e.target.value)}
+                    disabled={harmonizeMutation.isPending || Boolean(harmonizeLockedReason)}
+                    className="h-7 max-w-[220px] rounded border border-[#D0D5DD] bg-white px-1.5 text-[11.5px] cursor-pointer disabled:cursor-not-allowed disabled:bg-[#F4F4F5]"
+                    aria-label={isEn ? 'Reference period task' : '参考期任务'}
+                  >
+                    <option value="">
+                      {referenceTasksQuery.isLoading
+                        ? isEn
+                          ? 'Loading tasks…'
+                          : '正在加载任务…'
+                        : isEn
+                          ? 'Select a reference task'
+                          : '请选择参考期任务'}
+                    </option>
+                    {referenceTasks.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (harmonizeReferenceId) harmonizeMutation.mutate(harmonizeReferenceId);
+                  }}
+                  disabled={
+                    Boolean(harmonizeLockedReason) ||
+                    harmonizeMutation.isPending ||
+                    !harmonizeReferenceId ||
+                    images.length === 0
+                  }
+                  className="inline-flex items-center gap-1 h-7 px-3 rounded bg-[#1B4965] text-white text-[11.5px] font-medium hover:bg-[#14364B] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {harmonizeMutation.isPending ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3 h-3" />
+                  )}
+                  <span>
+                    {harmonizeMutation.isPending
+                      ? isEn
+                        ? 'Normalizing…'
+                        : '正在归一化…'
+                      : isEn
+                        ? 'Start Normalization'
+                        : '开始归一化'}
+                  </span>
+                </button>
+                {harmonizeMutation.isPending && (
+                  <span className="text-[11.5px] text-[#52525B]">
+                    {isEn
+                      ? 'Rewriting grayscale, keep this page open…'
+                      : '正在重写本期影像灰度分布，请勿关闭页面…'}
+                  </span>
+                )}
+              </div>
+              {harmonizeLockedReason && (
+                <p className="text-[11px] text-amber-700">{harmonizeLockedReason}</p>
+              )}
+              {!harmonizeLockedReason && images.length === 0 && (
+                <p className="text-[11px] text-[#71717A]">
+                  {isEn
+                    ? 'Upload this period’s imagery before normalizing.'
+                    : '本期还没有影像，请先上传后再归一化。'}
+                </p>
+              )}
+              {!harmonizeLockedReason &&
+                images.length > 0 &&
+                referenceTasks.length === 0 &&
+                !referenceTasksQuery.isLoading && (
+                  <p className="text-[11px] text-[#71717A]">
+                    {isEn
+                      ? 'No other task is available as a reference period.'
+                      : '暂无可作为参考期的其他任务：请先新建一期任务并上传参考影像。'}
+                  </p>
+                )}
+              {harmonizeMutation.data && !harmonizeMutation.isPending && (
+                <p className="text-[11.5px] text-emerald-700 font-medium">
+                  {isEn
+                    ? `Gain ${harmonizeMutation.data.gain.toFixed(2)} · Reference ${harmonizeReferenceName}`
+                    : `增益比 ${harmonizeMutation.data.gain.toFixed(2)} · 参考期 ${harmonizeReferenceName}`}
+                </p>
+              )}
+            </div>
+
             {/* Uploaded Imagery Manifest Table */}
             {images.length === 0 ? (
               <div className="py-8 text-center border border-[#F1F3F5] rounded bg-[#FAFAFB]/50">
@@ -1455,6 +1637,25 @@ export function TaskPipelinePage() {
                                   <div className="text-[11px] font-mono-tabular text-[#71717A] mt-0.5">
                                     {centerLng.toFixed(5)}°E, {centerLat.toFixed(5)}°N
                                   </div>
+                                  {img.harmonized && (
+                                    <div className="mt-0.5 inline-flex items-center gap-1.5">
+                                      <span
+                                        className="px-1 py-px rounded border border-emerald-200 bg-emerald-50 text-[10.5px] text-emerald-700"
+                                        title={
+                                          img.mean_luma !== undefined && img.mean_luma !== null
+                                            ? `mean_luma ${img.mean_luma.toFixed(2)}`
+                                            : undefined
+                                        }
+                                      >
+                                        {isEn ? 'Normalized' : '已归一化'}
+                                      </span>
+                                      {img.radiometry_method && (
+                                        <span className="text-[10.5px] text-[#71717A] font-mono-tabular">
+                                          {img.radiometry_method}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </td>

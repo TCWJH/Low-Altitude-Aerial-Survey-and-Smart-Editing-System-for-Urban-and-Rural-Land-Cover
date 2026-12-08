@@ -62,6 +62,8 @@ interface GisMapCanvasProps {
   imagePreviews: Record<string, string>;
   features: PolygonFeature[];
   selectedId: string | null;
+  /** 批量模式下已勾选的图斑；与 selectedId 并存，但只影响样式、不启用顶点编辑 */
+  selectedIds?: ReadonlySet<string>;
   hoveredId: string | null;
   toolMode: MapToolMode;
   canEdit: boolean;
@@ -147,6 +149,7 @@ function GeomanVectorController({
   bbox,
   features,
   selectedId,
+  selectedIds,
   hoveredId,
   toolMode,
   canEdit,
@@ -362,6 +365,9 @@ function GeomanVectorController({
     for (const feature of features) {
       const meta = LAND_COVER_MAP[feature.properties.class_id];
       const isSelected = feature.id === selectedId;
+      // 批量勾选只换高亮样式；顶点编辑仍只挂在单选 selectedId 上，避免误改多个图形
+      const isBatchSelected = selectedIds?.has(feature.id) ?? false;
+      const isHighlighted = isSelected || isBatchSelected;
       const isHovered = feature.id === hoveredId;
       const isLowConf =
         highlightLowConfidence &&
@@ -374,15 +380,15 @@ function GeomanVectorController({
       const layer = L.polygon(positions, {
         color: isEraseHighlight
           ? '#BE123C'
-          : isSelected
+          : isHighlighted
             ? '#0F172A'
             : isLowConf
               ? '#DC2626'
               : meta.borderColor,
-        weight: isSelected ? 2.6 : isEraseHighlight ? 2.4 : isLowConf ? 2.2 : isHovered ? 2 : 1.2,
-        dashArray: isEraseHighlight ? '6 4' : isLowConf && !isSelected ? '5 4' : undefined,
+        weight: isHighlighted ? 2.6 : isEraseHighlight ? 2.4 : isLowConf ? 2.2 : isHovered ? 2 : 1.2,
+        dashArray: isEraseHighlight ? '6 4' : isLowConf && !isHighlighted ? '5 4' : undefined,
         fillColor: isEraseHighlight ? '#E11D48' : meta.color,
-        fillOpacity: isSelected
+        fillOpacity: isHighlighted
           ? Math.min(0.82, vectorOpacity + 0.16)
           : isHovered
             ? Math.min(0.78, vectorOpacity + 0.1)
@@ -454,6 +460,7 @@ function GeomanVectorController({
   }, [
     features,
     selectedId,
+    selectedIds,
     hoveredId,
     toolMode,
     canEdit,
@@ -528,6 +535,7 @@ export function GisMapCanvas(props: GisMapCanvasProps) {
         bbox={props.bbox}
         features={props.features}
         selectedId={props.selectedId}
+        selectedIds={props.selectedIds}
         hoveredId={props.hoveredId}
         toolMode={props.toolMode}
         canEdit={props.canEdit}
