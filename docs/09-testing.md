@@ -57,16 +57,19 @@ Tests       15 passed (15)
 
 关键断言：三角色登录 → 建任务并指派 → 通知与「分配给我」筛选 → 上传 Davis 航片 → 规则法推理 `succeeded 2/2` → 面积分布 → 提交审核 → 审核员 66 图斑 → 图斑级问题阻断 approve（422）→ 整改 → 复核 → 通过 → 通知链 `approve/reject/assign`。
 
-## 5. 推理精度（LoveDA Val 实测）
+## 5. 推理精度（LoveDA Val 实测，`scripts/eval-loveda-miou.py --limit 40 --quantize`）
 
-| 模型 | 权重 | 输入 | 80 张 Val 切片 mIoU | 说明 |
-| --- | --- | --- | --- | --- |
-| HRNet-W32 (LoveDA) | 112.8 MB fp32 | 512×512 | **0.4933** | 官方发布权重，本轮新增 |
-| HRNet-W32 int8 | 30.6 MB | 512×512 | 见 `reports/miou-with-int8.json` | 动态量化，体积 ↓73% |
-| UNetFormer (课设自训) | 45 MB | 512×512 | 0.3987（训练日志）/ 0.3364（两张独立抽查） | 仅 80 张切片 × 8 epoch，欠训练 |
+| 模型 | 权重 | 输入 | mIoU | 单裁剪耗时 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| HRNet-W32 (LoveDA) fp32 | 112.8 MB | 512×512 | **0.4933** | 269.7 ms | 官方发布权重，推荐默认 |
+| HRNet-W32 int8（动态量化） | 30.6 MB（↓73%） | 512×512 | 0.4776（-1.6 点） | 888.3 ms | 体积换不来速度：CPU 上反量化开销 + 部分算子回退 fp32 |
+| UNetFormer（课设自训）fp32 | 45 MB | 512×512 | 0.3246 | 111.8 ms | 仅 80 张切片 × 8 epoch，最快但精度最低 |
+| UNetFormer int8 | 12.3 MB | 512×512 | 0.3233（-0.1 点） | 264.8 ms | 同上，int8 反而更慢 |
 
-- 评估脚本：`scripts/eval-loveda-miou.py`（LoveDA Val 每个场景取 40 张 1024×1024，每张切 4 个 512 裁剪 → 320 个裁剪/模型；忽略标注 0）。
+- 评估口径：LoveDA Val 的 Urban/Rural 各取 40 张 1024×1024，每张切 4 个 512 裁剪 → 每模型 **320 个裁剪**；忽略标注 0；`argmax+1` 与真值逐像素比。
+- 结论：**精度与速度都指向 HRNet-W32 fp32 作为默认模型**；动态 int8 在这台 CPU 机器上无收益（`onnxruntime` 的 x86-64 量化 kernel 需要 `--quantize` 时的预处理与 AVX512-VNNI 才有优势），因此不纳入默认路径，仅作为“体积压缩”方案留档。
 - 训练数据的类别映射与归一化见 `training/unetformer-course/train_unetformer.py`：`MEAN=(0.485,0.456,0.406)`、`STD=(0.229,0.224,0.225)`；LoveDA 原图 0 为忽略、1..7 对应模型通道 0..6。
+- 完整 JSON（含混淆矩阵、逐类 IoU）：`reports/miou-with-int8.json`。
 
 ## 6. TTA 与三模型对比（Davis 航片，同图同口径，`total_m2=1,573,679`）
 

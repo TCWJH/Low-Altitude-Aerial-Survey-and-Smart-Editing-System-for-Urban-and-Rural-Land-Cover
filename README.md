@@ -74,8 +74,9 @@
 | 前端单元测试 | **15 条全绿**（坐标换序、几何预校验、版本差异） | `cd frontend; npm test` |
 | 端到端验收 | **20/20 PASS**（三角色、通知、指派、审核阻断、巡查） | `node tests/e2e-acceptance.mjs` |
 | 数据库冒烟 | `SMOKE OK: v1=3 v2=3 v3=2 回退=v4(3)` | `psql -f db/smoke.sql` |
-| LoveDA Val 精度（HRNet-W32 fp32） | **mIoU 0.4933**（80 张切片，320 个 512 裁剪） | `python scripts/eval-loveda-miou.py --limit 40` |
-| LoveDA Val 精度（UNetFormer 课设自训） | mIoU 0.3987（训练日志）/ 0.3364（独立抽查） | 同上，`--models unetformer` |
+| LoveDA Val 精度（HRNet-W32 fp32，推荐默认） | **mIoU 0.4933**（320 个 512 裁剪，269.7 ms/裁剪） | `python scripts/eval-loveda-miou.py --limit 40` |
+| LoveDA Val 精度（HRNet-W32 int8） | 0.4776（体积 30.6 MB，但 CPU 上更慢，不设为默认） | 同上，`--quantize` |
+| LoveDA Val 精度（UNetFormer 课设自训） | 0.3246 / int8 0.3233（80 张切片 × 8 epoch，欠训练） | 同上 |
 | 5000 图斑列表查询 | **79 ms**（优化前 1537 ms，几何改为 `RawValue` 直传） | 见测试报告 §9 |
 | 5000 图斑统计 | 29 ms（存储过程内聚合，Java 不算面积） | 同上 |
 | 监控指标 | `/actuator/prometheus` 23 KB（JVM、HikariCP、HTTP 直方图） | `curl 127.0.0.1:8000/actuator/prometheus` |
