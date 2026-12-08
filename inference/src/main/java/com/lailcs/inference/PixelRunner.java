@@ -197,7 +197,8 @@ public class PixelRunner {
                     Raster raster = image.getData(new Rectangle(x, y,
                             Math.min(PATCH_SIZE, width - offsetX), Math.min(PATCH_SIZE, height - offsetY)));
                     if (learned) {
-                        buildLearnedFeatures(model, features, raster, layout, gridToWorld, worldToWgs84);
+                        buildLearnedFeatures(model, features, raster, layout, gridToWorld, worldToWgs84,
+                                Boolean.TRUE.equals(request.tta()));
                     } else {
                         buildPatchFeatures(features, raster, layout, gridToWorld, worldToWgs84);
                     }
@@ -232,8 +233,8 @@ public class PixelRunner {
     private record CellStats(double r, double g, double b, double nir, double texture, double validFraction) {}
 
     private void buildLearnedFeatures(OnnxTileModel model, ArrayNode out, Raster raster, BandLayout bands, MathTransform gridToWorld,
-                                      MathTransform worldToWgs84) throws Exception {
-        var prediction = model.predict(raster, bands.noData(), bands.alpha(), 0);
+                                      MathTransform worldToWgs84, boolean tta) throws Exception {
+        var prediction = model.predict(raster, bands.noData(), bands.alpha(), 0, tta);
         var outlines = RasterOutlines.extract(prediction, 1, 12000, raster.getMinX(), raster.getMinY(), 0);
         var geometryJson = new GeometryJSON(9);
         for (var outline : outlines) {

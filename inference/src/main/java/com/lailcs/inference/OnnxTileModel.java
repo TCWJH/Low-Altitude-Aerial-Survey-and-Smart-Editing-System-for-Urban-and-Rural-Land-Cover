@@ -25,7 +25,7 @@ final class OnnxTileModel implements AutoCloseable {
     OnnxTileModel(Path path, int channels) throws OrtException {
         if (!Files.isRegularFile(path)) throw new IllegalArgumentException("缺少 ONNX 模型文件");
         try (var options = new OrtSession.SessionOptions()) {
-            options.setIntraOpNumThreads(Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors())));
+            options.setIntraOpNumThreads(threads());
             options.setInterOpNumThreads(1);
             options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
             session = environment.createSession(path.toString(), options);
@@ -52,7 +52,11 @@ final class OnnxTileModel implements AutoCloseable {
         return ((width - 1) / stride + 1) * ((height - 1) / stride + 1);
     }
 
-    Prediction predict(Raster raster, double noData, int alpha, double threshold) throws OrtException {
+    /**
+     * @param tta 四个翻转做测试时增强：重叠中心区按概率平均，能抹掉单方向的接缝与随机抖动，
+     *            代价是推理耗时变成四倍，所以只在明确要求时开启（请求体 {@code tta: true}）。
+     */
+    Prediction predict(Raster raster, double noData, int alpha, double threshold, boolean tta) throws OrtException {
         if (raster.getNumBands() < 3) throw new IllegalArgumentException("模型需要至少三个 RGB 波段");
         int width = raster.getWidth(), height = raster.getHeight();
         int n = Math.multiplyExact(width, height);
@@ -61,8 +65,12 @@ final class OnnxTileModel implements AutoCloseable {
         int margin = tile / 8;
         int stride = tile - margin * 2;
         int plane = tile * tile;
+        int centre = stride * stride;
         var pixels = new float[3 * plane];
         var valid = new boolean[plane];
+        // TTA 只累加每块的中心裁剪区，容量 7×768×768 个 float ≈ 16 MB，不会随原图增长。
+        var accumulator = tta ? new float[channels * centre] : null;
+        int variants = tta ? 4 : 1;
         int[] bits = raster.getSampleModel().getSampleSize();
         if (bits[0] > 16 || bits[1] > 16 || bits[2] > 16) {
             throw new IllegalArgumentException("模型需要 8 位或 16 位 RGB 影像");
@@ -87,28 +95,68 @@ final class OnnxTileModel implements AutoCloseable {
                         pixels[2 * plane + offset] = usable ? unit(b * scale[2]) : 0;
                     }
                 }
-                try (var input = OnnxTensor.createTensor(environment, FloatBuffer.wrap(pixels), new long[]{1, 3, tile, tile});
-                     var result = session.run(Map.of(inputName, input))) {
-                    var probabilities = ((OnnxTensor) result.get(0)).getFloatBuffer();
-                    for (int y = 0; y < Math.min(stride, height - top); y++) {
-                        for (int x = 0; x < Math.min(stride, width - left); x++) {
-                            int index = (y + margin) * tile + x + margin;
-                            if (!valid[index]) continue;
+                for (int variant = 0; variant < variants; variant++) {
+                    boolean mirrorX = (variant & 1) != 0;
+                    boolean mirrorY = (variant & 2) != 0;
+                    float[] fed = variant == 0 ? pixels : mirrored(pixels, plane, mirrorX, mirrorY);
+                    try (var input = OnnxTensor.createTensor(environment, FloatBuffer.wrap(fed), new long[]{1, 3, tile, tile});
+                         var result = session.run(Map.of(inputName, input))) {
+                        var probabilities = ((OnnxTensor) result.get(0)).getFloatBuffer();
+                        int rows = Math.min(stride, height - top);
+                        int columns = Math.min(stride, width - left);
+                        for (int y = 0; y < rows; y++) {
+                            for (int x = 0; x < columns; x++) {
+                                int centreIndex = (y + margin) * tile + x + margin;
+                                if (!valid[centreIndex]) continue;
+                                if (tta) {
+                                    int source = (mirrorY ? tile - 1 - (y + margin) : y + margin) * tile
+                                            + (mirrorX ? tile - 1 - (x + margin) : x + margin);
+                                    int slot = y * stride + x;
+                                    for (int c = 0; c < channels; c++) {
+                                        accumulator[c * centre + slot] += probabilities.get(c * plane + source);
+                                    }
+                                    continue;
+                                }
+                                int winner = 0;
+                                float score = probabilities.get(centreIndex);
+                                for (int c = 1; c < channels; c++) {
+                                    float next = probabilities.get(c * plane + centreIndex);
+                                    if (next > score) {
+                                        score = next;
+                                        winner = c;
+                                    }
+                                }
+                                if (!Float.isFinite(score) || (channels == 1 && score < threshold)) continue;
+                                int target = (top + y) * width + left + x;
+                                labels[target] = (byte) (winner + 1);
+                                scores[target] = score;
+                            }
+                        }
+                    }
+                }
+                if (tta) {
+                    int rows = Math.min(stride, height - top);
+                    int columns = Math.min(stride, width - left);
+                    for (int y = 0; y < rows; y++) {
+                        for (int x = 0; x < columns; x++) {
+                            if (!valid[(y + margin) * tile + x + margin]) continue;
+                            int slot = y * stride + x;
                             int winner = 0;
-                            float score = probabilities.get(index);
+                            float score = accumulator[slot] / variants;
                             for (int c = 1; c < channels; c++) {
-                                float next = probabilities.get(c * plane + index);
+                                float next = accumulator[c * centre + slot] / variants;
                                 if (next > score) {
                                     score = next;
                                     winner = c;
                                 }
                             }
-                            if (!Float.isFinite(score) || (channels == 1 && score < threshold)) continue;
+                            if (!Float.isFinite(score)) continue;
                             int target = (top + y) * width + left + x;
                             labels[target] = (byte) (winner + 1);
                             scores[target] = score;
                         }
                     }
+                    java.util.Arrays.fill(accumulator, 0f);
                 }
             }
         }
@@ -117,6 +165,36 @@ final class OnnxTileModel implements AutoCloseable {
 
     private static float unit(double value) {
         return (float) Math.max(0, Math.min(1, value));
+    }
+
+    /** ORT_THREADS 覆盖默认值：默认取 8 与核数较小者（原来死写 4，32 核机器上只用了一成算力）。 */
+    private static int threads() {
+        String override = System.getenv("ORT_THREADS");
+        if (override != null && !override.isBlank()) {
+            try {
+                return Math.max(1, Math.min(32, Integer.parseInt(override.trim())));
+            } catch (NumberFormatException ignored) {
+                // 落到默认值
+            }
+        }
+        return Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors()));
+    }
+
+    /** 翻转单块输入；翻输入再按翻转坐标读回概率，比四次转置整个概率缓冲便宜得多。 */
+    private static float[] mirrored(float[] source, int plane, boolean mirrorX, boolean mirrorY) {
+        int tile = (int) Math.round(Math.sqrt(plane));
+        var flipped = new float[source.length];
+        for (int c = 0; c < source.length / plane; c++) {
+            int base = c * plane;
+            for (int y = 0; y < tile; y++) {
+                int row = base + y * tile;
+                int from = base + (mirrorY ? tile - 1 - y : y) * tile;
+                for (int x = 0; x < tile; x++) {
+                    flipped[row + x] = source[from + (mirrorX ? tile - 1 - x : x)];
+                }
+            }
+        }
+        return flipped;
     }
 
     /** Some satellite products store 11-bit samples in uint16. Use one robust white point for all RGB bands. */

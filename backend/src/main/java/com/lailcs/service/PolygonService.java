@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
+import com.fasterxml.jackson.databind.util.RawValue;
 import com.lailcs.common.ApiException;
 import com.lailcs.common.Classes;
 import com.lailcs.config.AppProperties;
@@ -81,7 +83,7 @@ public class PolygonService {
         op.put("op", "create");
         op.put("feature_id", featureId.toString());
         op.put("class_id", body.classId());
-        op.set("geometry", geometryOf(geom));
+        op.set("geometry", geometryNode(geom));
         if (body.reason() != null) {
             op.put("reason", body.reason());
         }
@@ -108,7 +110,7 @@ public class PolygonService {
             op.put("class_id", body.classId());
         }
         if (body.geometry() != null) {
-            op.set("geometry", geometryOf(validate(body.geometry())));
+            op.set("geometry", geometryNode(validate(body.geometry())));
         }
         if (body.reason() != null) {
             op.put("reason", body.reason());
@@ -197,23 +199,35 @@ public class PolygonService {
         throw ApiException.geometryInvalid("只支持面要素");
     }
 
-    /** JTS 几何 → GeoJSON 节点（写出时保留 7 位小数，与 DB 查询精度一致）。 */
-    JsonNode geometryOf(Geometry geom) {
+    /**
+     * JTS 几何 → GeoJSON 节点。仅供需要 JsonNode 的调用方（如地块导入）使用；
+     * 列表查询走 {@link RawValue}、写库 ops 走 {@link TextNode}，都不经过这里。
+     */
+    public JsonNode geometryOf(Geometry geom) {
         try {
-            String text = new GeometryJSON(7).toString(geom);
-            return json.readTree(text);
+            return json.readTree(new GeometryJSON(7).toString(geom));
+        } catch (Exception e) {
+            throw ApiException.geometryInvalid("几何序列化失败");
+        }
+    }
+
+    /**
+     * JTS 几何 → GeoJSON 文本（保留 7 位小数，与 DB 查询精度一致）。
+     *
+     * <p>写数据库的 ops 走字符串：存储过程读的是 {@code v_op->>'geometry'}，把它当 JSON 文本解析，
+     * 所以这里用 {@link TextNode} 而不是解析成 JsonNode——写路径不必为每次编辑付一次 parse。
+     */
+    private static TextNode geometryNode(Geometry geom) {
+        try {
+            return TextNode.valueOf(new GeometryJSON(7).toString(geom));
         } catch (Exception e) {
             throw ApiException.geometryInvalid("几何序列化失败");
         }
     }
 
     private PolygonFeature toFeature(FeatureRow row, int version) {
-        JsonNode geom;
-        try {
-            geom = json.readTree(row.geomJson());
-        } catch (Exception e) {
-            throw ApiException.internalError();
-        }
+        // 直接透传 DB 里的 GeoJSON 文本（RawValue 写出时是原始 JSON，不会被二次转义）
+        Object geom = new RawValue(row.geomJson());
         UserBrief modBy = row.modById() == null ? null : new UserBrief(row.modById(), row.modByUsername());
         PolygonProps props = new PolygonProps(row.featureId(), row.classId(), row.confidence(), row.source(),
                 row.areaM2(), Math.round(row.areaM2() * Classes.MU_PER_M2 * 10000.0) / 10000.0,

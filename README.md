@@ -64,6 +64,26 @@
 - 在“调查报告”选择版本，勾选是否附上图斑分布图，生成并下载 PDF，可用 WPS 或浏览器打开。PDF 的分类面积按图斑汇总。
 - 上述工具使用真实后端和 PostGIS。在已有库上启动新版后端会自动创建调查范围表。自管数据库且关闭自动初始化时，请执行 `db/03-survey-areas.sql`。
 
+## 质量与实测数据
+
+全部数字来自本机实跑，命令与逐项明细见 [测试报告](docs/09-testing.md)。
+
+| 项目 | 结果 | 复现命令 |
+| --- | --- | --- |
+| 后端单元 + 接口集成测试 | **110 条全绿**（`Tests run: 110, Failures: 0, Errors: 0`） | `cd backend; mvn test`（需 `lailcs_it` 库与 `DB_PASSWORD`） |
+| 前端单元测试 | **15 条全绿**（坐标换序、几何预校验、版本差异） | `cd frontend; npm test` |
+| 端到端验收 | **20/20 PASS**（三角色、通知、指派、审核阻断、巡查） | `node tests/e2e-acceptance.mjs` |
+| 数据库冒烟 | `SMOKE OK: v1=3 v2=3 v3=2 回退=v4(3)` | `psql -f db/smoke.sql` |
+| LoveDA Val 精度（HRNet-W32 fp32） | **mIoU 0.4933**（80 张切片，320 个 512 裁剪） | `python scripts/eval-loveda-miou.py --limit 40` |
+| LoveDA Val 精度（UNetFormer 课设自训） | mIoU 0.3987（训练日志）/ 0.3364（独立抽查） | 同上，`--models unetformer` |
+| 5000 图斑列表查询 | **79 ms**（优化前 1537 ms，几何改为 `RawValue` 直传） | 见测试报告 §9 |
+| 5000 图斑统计 | 29 ms（存储过程内聚合，Java 不算面积） | 同上 |
+| 监控指标 | `/actuator/prometheus` 23 KB（JVM、HikariCP、HTTP 直方图） | `curl 127.0.0.1:8000/actuator/prometheus` |
+
+- **TTA**：推理请求可带 `"tta": true`，对 4 个翻转分别推理再平均（约 2.3× 耗时，图斑碎片 188→102）。后端不再对学习型模型强制关闭该开关。
+- **模型按需加载**：`/infer/health` 返回 `models[]`，不可用的权重返回 503「所选地表分割权重未安装或无法加载」，不会静默降级。
+- **CI**：`.github/workflows/ci.yml` 分三个 job——后端 `mvn test`（GitHub Actions 起 PostGIS + Redis service）、前端 `npm test` + `tsc --noEmit` + 构建、端到端 `docker compose up --build --wait` 后跑 `tests/e2e-acceptance.mjs`。
+
 ## 开发与协作
 
 本次整合基于小组后端提交 `23dc7ad`，保留前端同学提供的工作台和本地联调后的编辑、进度与导出修复。后续提交从本仓库的整合版本开始。[查看原始后端提交](https://github.com/TCWJH/Low-Altitude-Aerial-Survey-and-Smart-Editing-System-for-Urban-and-Rural-Land-Cover/commit/23dc7ad81c4189429c55df6ea29711bf5533adc1)

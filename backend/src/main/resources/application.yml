@@ -73,3 +73,18 @@ logging:
     org.springframework.web: INFO
   pattern:
     console: "%d{HH:mm:ss.SSS} %-5level [%X{requestId:-}] %logger{36} - %msg%n"
+
+# 可观测性：/actuator/health（含 db/redis 探活）与 /actuator/prometheus（指标抓取）
+# 注意：拦截器只覆盖 /api/v1/**，所以 /actuator 不在 JWT 保护范围内；
+# 课设场景是本机单机部署，端口不对外暴露，故不额外加鉴权（生产环境应放在网关后）。
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    tags:
+      application: lailcs-backend

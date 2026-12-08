@@ -118,7 +118,7 @@ public class BuildingInferenceController {
                     ? image.getColorModel().getNumColorComponents() : -1;
             var noData = CoverageUtilities.getNoDataProperty(coverage);
             var prediction = model.predict(image.getData(), noData == null ? Double.NaN : noData.getAsSingleValue(),
-                    alpha, input.threshold());
+                    alpha, input.threshold(), Boolean.TRUE.equals(input.tta()));
 
             var result = json.createObjectNode();
             result.put("type", "FeatureCollection");
@@ -176,5 +176,5 @@ public class BuildingInferenceController {
         if (model != null) model.close();
     }
 
-    public record Request(UUID imageId, String imagePath, double threshold, double minAreaM2) {}
+    public record Request(UUID imageId, String imagePath, double threshold, double minAreaM2, Boolean tta) {}
 }

@@ -1,0 +1,131 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: 后端（JUnit 110 条）
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:15-3.3
+        env:
+          POSTGRES_USER: lailcs
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: lailcs_it
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U lailcs -d lailcs_it"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7.2-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # IntegrationTestBase 用 localhost:5432/lailcs_it + DB_PASSWORD；
+      # 建库脚本由 DbInitializer 在启动时自动执行，这里只需要库存在。
+      - name: 跑单元 + 接口级集成测试
+        working-directory: backend
+        env:
+          # IntegrationTestBase：库名固定 lailcs_it（服务容器里已建好），
+          # 密码优先读 -Dit.db.password，其次 DB_PASSWORD，最后默认 changeme。
+          DB_PASSWORD: ci-password
+        run: mvn -B test
+
+      - name: 上传测试报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-surefire
+          path: backend/target/surefire-reports
+          retention-days: 7
+
+  frontend:
+    name: 前端（Vitest 15 条）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        working-directory: frontend
+        run: npm ci
+
+      - name: 单元测试
+        working-directory: frontend
+        run: npm test
+
+      - name: 类型检查与构建
+        working-directory: frontend
+        run: |
+          npx tsc --noEmit
+          npm run build
+
+  compose-e2e:
+    name: 端到端（contract §7 二十步）
+    runs-on: ubuntu-latest
+    needs: [backend]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 起六容器（mock 规则法推理，不需要 GPU 与权重）
+        run: |
+          cp .env.example .env
+          sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=ci-password/" .env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=ci-jwt-secret-0123456789abcdef0123/" .env
+          sed -i "s/^INTERNAL_TOKEN=.*/INTERNAL_TOKEN=ci-internal-token/" .env
+          sed -i "s/^MODEL_VARIANT=.*/MODEL_VARIANT=pixel/" .env
+          sed -i "s/^POSTGRES_USER=.*/POSTGRES_USER=lailcs/" .env
+          sed -i "s/^POSTGRES_DB=.*/POSTGRES_DB=lailcs/" .env
+          docker compose up -d --build --wait
+
+      - name: 等待健康检查
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/api/v1/health >/dev/null; then exit 0; fi
+            sleep 5
+          done
+          docker compose logs --tail 200 backend inference
+          exit 1
+
+      - name: 跑验收脚本
+        run: node tests/e2e-acceptance.mjs
+
+      - name: 失败时导出日志
+        if: failure()
+        run: docker compose logs --tail 300
+
+      - name: 清理
+        if: always()
+        run: docker compose down -v

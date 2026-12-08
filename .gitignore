@@ -45,3 +45,9 @@ models/*.onnx.data
 *.log
 /.local-runtime/
 /frontend/public/assets/aistudio/
+
+# 本地数据集与运行期产物（LoveDA 评估集 2.4GB、DSH 进度事件、临时脚本）
+data/
+.dsh-progress/
+.tmp-*
+/package.json
