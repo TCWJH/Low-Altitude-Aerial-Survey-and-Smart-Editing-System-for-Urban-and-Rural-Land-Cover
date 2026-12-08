@@ -434,3 +434,18 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 - 顶点编辑仍按顶点数门控（>400 默认关闭）；手动「开启」时若顶点数 >4000 先弹确认（8,514 个顶点会生成上万句柄 DOM）。
 
 **验证**：`tsc` 0、`check:colors` 0、`npm test` 15/15、`build` 11.26 s、部署后 `e2e` 20/20；新增 `frontend/scripts/verify-draft-drag.mjs <taskId>`——无头 Edge + CDP 选中图斑、在右栏改类，断言面板变 `未保存` / `保存修改（生成 v2）` 且 **`window.fetch` 记录的非 GET 请求为空**（`VERDICT OK`），截图 `.tmp-out/editor-draft-dark.png`。`frontend/scripts/screenshot-editor.mjs <taskId>` 用于人工核对浮层落点与面板形态。
+
+### 14.4 地图编辑页为什么**不**套页面骨架
+
+编辑页是**工作台**，不是"页面"：它占满视口、没有页面滚动条，页面骨架件（`PageHeader` 的 18px 标题 + 描述行、`Toolbar` 的整行筛选、`DataTable` 的表壳）在这里都会挤掉画布的可视高度。所以只对齐"词汇"，不套"骨架"：
+
+| 维度 | 编辑页做法 | 与页面骨架的关系 |
+| --- | --- | --- |
+| 顶栏 | 48px 命令条：品牌 → 返回 → 任务名 → 状态 → 版本；右侧主题/语言、版本级回退、批量编辑、提交审核 | 不套 `PageHeader`；字号 13.5px 是紧凑档，与 `PageHeader` 的 18px 并存 |
+| 左/右栏 | 264px / 316px 固定宽，分节用 `divide-y divide-line`，控件 `h-8` | 控件高度与 `Toolbar` 一致；分节标题用 `text-[11px] font-medium text-ink-3` |
+| 右栏页签 | 下划线 tab（`border-b-2 -mb-px`，激活 `border-accent text-accent-ink`） | 与任务列表的状态页签同一套规则 |
+| 空态 | 统一用 `ui/EmptyState`（虚线框 + 标题 + 说明） | 与列表页空态同一组件、同一语气 |
+| 卡片 | 嵌套卡（「修改」「顶点编辑」、最近审核记录）用 `rounded-lg` + `bg-subtle`；页面级卡用 `rounded-xl` | 圆角按嵌套层级递减，不是每处各挑一个 |
+| 浮层 | 三层契约见 §14.3 | — |
+
+验证：`tsc` 0、`check:colors` 0、`build` 8.43 s、部署后 `/` 200；截图 `docs/images/ux/editor-workspace-dark.jpg`（未选中态：右栏空态为虚线卡）与 `docs/images/ux/editor-selected-dark.jpg`（选中态：「修改」卡 + 状态胶囊 + 保存按钮）。

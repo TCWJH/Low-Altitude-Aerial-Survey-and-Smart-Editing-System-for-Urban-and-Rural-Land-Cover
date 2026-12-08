@@ -16,6 +16,7 @@ import {
   Maximize2,
   MoreHorizontal,
   MousePointer2,
+  MousePointerSquareDashed,
   Move,
   PenTool,
   Plus,
@@ -76,6 +77,7 @@ import {
 import { MiniStatsChart } from '../components/map/MiniStatsChart';
 import { NewPolygonDialog, ReviewActionDialog } from '../components/map/MapDialogs';
 import { InputDialog } from '../components/ui/InputDialog';
+import { EmptyState } from '../components/ui/EmptyState';
 import { PrecisionSlider } from '../components/map/PrecisionSlider';
 import { formatImageResolution, geometryIntersectsBBox, countVertices } from '../utils/geo';
 
@@ -2037,15 +2039,19 @@ export function MapEditorPage() {
             {rightTab === 'attributes' && (
               <div className="flex-1 overflow-y-auto gis-scroll p-4 text-xs">
                 {!selectedFeature ? (
-                  <div className="py-10 text-center space-y-2">
-                    <div className="text-ink font-medium">尚未选中地块多边形</div>
-                    <p className="text-[11.5px] text-ink-3 leading-relaxed">
-                      {editAllowed
-                        ? '在地图上单击任意多边形可查看其完整属性、置信度与历史归属，并直接修改地表类别或拖拽顶点调整边界。'
-                        : '在地图上单击任意多边形可查看其完整属性、置信度、面积与历史修改记录。'}
-                    </p>
+                  <div className="space-y-3">
+                    <EmptyState
+                      compact
+                      icon={<MousePointerSquareDashed className="h-5 w-5" />}
+                      title="尚未选中地块多边形"
+                      description={
+                        editAllowed
+                          ? '在地图上单击任意多边形可查看其完整属性、置信度与历史归属，并直接修改地表类别或拖拽顶点调整边界。'
+                          : '在地图上单击任意多边形可查看其完整属性、置信度、面积与历史修改记录。'
+                      }
+                    />
                     {task.last_review && (
-                      <div className="mt-5 text-left p-3 bg-subtle border border-line rounded">
+                      <div className="p-3 bg-subtle border border-line rounded-lg">
                         <div className="font-medium text-ink">
                           最近审核记录（{task.last_review.by.username}）
                         </div>
@@ -2161,7 +2167,7 @@ export function MapEditorPage() {
                     {/* 修改：几何与类别都先落草稿，点「保存修改」才一次性写库 */}
                     {editAllowed ? (
                       <div className="space-y-3 pt-1">
-                        <div className="rounded border border-line bg-subtle px-2.5 py-2">
+                        <div className="rounded-lg border border-line bg-subtle px-2.5 py-2">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[11px] font-medium text-ink">修改</span>
                             {draftDirty ? (
@@ -2204,7 +2210,7 @@ export function MapEditorPage() {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 rounded border border-line bg-subtle px-2.5 py-2">
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-subtle px-2.5 py-2">
                           <div className="min-w-0">
                             <div className="text-[11px] font-medium text-ink">顶点编辑</div>
                             <div className="text-[10px] leading-relaxed text-ink-3">
