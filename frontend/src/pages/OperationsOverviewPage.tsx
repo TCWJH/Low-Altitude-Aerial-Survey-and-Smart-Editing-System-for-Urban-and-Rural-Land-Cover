@@ -20,7 +20,7 @@ import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { TableSkeleton } from '../components/ui/Skeleton';
-import { SearchInput, Toolbar } from '../components/ui/Toolbar';
+import { SearchInput } from '../components/ui/Toolbar';
 
 const queues = [
   { key: 'ACTIVE', label: '进行中', icon: Activity },

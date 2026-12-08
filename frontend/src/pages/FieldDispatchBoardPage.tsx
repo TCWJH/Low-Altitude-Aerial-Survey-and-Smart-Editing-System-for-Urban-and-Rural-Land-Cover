@@ -21,7 +21,6 @@ interface Board {
 const panel = 'survey-panel min-w-0 rounded border border-line bg-surface p-4 md:p-5';
 const control = 'min-h-9 rounded border border-line-strong bg-transparent px-2 text-sm';
 const button = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded border border-line-strong px-2.5 text-sm hover:bg-subtle disabled:opacity-50';
-const primary = button + ' border-accent bg-accent text-on-accent hover:bg-accent-hover';
 const statusNames = { pending: '待核查', confirmed: '已证实', dismissed: '未见异常' } as const;
 const categories: Record<FieldCategory, string> = {
   land_change: '地表变化', farmland: '耕地巡查', water: '水域巡查', built_up: '建设用地', other: '其他',

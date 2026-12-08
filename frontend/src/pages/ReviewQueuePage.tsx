@@ -13,8 +13,9 @@ import {
 } from 'lucide-react';
 import { issuesApi, tasksApi } from '../api/endpoints';
 import { useI18n } from '../i18n/translations';
-import type { BBox, ReviewIssue, Task } from '../types/api';
+import type { ReviewIssue, Task } from '../types/api';
 import { useAuthStore } from '../stores/authStore';
+import { formatBBoxCompact, formatDateTime } from '../utils/format';
 
 type IssueSource = 'manual' | 'quality_gate';
 
@@ -227,16 +228,6 @@ function TaskIssueQueue({ taskId, taskName, onOpenWorkspace }: TaskIssueQueuePro
 }
 
 type ReviewBucket = 'unreviewed' | 'rejected' | 'my_audited' | 'done';
-
-function formatBBoxCompact(bbox: BBox | null): string {
-  if (!bbox) return '—';
-  const [minLng, minLat, maxLng, maxLat] = bbox;
-  return `${minLng.toFixed(3)}°E–${maxLng.toFixed(3)}°E, ${minLat.toFixed(3)}°N–${maxLat.toFixed(3)}°N`;
-}
-
-function formatDateTimeShort(iso: string): string {
-  return iso.slice(0, 16).replace('T', ' ');
-}
 
 function isUnreviewedTask(task: Task): boolean {
   if (task.status !== 'reviewing') return false;
@@ -606,7 +597,7 @@ export function ReviewQueuePage() {
                             </span>
                           </div>
                           <div className="text-[11px] font-mono-tabular text-ink-3 mt-0.5">
-                            {formatDateTimeShort(task.last_review?.at ?? task.updated_at)}
+                            {formatDateTime(task.last_review?.at ?? task.updated_at)}
                           </div>
                         </td>
 

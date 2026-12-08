@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AlertCircle, Inbox, Loader2 } from 'lucide-react';
+import { AlertCircle, Inbox } from 'lucide-react';
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
 import { TableSkeleton } from './Skeleton';
@@ -134,12 +134,3 @@ export function DataTable<T>({
   );
 }
 
-/** 表格内的加载占位，用于非 DataTable 的手写表格场景。 */
-export function TableLoadingOverlay() {
-  return (
-    <div className="flex items-center justify-center gap-2 py-12 text-sm text-ink-3">
-      <Loader2 className="h-4 w-4 animate-spin" />
-      加载中…
-    </div>
-  );
-}

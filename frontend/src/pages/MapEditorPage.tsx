@@ -60,6 +60,7 @@ import {
 } from '../types/api';
 import { useI18n } from '../i18n/translations';
 import { useAuthStore } from '../stores/authStore';
+import { useInvalidateTaskWorkspace } from '../hooks/useTaskWorkspace';
 import { useUndoStore, type UndoOperation } from '../stores/undoStore';
 import { useToastStore } from '../stores/toastStore';
 import { useUiStore } from '../stores/uiStore';
@@ -459,16 +460,7 @@ export function MapEditorPage() {
     }
   }, [task, editAllowed, toolMode, batchMode]);
 
-  const invalidateTaskWorkspace = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-    queryClient.invalidateQueries({ queryKey: ['task-polygons', taskId] });
-    queryClient.invalidateQueries({ queryKey: ['task-stats', taskId] });
-    queryClient.invalidateQueries({ queryKey: ['task-versions', taskId] });
-    queryClient.invalidateQueries({ queryKey: ['versions', taskId] });
-    queryClient.invalidateQueries({ queryKey: ['polygons', taskId] });
-    queryClient.invalidateQueries({ queryKey: ['stats', taskId] });
-    queryClient.invalidateQueries({ queryKey: ['tasks'] });
-  }, [queryClient, taskId]);
+  const invalidateTaskWorkspace = useInvalidateTaskWorkspace(taskId);
 
   const handleWriteError = useCallback(
     (err: unknown) => {

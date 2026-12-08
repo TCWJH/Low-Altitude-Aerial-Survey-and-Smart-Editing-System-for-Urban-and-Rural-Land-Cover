@@ -9,13 +9,9 @@ import { DataTable } from '../components/ui/DataTable';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput, Toolbar } from '../components/ui/Toolbar';
+import { formatDateTime } from '../utils/format';
 
 const PAGE_SIZE = 30;
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  return iso.slice(0, 19).replace('T', ' ');
-}
 
 function statusTone(status: number | null): string {
   if (status === null) return 'text-ink-3';
@@ -175,7 +171,9 @@ export function AuditLogPage() {
               header: '时间',
               width: '170px',
               render: (log) => (
-                <span className="whitespace-nowrap font-mono-tabular text-ink-2">{formatDateTime(log.at)}</span>
+                <span className="whitespace-nowrap font-mono-tabular text-ink-2">
+              {formatDateTime(log.at, true)}
+            </span>
               ),
             },
             {

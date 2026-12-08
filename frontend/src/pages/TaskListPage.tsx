@@ -22,7 +22,7 @@ import {
   canReviewTask,
   canViewTaskPolygons,
 } from '../constants/landCover';
-import { ApiError, type BBox, type Task, type TaskStatus } from '../types/api';
+import { ApiError, type Task, type TaskStatus } from '../types/api';
 import { useI18n } from '../i18n/translations';
 import { useAuthStore } from '../stores/authStore';
 import { useToastStore } from '../stores/toastStore';
@@ -33,6 +33,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { InputDialog } from '../components/ui/InputDialog';
 import { TableSkeleton } from '../components/ui/Skeleton';
 import { CreateTaskModal } from '../components/CreateTaskModal';
+import { formatBBoxCompact, formatDateTime } from '../utils/format';
 
 /** 批量条「责任人」下拉里代表「取消指派」(assignee=null) 的哨兵值。 */
 const UNASSIGN_OPTION = '__unassign__';
@@ -45,16 +46,6 @@ const STATUS_SWATCH_CLASS: Record<TaskStatus, string> = {
   done: 'bg-success',
   failed: 'bg-danger',
 };
-
-function formatBBoxCompact(bbox: BBox | null): string {
-  if (!bbox) return '—';
-  const [minLng, minLat, maxLng, maxLat] = bbox;
-  return `${minLng.toFixed(3)}°E–${maxLng.toFixed(3)}°E, ${minLat.toFixed(3)}°N–${maxLat.toFixed(3)}°N`;
-}
-
-function formatDateTimeShort(iso: string): string {
-  return iso.slice(0, 16).replace('T', ' ');
-}
 
 export function TaskListPage() {
   const navigate = useNavigate();
@@ -616,7 +607,6 @@ export function TaskListPage() {
                 </thead>
                 <tbody className="divide-y divide-line text-[13px]">
                   {tasks.map((task) => {
-                    const st = TASK_STATUS_META[task.status];
                     const mapAccessible = canViewTaskPolygons(task);
                     const deletable = canDeleteTask(task, user);
                     const selected = selectedIds.has(task.id);
@@ -689,7 +679,7 @@ export function TaskListPage() {
                             <span>{statusLabel(task.status)}</span>
                           </div>
                           <div className="text-[11px] font-mono-tabular text-ink-3 mt-0.5">
-                            {formatDateTimeShort(task.updated_at)}
+                            {formatDateTime(task.updated_at)}
                           </div>
                         </td>
 
@@ -1002,7 +992,7 @@ export function TaskListPage() {
                     {inspectTask.last_review.comment ?? '无附加意见'}
                   </p>
                   <div className="text-[11px] font-mono-tabular text-ink-3 mt-1.5">
-                    {formatDateTimeShort(inspectTask.last_review.at)}
+                    {formatDateTime(inspectTask.last_review.at)}
                   </div>
                 </div>
               )}

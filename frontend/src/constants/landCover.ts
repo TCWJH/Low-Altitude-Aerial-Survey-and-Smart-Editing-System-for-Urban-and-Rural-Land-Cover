@@ -1,4 +1,4 @@
-import type { ClassId, Role, Task, TaskStatus, User, VersionChangeType } from '../types/api';
+import type { ClassId, Task, TaskStatus, User, VersionChangeType } from '../types/api';
 
 export interface LandCoverClassMeta {
   class_id: ClassId;
@@ -94,11 +94,6 @@ export const TASK_STATUS_ORDER: readonly TaskStatus[] = [
   'failed',
 ] as const;
 
-export const ROLE_LABELS: Record<Role, string> = {
-  surveyor: '调查员',
-  reviewer: '审核员',
-  admin: '管理员',
-};
 
 export const CHANGE_TYPE_LABELS: Record<VersionChangeType, string> = {
   ai_infer: 'AI 推理入库',

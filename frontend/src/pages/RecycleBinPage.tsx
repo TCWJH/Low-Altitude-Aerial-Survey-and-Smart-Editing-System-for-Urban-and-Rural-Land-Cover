@@ -11,14 +11,10 @@ import { DataTable } from '../components/ui/DataTable';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Toolbar } from '../components/ui/Toolbar';
+import { formatDateTime } from '../utils/format';
 
 const RETENTION_DAYS = 30;
 const PAGE_SIZE = 20;
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  return iso.slice(0, 16).replace('T', ' ');
-}
 
 function daysLeft(deletedAt: string): number {
   const deleted = new Date(deletedAt).getTime();

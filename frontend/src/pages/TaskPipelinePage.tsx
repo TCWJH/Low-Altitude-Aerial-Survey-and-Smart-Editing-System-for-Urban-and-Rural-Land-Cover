@@ -62,6 +62,7 @@ import {
 } from '../constants/landCover';
 import { useI18n } from '../i18n/translations';
 import { useAuthStore } from '../stores/authStore';
+import { useInvalidateTaskWorkspace } from '../hooks/useTaskWorkspace';
 import { useToastStore } from '../stores/toastStore';
 import { createSampleGeoTiffFile } from '../utils/geotiffParser';
 import { formatImageResolution } from '../utils/geo';
@@ -707,16 +708,7 @@ export function TaskPipelinePage() {
     : null;
 
   // 自检结果会落到 review_issues（source=quality_gate），这里统一让任务工作区相关查询失效
-  const invalidateTaskWorkspace = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-    void queryClient.invalidateQueries({ queryKey: ['images', taskId] });
-    void queryClient.invalidateQueries({ queryKey: ['polygons', taskId] });
-    void queryClient.invalidateQueries({ queryKey: ['stats', taskId] });
-    void queryClient.invalidateQueries({ queryKey: ['versions', taskId] });
-    void queryClient.invalidateQueries({ queryKey: ['progress', taskId] });
-    void queryClient.invalidateQueries({ queryKey: ['qualityGate', taskId] });
-    void queryClient.invalidateQueries({ queryKey: ['tasks'] });
-  }, [queryClient, taskId]);
+  const invalidateTaskWorkspace = useInvalidateTaskWorkspace(taskId);
 
   // 刷新后用落库的自检问题还原「上次运行」；有本次报告时以本次为准
   const qualityGateQuery = useQuery({

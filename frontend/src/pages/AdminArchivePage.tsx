@@ -23,6 +23,7 @@ import { CHANGE_TYPE_LABELS, LAND_COVER_MAP } from '../constants/landCover';
 import { useI18n } from '../i18n/translations';
 import { useAuthStore } from '../stores/authStore';
 import { useToastStore } from '../stores/toastStore';
+import { formatBBoxCompact, formatDateTime } from '../utils/format';
 import {
   ApiError,
   type BBox,
@@ -43,16 +44,6 @@ const STATUS_SWATCH_COLOR: Record<TaskStatus, string> = {
   done: 'var(--gis-success)',
   failed: 'var(--gis-danger)',
 };
-
-function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  return iso.slice(0, 16).replace('T', ' ');
-}
-
-function formatBBoxCompact(bbox: BBox | null): string {
-  if (!bbox) return '—';
-  return `${bbox[0].toFixed(3)}°E–${bbox[2].toFixed(3)}°E, ${bbox[1].toFixed(3)}°N–${bbox[3].toFixed(3)}°N`;
-}
 
 function resolveUser(username?: string | null, fallbackName?: string | null): {
   name: string;
