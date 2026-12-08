@@ -81,6 +81,7 @@ import { InputDialog } from '../components/ui/InputDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PrecisionSlider } from '../components/map/PrecisionSlider';
 import { formatImageResolution, geometryIntersectsBBox, countVertices } from '../utils/geo';
+import { formatMonthDayTime } from '../utils/format';
 
 const DEFAULT_FALLBACK_BBOX: BBox = [120.0082, 30.3668, 120.0252, 30.3792];
 
@@ -88,10 +89,6 @@ const DEFAULT_FALLBACK_BBOX: BBox = [120.0082, 30.3668, 120.0252, 30.3792];
 const BATCH_MAX = 2000;
 // 顶部操作条（h-12 = 48px）高度：弹窗让出这段，撤销/重做/提交审核保持可见可点。
 const TOP_BAR_HEIGHT = 48;
-
-function formatTimeShort(iso: string): string {
-  return iso.slice(5, 16).replace('T', ' ');
-}
 
 export function MapEditorPage() {
   const { id: taskId = 't-2026-yuhang-01' } = useParams<{ id: string }>();
@@ -565,8 +562,7 @@ export function MapEditorPage() {
       // 让画布回到服务端的真实状态，避免"看起来改了其实没写进去"。
       setDraftGeometry(null);
       setDraftGeometryCause(null);
-      queryClient.invalidateQueries({ queryKey: ['task-polygons', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['polygons', taskId] });
+      invalidateTaskWorkspace();
     },
   });
 
@@ -621,9 +617,8 @@ export function MapEditorPage() {
     setDraftGeometryCause(null);
     setDraftReason('');
     if (selectedFeature) setDraftClassId(selectedFeature.properties.class_id);
-    queryClient.invalidateQueries({ queryKey: ['task-polygons', taskId] });
-    queryClient.invalidateQueries({ queryKey: ['polygons', taskId] });
-  }, [selectedFeature, queryClient, taskId]);
+    invalidateTaskWorkspace();
+  }, [selectedFeature, invalidateTaskWorkspace]);
 
   // 批量编辑：点选切换集合成员；退出时清空，避免下次进入残留上一次的选择
   const toggleBatchId = (featureId: string) => {
@@ -1883,7 +1878,7 @@ export function MapEditorPage() {
               }}
               onInvalidGeometry={(msg) => {
                 pushToast('error', '几何校验未通过（GEOMETRY_INVALID）', msg);
-                queryClient.invalidateQueries({ queryKey: ['task-polygons', taskId] });
+                invalidateTaskWorkspace();
               }}
               commandRef={mapCmdRef}
             />
@@ -1953,7 +1948,7 @@ export function MapEditorPage() {
                   <dt className="text-ink-3">最近修改</dt>
                   <dd className="font-mono-tabular text-ink-2">
                     {hoveredFeature.properties.modified_by?.username ?? 'AI 模型'} ·{' '}
-                    {formatTimeShort(hoveredFeature.properties.modified_at)}
+                    {formatMonthDayTime(hoveredFeature.properties.modified_at)}
                   </dd>
                 </div>
               </dl>
@@ -2521,7 +2516,7 @@ export function MapEditorPage() {
                         )}
                         <div className="mt-1.5 font-mono-tabular text-[10.5px] text-ink-3 flex items-center justify-between">
                           <span>{ver.changed_by?.username ?? 'AI 推理服务'}</span>
-                          <span>{formatTimeShort(ver.changed_at)}</span>
+                          <span>{formatMonthDayTime(ver.changed_at)}</span>
                         </div>
                       </li>
                     ))}

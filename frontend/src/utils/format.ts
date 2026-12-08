@@ -10,8 +10,21 @@ export function formatDateTime(iso: string | null | undefined, withSeconds = fal
   return iso.slice(0, withSeconds ? 19 : 16).replace('T', ' ');
 }
 
+/** 同上，但省掉年份：`12-08 22:41`，用于看板/时间线里年份不重要的位置。 */
+export function formatMonthDayTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  return iso.slice(5, 16).replace('T', ' ');
+}
+
+/** 只到日期：`2026-12-08`。 */
+export function formatDateOnly(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  return iso.slice(0, 10);
+}
+
 /** 经纬度包围盒 → `-121.782°E–-121.764°E, 38.537°N–38.546°N`，用于列表里的"测区范围"列。 */
 export function formatBBoxCompact(bbox: BBox | null | undefined): string {
   if (!bbox) return '—';
-  return `${bbox[0].toFixed(3)}°E–${bbox[2].toFixed(3)}°E, ${bbox[1].toFixed(3)}°N–${bbox[3].toFixed(3)}°N`;
+  const [minLng, minLat, maxLng, maxLat] = bbox;
+  return `${minLng.toFixed(3)}°E–${maxLng.toFixed(3)}°E, ${minLat.toFixed(3)}°N–${maxLat.toFixed(3)}°N`;
 }

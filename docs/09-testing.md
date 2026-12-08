@@ -469,3 +469,23 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 | 浮层 | 三层契约见 §14.3 | — |
 
 验证：`tsc` 0、`check:colors` 0、`build` 8.43 s、部署后 `/` 200；截图 `docs/images/ux/editor-workspace-dark.jpg`（未选中态：右栏空态为虚线卡）与 `docs/images/ux/editor-selected-dark.jpg`（选中态：「修改」卡 + 状态胶囊 + 保存按钮）。
+
+### 14.5 组件拆分与查询失效收口（P1 / P3 / P4）
+
+这次不动交互，只处理"一个文件太长、同一个东西抄多份"的债务。度量与结果：
+
+| 项 | 改前 | 改后 |
+| --- | --- | --- |
+| `pages/ReviewWorkspacePage.tsx` | 2,489 行（内含 328 行审核问题面板 + 4 份问题常量） | 2,113 行（面板移到 `components/review/WorkspaceIssuesPanel.tsx`） |
+| `pages/TaskPipelinePage.tsx` | 2,223 行（自检卡片 120 行内联） | 2,061 行（卡片移到 `components/pipeline/QualityGateCard.tsx`） |
+| 问题分类/状态/严重级别常量 | `ReviewQueuePage` 与 `ReviewWorkspacePage` 各一份 | `constants/reviewIssues.ts` 一份 |
+| `invalidateQueries` 手写点 | TaskPipeline 27、ReviewWorkspace 17 | TaskPipeline 10、ReviewWorkspace 7，全部走 `hooks/useTaskWorkspace.ts` |
+| 本地时间/包围盒格式化 | 6 份时间函数 + 4 份 bbox 函数 | `utils/format.ts` 的 `formatDateTime` / `formatMonthDayTime` / `formatDateOnly` / `formatBBoxCompact` |
+
+约定：
+
+- **工作台组件只搬"纯展示 + 自己的数据流"**：`WorkspaceIssuesPanel` 和 `QualityGateCard` 各自持有自己的 mutation 与查询，页面只负责位置与回调；反过来，编辑页左右栏因为读写同一份草稿状态，暂不硬拆（拆了只是把 30 个 props 换个文件）。
+- **失效统一走 `invalidateTaskWorkspace(queryClient, taskId)`**：它取 11 个 key 的并集，未挂载的查询不会重发请求；`['progress']`（WS 降级轮询）必须单独失效，不能扩散。
+- **共享格式化函数只做截断**，不做时区换算：后端返回的 ISO 串已带本地时区偏移。
+
+验证：`tsc --noUnusedLocals --noUnusedParameters` 0、`check:colors` 0、`vitest` 15/15、`build` 9.96 s、部署后 `e2e` **20/20**；截图 `docs/images/ux/review-workspace-dark.png`、`docs/images/ux/pipeline-gate-dark.png`；面板交互用 CDP 脚本点开「审核问题」页签，确认标题与「提交问题」按钮都在（`PANEL {"header":true,"submit":true}`）。

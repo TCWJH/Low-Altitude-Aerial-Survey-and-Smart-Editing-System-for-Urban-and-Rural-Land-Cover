@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { formatDateOnly } from '../utils/format';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck, Users } from 'lucide-react';
 import { usersApi } from '../api/endpoints';
@@ -8,10 +9,6 @@ import { useToastStore } from '../stores/toastStore';
 import { ApiError, type Role, type User } from '../types/api';
 
 const ROLE_OPTIONS: Role[] = ['surveyor', 'reviewer', 'admin'];
-
-function formatDate(iso: string): string {
-  return iso.slice(0, 10);
-}
 
 export function AdminSettingsPage() {
   const queryClient = useQueryClient();
@@ -188,7 +185,7 @@ export function AdminSettingsPage() {
                     </td>
 
                     <td className="py-3 px-3 font-mono-tabular text-ink-2 whitespace-nowrap">
-                      {formatDate(u.created_at)}
+                      {formatDateOnly(u.created_at)}
                     </td>
 
                     <td className="py-3 pl-3 pr-4 text-right whitespace-nowrap">

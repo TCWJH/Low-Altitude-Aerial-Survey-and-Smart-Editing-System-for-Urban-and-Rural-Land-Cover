@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatMonthDayTime } from '../utils/format';
 import { Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,10 +12,6 @@ function taskPath(role: Role | undefined, taskId: string): string {
   if (role === 'reviewer') return `/reviews/${taskId}`;
   if (role === 'admin') return `/archive`;
   return `/tasks/${taskId}`;
-}
-
-function formatTime(iso: string): string {
-  return iso.slice(5, 16).replace('T', ' ');
 }
 
 /** 顶栏通知铃铛：[扩展] 任务分配与审核结论的实时收件箱。 */
@@ -136,7 +133,7 @@ export function NotificationBell() {
                           {item.message}
                         </div>
                         <div className="mt-0.5 text-[10.5px] font-mono-tabular text-ink-3">
-                          {formatTime(item.created_at)}
+                          {formatMonthDayTime(item.created_at)}
                         </div>
                       </div>
                     </div>

@@ -13,38 +13,17 @@ import {
 } from 'lucide-react';
 import { issuesApi, tasksApi } from '../api/endpoints';
 import { useI18n } from '../i18n/translations';
-import type { ReviewIssue, Task } from '../types/api';
+import type { Task } from '../types/api';
 import { useAuthStore } from '../stores/authStore';
 import { formatBBoxCompact, formatDateTime } from '../utils/format';
+import {
+  ISSUE_CATEGORY_LABELS,
+  ISSUE_SEVERITY_META,
+  ISSUE_STATUS_META,
+  issueConfidenceText,
+} from '../constants/reviewIssues';
 
 type IssueSource = 'manual' | 'quality_gate';
-
-const ISSUE_CATEGORY_LABELS: Record<string, string> = {
-  wrong_class: '类别有误',
-  boundary: '边界问题',
-  missing: '漏画',
-  extra: '多画',
-  other: '其他',
-};
-
-const ISSUE_STATUS_META: Record<ReviewIssue['status'], { label: string; cls: string }> = {
-  open: { label: '待整改', cls: 'bg-danger-soft text-danger border-danger/30' },
-  fixed: { label: '待复核', cls: 'bg-warning-soft text-warning border-warning/30' },
-  resolved: { label: '已解决', cls: 'bg-success-soft text-success border-success/30' },
-  cancelled: { label: '已取消', cls: 'bg-inset text-ink-3 border-line' },
-};
-
-const ISSUE_SEVERITY_META: Record<'info' | 'warning' | 'severe', { label: string; cls: string }> = {
-  info: { label: '提示', cls: 'bg-accent-soft text-accent-ink border-accent/30' },
-  warning: { label: '警告', cls: 'bg-warning-soft text-warning border-warning/30' },
-  severe: { label: '严重', cls: 'bg-danger-soft text-danger border-danger/30' },
-};
-
-/** 锚定图斑的模型置信度；无锚定图斑（如占比类自检规则）时后端给 null。 */
-function formatIssueConfidence(confidence: number | null | undefined): string {
-  if (confidence === null || confidence === undefined) return '人工图斑';
-  return `置信度 ${(confidence * 100).toFixed(0)}%`;
-}
 
 interface TaskIssueQueueProps {
   taskId: string;
@@ -198,7 +177,7 @@ function TaskIssueQueue({ taskId, taskName, onOpenWorkspace }: TaskIssueQueuePro
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="font-mono-tabular text-[10px] text-ink-3">
-                      {formatIssueConfidence(issue.confidence)}
+                      {issueConfidenceText(issue.confidence)}
                     </span>
                     <span className={`px-1.5 py-0.5 rounded text-[10px] border ${statusMeta.cls}`}>
                       {statusMeta.label}

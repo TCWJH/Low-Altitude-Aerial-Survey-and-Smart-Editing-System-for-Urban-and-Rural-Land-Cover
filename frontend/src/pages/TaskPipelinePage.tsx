@@ -31,9 +31,7 @@ import {
   Map as MapIcon,
   Play,
   RefreshCw,
-  ShieldCheck,
   Trash2,
-  TriangleAlert,
   Upload,
 } from 'lucide-react';
 import {
@@ -62,10 +60,16 @@ import {
 } from '../constants/landCover';
 import { useI18n } from '../i18n/translations';
 import { useAuthStore } from '../stores/authStore';
-import { useInvalidateTaskWorkspace } from '../hooks/useTaskWorkspace';
+import { invalidateTaskWorkspace } from '../hooks/useTaskWorkspace';
+import {
+  QualityGateCard,
+  type GateFindingView,
+  type QualitySeverity,
+} from '../components/pipeline/QualityGateCard';
 import { useToastStore } from '../stores/toastStore';
 import { createSampleGeoTiffFile } from '../utils/geotiffParser';
 import { formatImageResolution } from '../utils/geo';
+import { formatBBoxCompact } from '../utils/format';
 import {
   ApiError,
   type BBox,
@@ -92,56 +96,11 @@ function formatBytes(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-function formatBBox(bbox: BBox | null): string {
-  if (!bbox) return '—';
-  return `${bbox[0].toFixed(4)}°E – ${bbox[2].toFixed(4)}°E, ${bbox[1].toFixed(4)}°N – ${bbox[3].toFixed(4)}°N`;
-}
-
 function isTerminalProgress(status: Progress['status'] | undefined): boolean {
   return status === 'succeeded' || status === 'failed' || status === 'cancelled';
 }
 
-/** 基期自检的严重级别（与后端 QualityFinding.severity 对齐） */
-type QualitySeverity = 'info' | 'warning' | 'severe';
 
-/** 一条自检发现：本次运行取报告里的 finding，刷新后由落库的 review_issue 还原 */
-interface GateFindingView {
-  key: string;
-  ruleCode: string;
-  severity: QualitySeverity;
-  description: string;
-}
-
-const QUALITY_SEVERITY_META: Record<
-  QualitySeverity,
-  { label: string; badge: string; dot: string }
-> = {
-  severe: {
-    label: '严重',
-    badge: 'border-danger/30 bg-danger-soft text-danger',
-    dot: 'bg-danger-soft0',
-  },
-  warning: {
-    label: '建议',
-    badge: 'border-warning/30 bg-warning-soft text-warning',
-    dot: 'bg-warning-soft0',
-  },
-  info: {
-    label: '提示',
-    badge: 'border-line bg-subtle text-ink-2',
-    dot: 'bg-ink-3',
-  },
-};
-
-function formatGateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}`;
-}
 
 function revokeImagePreview(url: string | undefined): void {
   if (!USE_MOCK && url?.startsWith('blob:')) URL.revokeObjectURL(url);
@@ -392,11 +351,7 @@ export function TaskPipelinePage() {
     if (st === 'succeeded' && taskId) {
       // 把终态写回进度缓存：WS 断开后 wsProgress 会清空，避免页面回落到旧 running 快照
       if (activeProgress) queryClient.setQueryData(['progress', taskId], activeProgress);
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['polygons', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['stats', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['versions', taskId] });
+      invalidateTaskWorkspace(queryClient, taskId);
       pushToast(
         'success',
         isEn ? 'AI segmentation completed' : '模型预测已完成',
@@ -406,8 +361,7 @@ export function TaskPipelinePage() {
       );
     } else if (st === 'failed' && taskId) {
       if (activeProgress) queryClient.setQueryData(['progress', taskId], activeProgress);
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      invalidateTaskWorkspace(queryClient, taskId);
       pushToast(
         'error',
         isEn ? 'Inference failed' : '模型预测异常终止',
@@ -511,13 +465,12 @@ export function TaskPipelinePage() {
     mutationFn: (id: string) => surveyTools.startManual(id),
     onSuccess: (updated) => {
       queryClient.setQueryData(['task',updated.id], updated);
-      void queryClient.invalidateQueries({queryKey:['tasks']});
-      void queryClient.invalidateQueries({queryKey:['task',updated.id]});
+      invalidateTaskWorkspace(queryClient, updated.id);
       navigate('/tasks/' + updated.id + '/edit?tool=draw');
     },
     onError: (error) => {
       pushToast('error', isEn ? 'Could not start manual mapping' : '未能开始人工绘图', error.message);
-      void queryClient.invalidateQueries({queryKey:['task',taskId]});
+      invalidateTaskWorkspace(queryClient, taskId);
     },
   });
 
@@ -531,9 +484,7 @@ export function TaskPipelinePage() {
     },
     onSuccess: (res) => {
       setUploadPercent(null);
-      queryClient.invalidateQueries({ queryKey: ['images', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      invalidateTaskWorkspace(queryClient, taskId);
 
       if (res.uploaded.length > 0) {
         const realGeoCount = res.uploaded.filter(
@@ -592,9 +543,7 @@ export function TaskPipelinePage() {
     mutationFn: (imageId: string) => imagesApi.remove(imageId),
     onSuccess: (_data, deletedId) => {
       setSelectedImageIds((prev) => prev.filter((id) => id !== deletedId));
-      queryClient.invalidateQueries({ queryKey: ['images', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      invalidateTaskWorkspace(queryClient, taskId);
       pushToast('info', isEn ? 'Image removed' : '已移除该景影像');
     },
     onError: (err) => {
@@ -610,9 +559,7 @@ export function TaskPipelinePage() {
         method: 'histogram_match',
       }),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ['images', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      invalidateTaskWorkspace(queryClient, taskId);
       pushToast(
         'success',
         isEn ? 'Radiometric normalization finished' : '辐射归一化完成',
@@ -624,7 +571,7 @@ export function TaskPipelinePage() {
     onError: (err) => {
       if (err instanceof ApiError && err.status === 409) {
         // 状态可能刚变为审核中/已完成，刷新任务让按钮的禁用原因同步更新
-        queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+        invalidateTaskWorkspace(queryClient, taskId);
         pushToast(
           'warning',
           isEn ? 'Task state changed' : '任务状态已变化，底图被冻结',
@@ -656,9 +603,7 @@ export function TaskPipelinePage() {
       });
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['progress', taskId] });
+      invalidateTaskWorkspace(queryClient, taskId);
       pushToast(
         'info',
         isEn ? 'Model inference started' : '已下发模型预测任务',
@@ -679,9 +624,7 @@ export function TaskPipelinePage() {
     onSuccess: (_data, reason) => {
       prevProgressStatusRef.current = 'cancelled';
       setWsProgress(null);
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['progress', taskId] });
+      invalidateTaskWorkspace(queryClient, taskId);
       pushToast(
         'info',
         isEn ? 'Inference cancelled' : '已取消模型推理',
@@ -707,9 +650,6 @@ export function TaskPipelinePage() {
       : (cancelInferenceMutation.error?.message ?? null)
     : null;
 
-  // 自检结果会落到 review_issues（source=quality_gate），这里统一让任务工作区相关查询失效
-  const invalidateTaskWorkspace = useInvalidateTaskWorkspace(taskId);
-
   // 刷新后用落库的自检问题还原「上次运行」；有本次报告时以本次为准
   const qualityGateQuery = useQuery({
     queryKey: ['qualityGate', taskId],
@@ -720,7 +660,7 @@ export function TaskPipelinePage() {
   const qualityGateMutation = useMutation({
     mutationFn: () => qualityGateApi.run(taskId!),
     onSuccess: (report) => {
-      invalidateTaskWorkspace();
+      invalidateTaskWorkspace(queryClient, taskId);
       pushToast(
         'success',
         `自检完成：${report.findings.length} 条发现`,
@@ -970,7 +910,7 @@ export function TaskPipelinePage() {
               {images.length} {isEn ? 'scenes' : '景影像'}
             </span>
             <span>·</span>
-            <span>WGS84: {formatBBox(task.bbox)}</span>
+            <span>WGS84: {formatBBoxCompact(task.bbox)}</span>
             {task.deadline && (
               <>
                 <span>·</span>
@@ -1327,127 +1267,22 @@ export function TaskPipelinePage() {
         </section>
       )}
 
-      {/* 基期自检：拿这份成果做变化分析之前先自检一遍（只提示，不阻断流程） */}
-      <section className="bg-surface border border-line rounded overflow-hidden">
-        <div className="px-4 py-3 border-b border-line bg-subtle flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-accent-ink" />
-            <h2 className="text-[14px] font-semibold text-ink">基期自检</h2>
-            {gateShowResult && !gateReport && (
-              <span className="text-[11px] font-mono-tabular text-ink-3">
-                · 上次运行 {formatGateTime(gateLastRunAt)}
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            disabled={qualityGateMutation.isPending}
-            onClick={() => qualityGateMutation.mutate()}
-            className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover disabled:opacity-50 disabled:cursor-not-allowed rounded transition-colors cursor-pointer"
-          >
-            {qualityGateMutation.isPending ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Play className="w-3.5 h-3.5" />
-            )}
-            <span>{qualityGateMutation.isPending ? '自检中…' : '运行自检'}</span>
-          </button>
-        </div>
-
-        <div className="px-4 py-3 space-y-3">
-          <p className="text-[11.5px] leading-relaxed text-ink-3">
-            检查这份成果能不能作为变化分析的基期。只提示，不改动任何图斑数据。
-          </p>
-
-          {qualityGateQuery.isLoading && !gateShowResult && (
-            <div className="flex items-center gap-1.5 text-[11px] text-ink-3">
-              <Loader2 className="w-3 h-3 animate-spin" />
-              <span>正在读取上次自检记录…</span>
-            </div>
-          )}
-
-          {qualityGateQuery.isError && !gateShowResult && (
-            <p className="text-[11px] text-danger">
-              读取上次自检结果失败：
-              {(qualityGateQuery.error as Error)?.message ?? '请稍后重试。'}
-            </p>
-          )}
-
-          {!gateShowResult && !qualityGateQuery.isLoading && !qualityGateQuery.isError && (
-            <div className="rounded border border-dashed border-line-strong bg-subtle/60 px-3 py-2.5 text-[11.5px] leading-relaxed text-ink-3">
-              还没有跑过这份成果的自检。点右上角「运行自检」，确认它能作为变化分析的基期。
-            </div>
-          )}
-
-          {gateShowResult && (
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                {(Object.keys(QUALITY_SEVERITY_META) as QualitySeverity[]).map((severity) => {
-                  const meta = QUALITY_SEVERITY_META[severity];
-                  return (
-                    <span
-                      key={severity}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.badge}`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-                      <span>{meta.label}</span>
-                      <span className="font-mono-tabular font-semibold">{gateCounts[severity]}</span>
-                    </span>
-                  );
-                })}
-              </div>
-
-              <div className="text-[11px] font-mono-tabular text-ink-3">
-                {gateReport ? (
-                  <span>
-                    覆盖率 {Math.round((gateReport.summary.coverage_ratio ?? 0) * 100)}% · 加权置信度{' '}
-                    {(gateReport.summary.weighted_confidence ?? 0).toFixed(2)}
-                  </span>
-                ) : (
-                  <span>
-                    上次运行 {formatGateTime(gateLastRunAt)} · 当前有 {gateOpenIssues.length}{' '}
-                    条待处理的自检发现
-                  </span>
-                )}
-              </div>
-
-              {gateFindings.length > 0 ? (
-                <ul className="space-y-1.5">
-                  {gateFindings.map((finding) => {
-                    const meta = QUALITY_SEVERITY_META[finding.severity];
-                    return (
-                      <li
-                        key={finding.key}
-                        className="flex items-start gap-2 rounded border border-line bg-surface px-3 py-2 text-left"
-                      >
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-px text-[10.5px] font-medium ${meta.badge}`}
-                        >
-                          {finding.severity !== 'info' && <TriangleAlert className="w-3 h-3" />}
-                          <span>{meta.label}</span>
-                        </span>
-                        <p className="min-w-0 flex-1 whitespace-normal break-words text-[11.5px] leading-relaxed text-ink-2">
-                          {finding.description}
-                        </p>
-                        {finding.ruleCode && (
-                          <span className="shrink-0 font-mono-tabular text-[10px] text-ink-3">
-                            {finding.ruleCode}
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <div className="flex items-center gap-1.5 rounded border border-success/30 bg-success-soft px-3 py-2 text-[11.5px] font-medium text-success">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>{gateReport ? '四条规则均通过' : '当前没有待处理的自检发现'}</span>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
+      <QualityGateCard
+        showResult={gateShowResult}
+        report={gateReport}
+        lastRunAt={gateLastRunAt}
+        counts={gateCounts}
+        findings={gateFindings}
+        openIssues={gateOpenIssues.length}
+        loading={qualityGateQuery.isLoading}
+        errorMessage={
+          qualityGateQuery.isError
+            ? ((qualityGateQuery.error as Error)?.message ?? '请稍后重试。')
+            : null
+        }
+        running={qualityGateMutation.isPending}
+        onRun={() => qualityGateMutation.mutate()}
+      />
 
       {/* STAGE 1 & STAGE 2 Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
