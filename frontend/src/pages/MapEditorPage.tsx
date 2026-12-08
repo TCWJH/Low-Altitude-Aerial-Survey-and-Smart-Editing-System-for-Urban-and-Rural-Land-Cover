@@ -530,6 +530,11 @@ export function MapEditorPage() {
     setSelectedId(null);
     setBatchIds(new Set<string>());
     setBatchMode(true);
+    pushToast(
+      'info',
+      '已进入批量编辑',
+      '点击图斑逐个勾选，再在顶部操作条选择"批量赋类"或"批量删除"；Esc 退出',
+    );
   };
 
   const batchMutation = useMutation({
@@ -989,6 +994,27 @@ export function MapEditorPage() {
                 <span className="font-mono-tabular text-[11px] text-[#71717A]">{redoCount}</span>
               </button>
             </div>
+          )}
+
+          {editAllowed && (
+            <button
+              type="button"
+              onClick={() => (batchMode ? exitBatchMode() : enterBatchMode())}
+              aria-pressed={batchMode}
+              title={
+                batchMode
+                  ? '退出批量编辑（Esc）'
+                  : '批量编辑：点选多个图斑后统一赋类或批量删除'
+              }
+              className={`inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded border transition-colors whitespace-nowrap cursor-pointer ${
+                batchMode
+                  ? 'text-white bg-[#1B4965] border-[#1B4965] hover:bg-[#153A50]'
+                  : 'text-[#334155] bg-white border-[#D0D5DD] hover:bg-[#F7F8FA]'
+              }`}
+            >
+              <ListChecks className="w-3.5 h-3.5" />
+              <span>{batchMode ? `批量编辑中 · ${batchIds.size}` : '批量编辑'}</span>
+            </button>
           )}
 
           {submitAllowed && (
