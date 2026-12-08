@@ -1,11 +1,24 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, GripVertical, LayoutDashboard, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  GripVertical,
+  Inbox,
+  LayoutGrid,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import { tasksApi } from '../api/endpoints';
 import { TASK_STATUS_META } from '../constants/landCover';
 import { useAuthStore } from '../stores/authStore';
 import type { Task, TaskStatus } from '../types/api';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
+import { CardSkeleton } from '../components/ui/Skeleton';
+import { Toolbar } from '../components/ui/Toolbar';
 
 const COLUMNS: { status: TaskStatus; hint: string }[] = [
   { status: 'pending', hint: '已建单，等待上传影像' },
@@ -115,27 +128,41 @@ export function BoardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 lg:px-6">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-[20px] font-semibold tracking-tight text-ink">
-            <LayoutDashboard className="h-5 w-5 text-accent-ink" aria-hidden />
-            任务看板
-          </h1>
-          <p className="mt-1 text-[12.5px] text-ink-3">
-            按状态分列看进度。拖到相邻列执行合法动作：待审核 = 提交、已完成 = 通过、草稿 = 退回。
-          </p>
-        </div>
-        <div className="text-[12px] text-ink-3">
-          共 {tasks.length} 个任务 · 待审核{' '}
-          <span className="font-mono font-semibold text-ink">{grouped.get('reviewing')?.length ?? 0}</span> 个
-        </div>
-      </div>
+    <main className="mx-auto w-full max-w-[1680px] px-5 py-5 lg:px-8">
+      <PageHeader
+        icon={<LayoutGrid className="h-4 w-4" aria-hidden />}
+        title="任务看板"
+        count={`${tasks.length} 个任务`}
+        description="按状态分列看进度。拖到相邻列执行合法动作：待审核 = 提交、已完成 = 通过、草稿 = 退回。"
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden />}
+            loading={tasksQuery.isFetching}
+            onClick={() => void tasksQuery.refetch()}
+          >
+            刷新
+          </Button>
+        }
+      />
+
+      <Toolbar
+        right={
+          <div className="text-xs text-ink-3">
+            共 {tasks.length} 个任务 · 待审核{' '}
+            <span className="font-mono-tabular font-semibold text-ink">
+              {grouped.get('reviewing')?.length ?? 0}
+            </span>{' '}
+            个
+          </div>
+        }
+      />
 
       {notice && (
         <div
           role="status"
-          className={`mb-4 rounded border px-3 py-2 text-[12.5px] ${
+          className={`mt-3 rounded-lg border px-3.5 py-2 text-xs ${
             notice.tone === 'ok'
               ? 'border-success/30 bg-success-soft text-success'
               : 'border-warning/30 bg-warning-soft text-warning'
@@ -146,7 +173,7 @@ export function BoardPage() {
       )}
 
       {failed.length > 0 && (
-        <div className="mb-4 rounded border border-danger/30 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
+        <div className="mt-3 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-2 text-xs text-danger">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
             {failed.length} 个任务处于失败态
@@ -156,16 +183,19 @@ export function BoardPage() {
       )}
 
       {tasksQuery.isLoading ? (
-        <div className="rounded border border-line bg-surface px-6 py-14 text-center text-sm text-ink-3">
-          正在加载任务…
+        <div className="mt-4 rounded-xl border border-line bg-surface p-4">
+          <CardSkeleton lines={3} />
         </div>
       ) : tasks.length === 0 ? (
-        <div className="rounded border border-line bg-surface px-6 py-14 text-center">
-          <p className="text-[15px] font-medium text-ink">还没有任务</p>
-          <p className="mt-1.5 text-[12.5px] text-ink-3">先在任务列表里新建一个调查任务，看板会自动出现。</p>
+        <div className="mt-4">
+          <EmptyState
+            icon={<Inbox className="h-6 w-6" />}
+            title="还没有任务"
+            description="先在任务列表里新建一个调查任务，看板会自动出现。"
+          />
         </div>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-5">
+        <div className="mt-4 grid gap-3 lg:grid-cols-5">
           {COLUMNS.map((column) => {
             const meta = TASK_STATUS_META[column.status];
             const rows = grouped.get(column.status) ?? [];
@@ -182,26 +212,26 @@ export function BoardPage() {
                   event.preventDefault();
                   drop(column.status);
                 }}
-                className={`flex min-h-[420px] flex-col rounded border bg-subtle/70 ${
-                  active ? 'border-accent ring-2 ring-accent/20' : 'border-line'
+                className={`flex min-h-[420px] flex-col rounded-xl border bg-subtle/40 p-2 ${
+                  active ? 'border-accent ring-1 ring-accent' : 'border-line'
                 }`}
               >
-                <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
+                <header className="flex items-start justify-between gap-2 px-1 pb-2">
                   <div className="min-w-0">
-                    <div className={`flex items-center gap-1.5 text-[12.5px] font-semibold ${meta.textClass}`}>
-                      <span aria-hidden>{meta.glyph}</span>
+                    <div className="flex items-center gap-1.5 text-[11px] uppercase leading-4 tracking-wide text-ink-3">
+                      <span className={meta.textClass} aria-hidden>{meta.glyph}</span>
                       {meta.label}
                     </div>
-                    <p className="mt-0.5 truncate text-[11px] text-ink-3" title={column.hint}>
+                    <p className="mt-0.5 truncate text-[11px] leading-4 text-ink-3" title={column.hint}>
                       {column.hint}
                     </p>
                   </div>
-                  <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-[11.5px] text-ink-2">
+                  <span className="rounded-full border border-line bg-surface px-1.5 font-mono-tabular text-[10px] leading-4 text-ink-3">
                     {rows.length}
                   </span>
                 </header>
 
-                <div className="flex-1 space-y-2 p-2">
+                <div className="flex-1 space-y-2">
                   {rows.map((task) => (
                     <article
                       key={task.id}
@@ -215,8 +245,8 @@ export function BoardPage() {
                         setHover(null);
                       }}
                       onClick={() => navigate(`/tasks/${task.id}`)}
-                      className={`cursor-grab rounded border bg-surface p-2.5 shadow-sm transition active:cursor-grabbing hover:border-accent ${
-                        dragId === task.id ? 'opacity-50' : 'border-line'
+                      className={`cursor-grab rounded-lg border border-line bg-surface p-2.5 shadow-sm transition active:cursor-grabbing hover:border-line-strong ${
+                        dragId === task.id ? 'opacity-50' : ''
                       }`}
                     >
                       <div className="flex items-start gap-1.5">
@@ -225,36 +255,37 @@ export function BoardPage() {
                           {task.name}
                         </h3>
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-3">
-                        <span className="font-mono">v{task.current_version}</span>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-4 text-ink-3">
+                        <span className="font-mono-tabular">v{task.current_version}</span>
                         <span>{task.image_count} 张影像</span>
                         {task.assignee && <span className="truncate">负责 {task.assignee}</span>}
                         <span>更新 {fmtDate(task.updated_at)}</span>
                       </div>
                       {task.status === 'inferring' && (
-                        <div className="mt-1.5 flex items-center gap-1 text-[11px] text-accent-ink">
+                        <div className="mt-1.5 flex items-center gap-1 text-[11px] leading-4 text-accent-ink">
                           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" aria-hidden />
                           推理进行中（进度见任务页）
                         </div>
                       )}
                       {task.status === 'reviewing' && (
-                        <button
-                          type="button"
-                          className="mt-2 inline-flex items-center gap-1 rounded border border-line px-2 py-0.5 text-[11px] text-ink-2 hover:border-accent"
+                        <Button
+                          variant="secondary"
+                          size="xs"
+                          className="mt-2"
+                          icon={<ShieldCheck className="h-3 w-3" aria-hidden />}
                           onClick={(event) => {
                             event.stopPropagation();
                             navigate(`/reviews/${task.id}`);
                           }}
                         >
-                          <ShieldCheck className="h-3 w-3" aria-hidden />
                           去审核
                           <ArrowRight className="h-3 w-3" aria-hidden />
-                        </button>
+                        </Button>
                       )}
                     </article>
                   ))}
                   {rows.length === 0 && (
-                    <p className="px-1 py-6 text-center text-[11.5px] text-ink-3">暂无任务</p>
+                    <p className="px-1 py-6 text-center text-[11px] text-ink-3">暂无任务</p>
                   )}
                 </div>
               </section>
@@ -263,9 +294,9 @@ export function BoardPage() {
         </div>
       )}
 
-      <p className="mt-4 text-[11.5px] text-ink-3">
+      <p className="mt-4 text-[11px] leading-4 text-ink-3">
         提示：审核通过后任务进入"已完成"，成果按版本冻结；退回会把任务打回"草稿"并记录原因，审查链在任务页的"版本记录"里可查。
       </p>
-    </div>
+    </main>
   );
 }

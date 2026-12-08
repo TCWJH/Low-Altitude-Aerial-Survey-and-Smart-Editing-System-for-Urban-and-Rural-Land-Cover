@@ -1,12 +1,26 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Activity, ArrowUpRight, CalendarClock, ClipboardCheck, MapPin, PackageCheck, RefreshCw } from 'lucide-react';
+import {
+  Activity,
+  AlertCircle,
+  ArrowUpRight,
+  CalendarClock,
+  ClipboardCheck,
+  Inbox,
+  MapPin,
+  PackageCheck,
+  RefreshCw,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { apiClient } from '../api/client';
 import { TASK_STATUS_META } from '../constants/landCover';
 import { useAuthStore } from '../stores/authStore';
 import type { Task } from '../types/api';
-import './surveyWorkspace.css';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
+import { TableSkeleton } from '../components/ui/Skeleton';
+import { SearchInput, Toolbar } from '../components/ui/Toolbar';
 
 const queues = [
   { key: 'ACTIVE', label: '进行中', icon: Activity },
@@ -61,76 +75,114 @@ export function OperationsOverviewPage() {
   const keyword = search.trim().toLowerCase();
   const rows = result.data?.tasks.filter((task) => belongs(task, queue)
     && [task.task_name, task.assignee ?? ''].some((value) => value.toLowerCase().includes(keyword))) ?? [];
-  return <main className="survey-workspace mx-auto w-full max-w-[1360px] space-y-4 p-4 md:p-6">
-    <header className="survey-header">
-      <div className="survey-heading">
-        <div className="flex items-center gap-3">
-          <span className="survey-tool-icon"><Activity size={22} /></span><h1>作业总览</h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-        <Link to="/field-checks?view=mine" className="inline-flex items-center gap-2 rounded border border-line-strong px-3 py-1.5 text-sm">
-          <MapPin size={14} />分给我的巡查
+  const activeQueueLabel = queues.find((item) => item.key === queue)?.label;
+  return <main className="mx-auto w-full max-w-[1680px] px-5 py-5 lg:px-8">
+    <PageHeader
+      icon={<Activity className="h-4 w-4" aria-hidden />}
+      title="作业总览"
+      count={result.data ? `${result.data.tasks.length} 个任务` : undefined}
+      description="查看可以处理的任务，优先跟进逾期调查、审核阻断和高优先级巡查。"
+      actions={<>
+        <Link
+          to="/field-checks?view=mine"
+          className="inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--gis-radius-md)] border border-line bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-subtle"
+        >
+          <MapPin className="h-3.5 w-3.5" aria-hidden />
+          分给我的巡查
         </Link>
-        <button type="button" onClick={() => void result.refetch()} disabled={result.isFetching}
-          className="inline-flex items-center gap-2 rounded border border-line-strong px-3 py-1.5 text-sm disabled:opacity-50">
-          <RefreshCw size={14} />刷新作业状态
-        </button>
-        </div>
-      </div>
-      <p className="text-sm text-ink-2">查看可以处理的任务，优先跟进逾期调查、审核阻断和高优先级巡查。</p>
-    </header>
-    {result.isPending && <p role="status">正在读取作业…</p>}
-    {result.error && <p role="alert" className="text-sm text-danger">{result.error.message}</p>}
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden />}
+          loading={result.isFetching}
+          onClick={() => void result.refetch()}
+        >
+          刷新作业状态
+        </Button>
+      </>}
+    />
+    {result.isPending && <div className="mt-4 overflow-hidden rounded-xl border border-line bg-surface p-4">
+      <TableSkeleton rows={5} columns={4} />
+    </div>}
+    {result.error && <div role="alert" className="mt-4">
+      <EmptyState
+        icon={<AlertCircle className="h-6 w-6" />}
+        title="作业数据加载失败"
+        description={result.error.message}
+        action={<Button variant="secondary" size="sm" onClick={() => void result.refetch()}>重新加载</Button>}
+      />
+    </div>}
     {result.data && <>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5" aria-label="工作队列">
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5" aria-label="工作队列">
         {queues.map(({ key, label, icon: Icon }) => <button type="button" key={key}
-          className={'survey-panel flex flex-col gap-2 rounded border bg-surface p-3 text-left md:p-4 ' +
-            (key === queue ? 'ring-2 ring-accent ring-offset-1' : 'border-line hover:ring-1 hover:ring-line-strong')}
+          className={'flex flex-col gap-2 rounded-xl border bg-surface p-4 text-left transition-colors ' +
+            (key === queue
+              ? 'border-accent ring-1 ring-accent'
+              : 'border-line hover:border-line-strong')}
           aria-pressed={key === queue} onClick={() => setQueue(key)}>
-          <span className="flex items-center gap-2 text-sm"><Icon size={16} />{label}</span>
-          <span className="text-2xl font-semibold tabular-nums">{result.data?.counts[key] ?? 0}</span>
+          <span className="flex items-center gap-1.5 text-[11px] uppercase leading-4 tracking-wide text-ink-3">
+            <Icon size={13} aria-hidden />{label}
+          </span>
+          <span className="font-mono-tabular text-2xl font-semibold leading-8 text-ink">{result.data?.counts[key] ?? 0}</span>
         </button>)}
       </div>
-      <section className="survey-panel space-y-3 rounded border border-line bg-surface p-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-semibold">{queues.find((item) => item.key === queue)?.label}</h2>
-            <p className="mt-1 text-xs text-ink-2">截至 {result.data.as_of} · {rows.length} 个任务</p>
+      <section className="mt-4 overflow-hidden rounded-xl border border-line bg-surface" aria-label="任务队列">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line px-3.5 py-2.5">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h2 className="text-[13px] font-semibold leading-5 text-ink">{activeQueueLabel}</h2>
+            <p className="font-mono-tabular text-xs leading-5 text-ink-3">
+              截至 {result.data.as_of} · {rows.length} 个任务
+            </p>
           </div>
-          <label className="grid w-full max-w-xs gap-1 text-xs">搜索任务或责任人
-            <input value={search} onChange={(e) => setSearch(e.target.value)}
-              className="h-9 rounded border border-line-strong bg-transparent px-2.5 text-sm" />
-          </label>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="搜索任务或责任人"
+            aria-label="搜索任务或责任人"
+            className="w-full sm:w-64"
+          />
         </div>
-        {!rows.length && <p className="rounded bg-subtle p-3 text-sm text-ink-2">当前筛选下没有待办任务。</p>}
-        <ul className="divide-y divide-line">
-          {rows.map((task) => <li key={task.task_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0">
-              <h3 className="break-words text-sm font-semibold">{task.task_name}</h3>
-              <p className="mt-1 text-xs text-ink-2">
-                {TASK_STATUS_META[task.status].label} · v{task.version} · {task.assignee ?? '创建者负责'}
-                {task.deadline ? ` · 截止 ${task.deadline}` : ''}
-              </p>
-              <p className="mt-1 flex flex-wrap gap-x-3 text-xs">
-                {task.overdue && <span className="font-medium text-danger">已逾期</span>}
-                {task.blocking_issues > 0 && <span className="font-medium text-danger">整改阻断 {task.blocking_issues}</span>}
-                {task.awaiting_review && <span>等待审核</span>}
-                {task.last_review === 'reject' && task.status !== 'done' && <span>待重新提交</span>}
-                {task.overdue_checks > 0 && <span className="font-medium text-danger">巡查逾期 {task.overdue_checks}</span>}
-                {task.pending_checks > 0 && <span>待核查 {task.pending_checks}{task.priority_checks > 0 ? ` · 优先 ${task.priority_checks}` : ''}</span>}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3 text-sm">
-              <Link className="inline-flex items-center gap-1 underline" to={
-                user?.role === 'reviewer' && task.status === 'reviewing'
-                  ? `/reviews/${task.task_id}` : `/tasks/${task.task_id}`
-              }>任务 <ArrowUpRight size={13} /></Link>
-              {task.pending_checks > 0 && <Link className="underline" to={`/field-checks?task=${task.task_id}`}>巡查</Link>}
-              {task.version > 0 && ['reviewing', 'done'].includes(task.status) &&
-                <Link className="underline" to={`/tasks/${task.task_id}/delivery`}>交付检查</Link>}
-            </div>
-          </li>)}
-        </ul>
+        {rows.length === 0 ? (
+          <EmptyState
+            compact
+            icon={<Inbox className="h-5 w-5" />}
+            title="当前队列没有任务"
+            description="换个队列，或清空搜索关键词后再看。"
+          />
+        ) : (
+          <ul>
+            {rows.map((task) => <li key={task.task_id}
+              className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-3.5 py-2.5 transition-colors first:border-t-0 hover:bg-subtle/60">
+              <div className="min-w-0">
+                <h3 className="break-words text-[13px] font-semibold leading-5 text-ink">{task.task_name}</h3>
+                <p className="mt-0.5 text-xs leading-5 text-ink-3">
+                  {TASK_STATUS_META[task.status].label} · v{task.version} · {task.assignee ?? '创建者负责'}
+                  {task.deadline ? ` · 截止 ${task.deadline}` : ''}
+                </p>
+                <p className="mt-1 flex flex-wrap gap-x-3 text-[11px] leading-4">
+                  {task.overdue && <span className="font-medium text-danger">已逾期</span>}
+                  {task.blocking_issues > 0 && <span className="font-medium text-danger">整改阻断 {task.blocking_issues}</span>}
+                  {task.awaiting_review && <span className="text-ink-3">等待审核</span>}
+                  {task.last_review === 'reject' && task.status !== 'done' && <span className="text-ink-3">待重新提交</span>}
+                  {task.overdue_checks > 0 && <span className="font-medium text-danger">巡查逾期 {task.overdue_checks}</span>}
+                  {task.pending_checks > 0 && <span className="text-ink-3">待核查 {task.pending_checks}{task.priority_checks > 0 ? ` · 优先 ${task.priority_checks}` : ''}</span>}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link className="inline-flex items-center gap-1 text-xs font-medium text-accent-ink hover:underline" to={
+                  user?.role === 'reviewer' && task.status === 'reviewing'
+                    ? `/reviews/${task.task_id}` : `/tasks/${task.task_id}`
+                }>任务 <ArrowUpRight size={13} aria-hidden /></Link>
+                {task.pending_checks > 0 &&
+                  <Link className="text-xs text-ink-2 underline-offset-2 hover:text-accent-ink hover:underline"
+                    to={`/field-checks?task=${task.task_id}`}>巡查</Link>}
+                {task.version > 0 && ['reviewing', 'done'].includes(task.status) &&
+                  <Link className="text-xs text-ink-2 underline-offset-2 hover:text-accent-ink hover:underline"
+                    to={`/tasks/${task.task_id}/delivery`}>交付检查</Link>}
+              </div>
+            </li>)}
+          </ul>
+        )}
       </section>
     </>}
   </main>;

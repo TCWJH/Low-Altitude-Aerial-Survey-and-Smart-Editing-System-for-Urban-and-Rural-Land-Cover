@@ -391,7 +391,25 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 
 验证：`tsc` 0、`check:colors` 0、`npm test` 15/15、build 9.04s、部署后 e2e 20/20。
 
-**尚未迁移**：成果交付、审计日志、作业总览、任务看板仍是各自手写骨架（下一步逐步替换为同一套 `PageHeader + Toolbar + DataTable`）。
+**第二轮迁移（四个页面全部迁完）**：成果交付、审计日志、作业总览、任务看板从各自的 `survey-*` 旧类/手写骨架换成同一套件。
+
+| 页面 | 骨架用法 | 保留的旧结构 |
+| --- | --- | --- |
+| 成果交付 `DeliveryCenterPage` | `PageHeader`（计数「N 项」）+ `Toolbar`（搜索 + 只看已通过审核）+ 卡片列表三态 | 卡片列表形态不变，只统一卡壳与字号 |
+| 审计日志 `AuditLogPage` | `PageHeader` + `Toolbar`（动作前缀/账号 + 应用筛选）+ `DataTable`（8 列、等宽动作与请求 ID、结果码着色、分页在 `footer`） | 非 admin 分支的判断与文案未动 |
+| 作业总览 `OperationsOverviewPage` | `PageHeader`（两个次要动作）+ 5 个 KPI 卡 + 一个"队列卡"（列头 + 搜索 + 行列表） | 队列过滤 `belongs()`、行跳转目标、逾期/阻断标记未动 |
+| 任务看板 `BoardPage` | `PageHeader` + `Toolbar`（统计）+ 5 列看板 | 拖拽状态机、合法迁移判断、失败提示、`window.prompt` 退回原因**一行未改**，只换类名 |
+
+这四页同时删掉了只为旧类服务的 `import './surveyWorkspace.css'`（该 CSS 仍被 `SurveyWorkspacePage` 等 6 个页面使用，文件本身保留）。
+
+**验收截图**（`docs/images/ux/`，无头 Edge + CDP 生成，脚本 `frontend/scripts/screenshot-routes.mjs`）：
+
+- `page-deliveries-dark.png` / `page-deliveries-light.png`
+- `page-audit-dark.png` / `page-audit-light.png`
+- `page-operations-dark.png`（队列卡：列头 + 右侧搜索同排）
+- `page-board-dark.png`（5 列等宽、列头计数徽章、卡片悬停）
+
+验证：`tsc` 0、`check:colors` 0、`npm test` 15/15、build 12.31s、部署后 `e2e` 20/20。
 
 已知限制：没有 React 组件级测试与 Playwright 视觉回归，交互项靠手工清单；审核键盘流只在 `/reviews/:id` 生效（该路由不套 `AppShell`，与 `Ctrl+K` 无冲突）。
 
