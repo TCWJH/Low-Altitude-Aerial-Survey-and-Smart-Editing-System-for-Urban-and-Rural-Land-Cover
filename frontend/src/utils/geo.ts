@@ -171,6 +171,24 @@ export function validatePolygonGeometry(geometry: Polygon | MultiPolygon): {
   return { valid: true };
 }
 
+/**
+ * 统计一个图斑的顶点数。
+ * AI 分割出的建筑轮廓经常有几百到上万个顶点，Geoman 的顶点手柄是"一个顶点一个 DOM 节点"，
+ * 全部渲染出来会直接拖垮浏览器，所以编辑器按顶点数决定要不要自动开启顶点编辑。
+ */
+export function countVertices(geometry: Polygon | MultiPolygon): number {
+  let total = 0;
+  const countRing = (ring: Position[]) => {
+    total += ring.length;
+  };
+  if (geometry.type === 'Polygon') {
+    geometry.coordinates.forEach(countRing);
+  } else {
+    geometry.coordinates.forEach((polygon) => polygon.forEach(countRing));
+  }
+  return total;
+}
+
 export function geometryIntersectsBBox(geometry: Polygon | MultiPolygon, bbox: BBox): boolean {
   const [minLng, minLat, maxLng, maxLat] = bbox;
   let gMinLng = Infinity;

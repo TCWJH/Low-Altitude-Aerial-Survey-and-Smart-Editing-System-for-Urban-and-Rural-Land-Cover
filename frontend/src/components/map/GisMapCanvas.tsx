@@ -64,6 +64,12 @@ interface GisMapCanvasProps {
   selectedId: string | null;
   /** 批量模式下已勾选的图斑；与 selectedId 并存，但只影响样式、不启用顶点编辑 */
   selectedIds?: ReadonlySet<string>;
+  /**
+   * 是否允许对当前选中的图斑做顶点编辑（默认允许）。
+   * 顶点手柄是一个顶点一个 DOM 节点，几千个顶点的图斑会把主线程拖死，
+   * 所以上层按顶点数决定"自动开启"还是"用户显式开启"。
+   */
+  vertexEditEnabled?: boolean;
   hoveredId: string | null;
   toolMode: MapToolMode;
   canEdit: boolean;
@@ -203,6 +209,7 @@ function GeomanVectorController({
   hoveredId,
   toolMode,
   canEdit,
+  vertexEditEnabled = true,
   vectorOpacity,
   highlightLowConfidence,
   onSelectFeature,
@@ -526,13 +533,17 @@ function GeomanVectorController({
 
   // 顶点编辑只挂在"单选"的那一个图层上；切换选择时先把其他图层的编辑态关掉，
   // 否则停在上一个图斑上的 Geoman 顶点手柄会残留在画面上（看起来像两个都在编辑）。
+  // 性能相关的两个开关：
+  // - allowSelfIntersection: true —— 关掉自相交检测（它随顶点数 O(n²) 增长，拖动时每帧都算）；
+  //   几何合法性在提交前由 validatePolygonGeometry 兜底，非法就不提交。
+  // - snappable: false —— 吸附会扫描所有图层的顶点，图斑多时同样是每帧全表扫描。
   useEffect(() => {
-    const wantEdit = canEdit && toolMode === 'select';
+    const wantEdit = canEdit && toolMode === 'select' && vertexEditEnabled;
     layersByIdRef.current.forEach((layer, id) => {
       if (!layer.pm) return;
       const shouldEnable = wantEdit && id === selectedId;
       if (shouldEnable && !layer.pm.enabled()) {
-        layer.pm.enable({ allowSelfIntersection: false, snappable: true, snapDistance: 12 });
+        layer.pm.enable({ allowSelfIntersection: true, snappable: false });
       } else if (!shouldEnable && layer.pm.enabled()) {
         layer.pm.disable();
       }
@@ -543,7 +554,7 @@ function GeomanVectorController({
         layer.pm.disableLayerDrag();
       }
     });
-  }, [features, selectedId, toolMode, canEdit]);
+  }, [features, selectedId, toolMode, canEdit, vertexEditEnabled]);
 
   // 卸载时清掉待提交的几何防抖定时器，避免组件已经不在还去 PATCH
   useEffect(() => {
@@ -625,6 +636,7 @@ export function GisMapCanvas(props: GisMapCanvasProps) {
         hoveredId={props.hoveredId}
         toolMode={props.toolMode}
         canEdit={props.canEdit}
+        vertexEditEnabled={props.vertexEditEnabled}
         vectorOpacity={props.vectorOpacity}
         highlightLowConfidence={props.highlightLowConfidence}
         onSelectFeature={props.onSelectFeature}

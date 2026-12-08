@@ -75,7 +75,7 @@ import {
 import { MiniStatsChart } from '../components/map/MiniStatsChart';
 import { NewPolygonDialog, ReviewActionDialog } from '../components/map/MapDialogs';
 import { PrecisionSlider } from '../components/map/PrecisionSlider';
-import { formatImageResolution, geometryIntersectsBBox } from '../utils/geo';
+import { formatImageResolution, geometryIntersectsBBox, countVertices } from '../utils/geo';
 
 const DEFAULT_FALLBACK_BBOX: BBox = [120.0082, 30.3668, 120.0252, 30.3792];
 
@@ -167,6 +167,11 @@ export function MapEditorPage() {
   } | null>(null);
   // 缩得太远时只拉抽稀几何：2 米容差在 z<15 的屏幕上肉眼无差别，但能把传输量砍掉一个量级。
   const polygonSimplify = mapZoom < 15 ? 2 : 0;
+  // 顶点编辑是"重"操作：Geoman 会为每个顶点生成一个可拖拽的 DOM 手柄，
+  // AI 分割出的图斑常有几百到上万个顶点，一选中就全部建出来会把主线程拖死。
+  // 所以默认只对 ≤400 顶点的图斑自动开启，超出的必须用户显式点"开启顶点编辑"。
+  // 用 auto/on/off 三态，是为了让用户能对大图斑"强行开"、也能对小图斑"关掉"。
+  const [vertexEditOverride, setVertexEditOverride] = useState<'auto' | 'on' | 'off'>('auto');
 
   // Close dev dropdown on outside click
   useEffect(() => {
@@ -308,6 +313,46 @@ export function MapEditorPage() {
     () => allFeatures.find((f) => f.id === selectedId) ?? null,
     [allFeatures, selectedId],
   );
+
+  const selectedVertexCount = useMemo(
+    () => (selectedFeature ? countVertices(selectedFeature.geometry) : 0),
+    [selectedFeature],
+  );
+
+  // 切换选中图斑时回到默认策略：小图斑直接可编辑，大图斑先关着等用户确认。
+  useEffect(() => {
+    setVertexEditOverride('auto');
+  }, [selectedId]);
+
+  const vertexEditThreshold = 400;
+  const vertexEditEnabled =
+    !!selectedFeature &&
+    (vertexEditOverride === 'on' ||
+      (vertexEditOverride === 'auto' && selectedVertexCount <= vertexEditThreshold));
+
+  // 带 ?perf=1 时在状态条上显示帧率和顶点数，用来验证"卡"到底是渲染还是网络。
+  const perfEnabled = useMemo(
+    () => new URLSearchParams(window.location.search).get('perf') === '1',
+    [],
+  );
+  const [fps, setFps] = useState(0);
+  useEffect(() => {
+    if (!perfEnabled) return;
+    let raf = 0;
+    let last = performance.now();
+    let frames = 0;
+    const tick = (now: number) => {
+      frames += 1;
+      if (now - last >= 1000) {
+        setFps(Math.round((frames * 1000) / (now - last)));
+        frames = 0;
+        last = now;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [perfEnabled]);
 
   // Sync inspector draft inputs when selected polygon changes
   useEffect(() => {
@@ -1609,6 +1654,7 @@ export function MapEditorPage() {
               hoveredId={hoveredFeature?.id ?? null}
               toolMode={toolMode}
               canEdit={editAllowed}
+              vertexEditEnabled={vertexEditEnabled}
               basemap={basemap}
               showOrtho={showOrtho}
               orthoOpacity={orthoOpacity}
@@ -1762,6 +1808,11 @@ export function MapEditorPage() {
             <span className="hidden sm:inline" title="已按当前视口裁剪，缩放或平移后自动更新">
               显示 {filteredFeatures.length}/{classFilteredCount} 块
             </span>
+            {perfEnabled && (
+              <span className="hidden sm:inline font-mono-tabular text-amber-300">
+                FPS {fps} · 选中顶点 {selectedVertexCount}
+              </span>
+            )}
           </div>
         </div>
 
@@ -1940,6 +1991,33 @@ export function MapEditorPage() {
                     {/* Class Edit Form (only if editAllowed) */}
                     {editAllowed ? (
                       <div className="space-y-3 pt-1">
+                        <div className="flex items-center justify-between gap-2 rounded border border-[#DCE2E9] bg-[#F8FAFC] px-2.5 py-2">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-medium text-[#111827]">顶点编辑</div>
+                            <div className="text-[10px] leading-relaxed text-[#64748B]">
+                              该图斑 {selectedVertexCount.toLocaleString('zh-CN')} 个顶点
+                              {selectedVertexCount > vertexEditThreshold && !vertexEditEnabled
+                                ? ' · 顶点较多，已默认关闭以保证流畅'
+                                : vertexEditEnabled
+                                  ? ' · 拖动白色手柄调整边界'
+                                  : ' · 已关闭'}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            aria-pressed={vertexEditEnabled}
+                            onClick={() =>
+                              setVertexEditOverride(vertexEditEnabled ? 'off' : 'on')
+                            }
+                            className={`shrink-0 rounded border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                              vertexEditEnabled
+                                ? 'border-[#DCE2E9] bg-white text-[#334155] hover:bg-[#F1F5F9]'
+                                : 'border-[#1B4965] bg-[#1B4965] text-white hover:bg-[#153A50]'
+                            }`}
+                          >
+                            {vertexEditEnabled ? '关闭' : '开启'}
+                          </button>
+                        </div>
                         <div>
                           <div className="font-medium text-[#111827] mb-2">修正地表类别</div>
                           <div className="grid grid-cols-2 gap-1.5">
