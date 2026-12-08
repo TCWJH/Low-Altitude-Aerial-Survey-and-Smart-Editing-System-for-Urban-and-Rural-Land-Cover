@@ -70,7 +70,7 @@
 
 | 项目 | 结果 | 复现命令 |
 | --- | --- | --- |
-| 后端单元 + 接口集成测试 | **110 条全绿**（`Tests run: 110, Failures: 0, Errors: 0`） | `cd backend; mvn test`（需 `lailcs_it` 库与 `DB_PASSWORD`） |
+| 后端单元 + 接口集成测试 | **121 条全绿**（`Tests run: 121, Failures: 0, Errors: 0`） | `cd backend; mvn test`（需 `lailcs_it` 库与 `DB_PASSWORD`） |
 | 前端单元测试 | **15 条全绿**（坐标换序、几何预校验、版本差异） | `cd frontend; npm test` |
 | 端到端验收 | **20/20 PASS**（三角色、通知、指派、审核阻断、巡查） | `node tests/e2e-acceptance.mjs` |
 | 数据库冒烟 | `SMOKE OK: v1=3 v2=3 v3=2 回退=v4(3)` | `psql -f db/smoke.sql` |
@@ -80,6 +80,11 @@
 | 5000 图斑列表查询 | **79 ms**（优化前 1537 ms，几何改为 `RawValue` 直传） | 见测试报告 §9 |
 | 5000 图斑统计 | 29 ms（存储过程内聚合，Java 不算面积） | 同上 |
 | 监控指标 | `/actuator/prometheus` 23 KB（JVM、HikariCP、HTTP 直方图） | `curl 127.0.0.1:8000/actuator/prometheus` |
+| 回收站 / 软删除 | 删除进回收站 30 天可恢复，`done` 只归档不删除；任务名不因回收站被永久占用 | `HardeningIT`（11 条） |
+| 审计日志 | 每次写操作与失败请求落 `audit_logs`，管理员 `GET /audit-logs` 可查（账号/IP/request_id/结果码） | 前端「审计日志」页（仅管理员） |
+| 批量编辑 | 一次 `POST /tasks/{id}/polygons/batch` 只产生一个版本，最多 2000 个图斑 | `HardeningIT.batchClassifySingleVersion` |
+| 上传去重 | 同任务重复上传同一 SHA-256 → `failed[]` 里 `IMAGE_DUPLICATE` | `HardeningIT.duplicateUploadIsRejected` |
+| 覆盖度 | 统计返回 `uncovered_area_m2` / `coverage_ratio`，能看出"只调查了一小块" | `HardeningIT.statsExposeCoverage` |
 
 - **TTA**：推理请求可带 `"tta": true`，对 4 个翻转分别推理再平均（约 2.3× 耗时，图斑碎片 188→102）。后端不再对学习型模型强制关闭该开关。
 - **模型按需加载**：`/infer/health` 返回 `models[]`，不可用的权重返回 503「所选地表分割权重未安装或无法加载」，不会静默降级。

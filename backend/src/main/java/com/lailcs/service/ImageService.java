@@ -129,12 +129,24 @@ public class ImageService {
             UUID imageId = UUID.randomUUID();
             String safeName = uniqueName(names, original);
             Path target = dir.resolve(safeName);
+            Path preview = null;
             try {
                 save(file, target);
                 names.add(safeName);
+
+                // 内容指纹去重：同一景影像重复上传会让面积被算两遍，必须在入库前拦住
+                String sha256 = sha256(target);
+                var duplicate = images.findBySha256(taskId, sha256);
+                if (duplicate.isPresent()) {
+                    Files.deleteIfExists(target);
+                    failed.add(new UploadFailure(original, "IMAGE_DUPLICATE",
+                            "该影像已上传过（与「" + duplicate.get().filename() + "」内容相同）"));
+                    continue;
+                }
+
                 Meta meta = readMeta(target.toFile());
 
-                Path preview = previewDir.resolve(imageId + ".png");
+                preview = previewDir.resolve(imageId + ".png");
                 boolean previewOk = makePreview(target.toFile(), preview.toFile());
                 if (!previewOk) {
                     log.warn("预览图生成失败（不阻断上传）: {}", target);
@@ -149,14 +161,21 @@ public class ImageService {
                 images.insert(imageId, taskId, safeName, target.toString(),
                         preview == null ? null : preview.toString(), file.getSize(),
                         meta.width(), meta.height(), meta.crs(), meta.nativeResolution(),
-                        wkt, meta.patchesCount(), meta.capturedAt());
+                        wkt, meta.patchesCount(), meta.capturedAt(), sha256);
                 uploaded.add(toImageOut(images.findById(imageId).orElseThrow()));
             } catch (ApiException e) {
                 // 单文件失败：删掉半成品，继续下一个
                 Files.deleteIfExists(target);
                 failed.add(new UploadFailure(original, e.getCode(), e.getMessage()));
+            } catch (org.springframework.dao.DataIntegrityViolationException e) {
+                // 并发上传同一文件时唯一索引兜底：两个请求同时通过上面的查重，只有一条能入库
+                Files.deleteIfExists(target);
+                failed.add(new UploadFailure(original, "IMAGE_DUPLICATE", "该影像已上传过（内容重复）"));
             } catch (Exception e) {
                 Files.deleteIfExists(target);
+                if (preview != null) {
+                    Files.deleteIfExists(preview);
+                }
                 log.warn("上传影像失败 {}: {}", original, e.toString());
                 failed.add(new UploadFailure(original, "IMAGE_FORMAT_INVALID", "无法解析该 GeoTIFF"));
             }
@@ -489,5 +508,33 @@ public class ImageService {
         try (InputStream in = file.getInputStream()) {
             Files.copy(in, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
+    }
+
+    /**
+     * 文件内容指纹（SHA-256 十六进制）。
+     *
+     * <p>按 1MB 缓冲流式读，200MB 影像也只占 1MB 内存；用于"同一景影像被重复上传"的拦截，
+     * 指纹落在 {@code images.sha256} 上并有 {@code uq_images_task_sha} 唯一索引兜底。</p>
+     */
+    private static String sha256(Path file) throws IOException {
+        java.security.MessageDigest digest;
+        try {
+            digest = java.security.MessageDigest.getInstance("SHA-256");
+        } catch (java.security.NoSuchAlgorithmException e) {
+            // JDK 必须提供 SHA-256；真到了这里说明运行环境被裁过，直接按 IO 错误处理
+            throw new IOException("当前运行环境不支持 SHA-256", e);
+        }
+        try (var in = new java.security.DigestInputStream(Files.newInputStream(file), digest)) {
+            byte[] buf = new byte[1024 * 1024];
+            while (in.read(buf) != -1) {
+                // 只读不处理，摘要由 DigestInputStream 累积
+            }
+        }
+        byte[] bytes = digest.digest();
+        StringBuilder sb = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) {
+            sb.append(Character.forDigit((b >> 4) & 0xF, 16)).append(Character.forDigit(b & 0xF, 16));
+        }
+        return sb.toString();
     }
 }

@@ -13,9 +13,17 @@ public final class StatsDtos {
     public record StatsItem(int classId, double areaM2, double areaMu, long polygonCount, double ratio) {
     }
 
-    /** 契约 §3 Stats：scope ∈ task | bbox | ids。 */
+    /**
+     * 契约 §3 Stats：scope ∈ task | bbox | ids（[扩展] 增加覆盖度三个字段）。
+     *
+     * <p>{@code uncoveredAreaM2} = 调查范围面积 − 图斑覆盖面积，{@code coverageRatio} = 覆盖 / 范围。
+     * 只报"7 类各多少"会让人以为加起来就是全部；覆盖率低说明还有区域没被分割出来（或影像有 nodata），
+     * 这是"面积口径闭合"的关键一环。</p>
+     */
     public record StatsOut(UUID taskId, int version, String scope,
-                           double totalAreaM2, double totalAreaMu, List<StatsItem> items) {
+                           double totalAreaM2, double totalAreaMu,
+                           double uncoveredAreaM2, double uncoveredAreaMu, double coverageRatio,
+                           List<StatsItem> items) {
     }
 
     /** 契约 §3 Progress.images 里的一项。 */

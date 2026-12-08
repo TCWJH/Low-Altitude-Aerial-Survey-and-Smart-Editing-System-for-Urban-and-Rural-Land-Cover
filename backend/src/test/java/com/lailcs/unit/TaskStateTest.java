@@ -111,9 +111,13 @@ class TaskStateTest {
     void deleteBlockedWhileInferring() {
         assertThrows(ApiException.class, () -> TaskState.ensureAction(TaskState.INFERRING, "delete_task"));
         for (String ok : new String[]{TaskState.PENDING, TaskState.UPLOADING,
-                TaskState.REVIEWING, TaskState.DONE, TaskState.FAILED}) {
+                TaskState.REVIEWING, TaskState.FAILED}) {
             TaskState.ensureAction(ok, "delete_task");
         }
+        // done 不再允许删除：已交付的成果只能归档（archive_task），不能删
+        assertThrows(ApiException.class, () -> TaskState.ensureAction(TaskState.DONE, "delete_task"));
+        TaskState.ensureAction(TaskState.DONE, "archive_task");
+        TaskState.ensureAction(TaskState.DONE, "unarchive_task");
     }
 
     @Test

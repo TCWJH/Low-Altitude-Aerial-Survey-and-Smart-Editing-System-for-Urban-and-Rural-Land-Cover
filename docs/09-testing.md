@@ -17,7 +17,7 @@
 ## 2. 后端测试结果（`cd backend && mvn test`）
 
 ```
-Tests run: 110, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 121, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -32,6 +32,7 @@ BUILD SUCCESS
 | `ProgressWsIT` | 3 | WS 首帧完整 Progress、无 token 4401、越权 4404 |
 | `ReportIT` | 3 | PDF 内嵌中文字体 + 地图截图、状态门 409 |
 | `ErrorHandlingIT` | 13 | 缺参 422、坏 JSON/UUID 422、错误 Content-Type 422、内部令牌 403、预览鉴权 |
+| `HardeningIT` | 11 | 软删除进回收站/恢复、done 只归档、重复上传 `IMAGE_DUPLICATE`、批量单版本、审计日志、统计覆盖度、图斑简化+分页 |
 | 其余 IT（通知/审核问题/外业/建筑提取等） | 15 | 本轮合并的新模块 |
 | `TaskStateTest` | 11 | 状态机合法/非法迁移、操作窗口 |
 | `JwtServiceTest` | 6 | 往返、类型错、异地密钥、短密钥拒绝启动 |
@@ -140,15 +141,34 @@ Tests       15 passed (15)
 
 这条证据的意义：不是只在我这台机器能跑——**换一台没有模型权重、没有数据库的干净 Linux 机器，从源码 build 也能 20/20 通过**。
 
-## 11. 未覆盖与已知限制
+## 11. 加固项验收（软删除 / 审计 / 批量 / 去重 / 覆盖度）
+
+这一轮针对"像不像一个交付级系统"补了 6 处设计缺口，全部有代码 + 用例 + 实测：
+
+| 缺口（加固前） | 现在的行为 | 证据 |
+| --- | --- | --- |
+| 删除任务 = 物理删除，多边形/版本随外键级联消失，误删无法挽回 | 软删除进回收站（`tasks.deleted_at`），30 天内可恢复；`done` 状态不允许删除，只能归档（`archived_at`） | `HardeningIT.deleteMovesToTrashAndRestoreBringsBack` / `doneTaskCannotBeDeletedButCanBeArchived` / `reviewingTaskDeleteIsSoft`；迁移 `db/09-hardening.sql` |
+| 任务名全局唯一，删掉的名字永久占用 | 改成部分唯一索引 `uq_tasks_name_active ... WHERE deleted_at IS NULL`，回收站不占名 | 同迁移；`DELETE` 后可重建同名任务 |
+| 分配人只是 `varchar(50)`，用户改名后分配关系漂移 | `tasks.assignee_id uuid REFERENCES users(id)`，`assignee` 降级为显示名缓存，用户名变更由触发器同步 | `HardeningIT.assigneeIsForeignKey`；`trg_users_username_sync` |
+| 谁在什么时候改了哪个图斑，无从追溯 | `audit_logs` + `AuditInterceptor`（写操作与失败请求都记：账号、IP、request_id、结果码、detail），管理员 `GET /api/v1/audit-logs` 可查，前端"审计日志"页 | `HardeningIT.auditLogsRecordWrites`；实测 `tasks.create / tasks.delete / auth.login` 三条记录落库 |
+| 批量改 50 个图斑要发 50 次 PATCH = 50 个版本，版本链不可读 | `POST /tasks/{id}/polygons/batch` 一次 `sp_commit_version` 只产生一个版本，全成功或全失败 | `HardeningIT.batchClassifySingleVersion` / `batchDeleteSingleVersion` / `batchValidation` |
+| 同一张航片重复上传，占空间也污染统计 | 落盘后算 SHA-256，命中同任务已有影像 → 进 `failed[]`（`IMAGE_DUPLICATE`），并发同文件由唯一索引兜底 | `HardeningIT.duplicateUploadIsRejected` |
+| 分类总面积与调查范围对不上（未分类面积占九成却看不出来） | `StatsOut` 增加 `uncovered_area_m2 / uncovered_area_mu / coverage_ratio`，按"调查范围修订 ∪ 任务 bbox"算覆盖率 | `HardeningIT.statsExposeCoverage` |
+| 5000 图斑列表 1.5 s、导出全量进堆 | 列表支持 `simplify`（米制容差，先转 3857 再简化）+ `limit`；导出改 `FileSystemResource` 流式，实测 5000 图斑列表 79 ms、导出 94 ms | `HardeningIT.polygonListSupportsSimplifyAndLimit`；§9 性能表 |
+| 双期影像成像条件不同，变化监测把亮度差当"盖楼" | `GET /land-changes` 返回 `warnings[]`：变化面积占共同覆盖 >25%、采集时间差 >1 年、分辨率差 >5% 都显式告警 | 实测 2018/2022 双期返回 2 条告警 |
+
+> 还没有做的：真正的辐射归一化（Wallis / 直方图匹配）。它需要读两期原始像元做对齐，属推理侧改造；当前先用元数据与面积比例告警，避免把漂移当结论。
+
+## 12. 未覆盖与已知限制
 
 - 50 张影像上限、200 MB 单文件上限：仅做了代码级校验，没有端到端用例。
 - 并发写同一 `base_version`：只验证了串行下的 409，未做并发压测（k6 脚本存在但未纳入 CI）。
 - GeoJSON > 100 MB 自动打包 zip：逻辑已实现，未用真实大数据集触发。
 - 真模型 GPU 推理：本机无 NVIDIA，全部跑 CPU；CHANGES 中的耗时是 CPU 数字。
+- 回收站 30 天物理清理：`TrashSweeper` 每天 03:20 跑，未做"等到过期"的时间旅行测试，只验证了 `expiredTrash` 的 SQL 条件。
 - `docs/01~08`、`10` 仍为待填（本文件是唯一已完成的测试报告）。
 
-## 12. 复现命令
+## 13. 复现命令
 
 ```powershell
 # 1) 起栈（首次会构建镜像）

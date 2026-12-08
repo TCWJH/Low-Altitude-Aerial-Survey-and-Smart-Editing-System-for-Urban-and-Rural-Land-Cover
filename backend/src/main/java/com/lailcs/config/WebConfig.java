@@ -19,12 +19,15 @@ public class WebConfig implements WebMvcConfigurer {
     private final AppProperties props;
     private final AuthInterceptor authInterceptor;
     private final AuthPrincipalResolver authPrincipalResolver;
+    private final com.lailcs.security.AuditInterceptor auditInterceptor;
 
     public WebConfig(AppProperties props, AuthInterceptor authInterceptor,
-                     AuthPrincipalResolver authPrincipalResolver) {
+                     AuthPrincipalResolver authPrincipalResolver,
+                     com.lailcs.security.AuditInterceptor auditInterceptor) {
         this.props = props;
         this.authInterceptor = authInterceptor;
         this.authPrincipalResolver = authPrincipalResolver;
+        this.auditInterceptor = auditInterceptor;
     }
 
     @Override
@@ -53,6 +56,10 @@ public class WebConfig implements WebMvcConfigurer {
                         // 由各自的 handler 自己校验，否则这里一律 401
                         "/api/v1/ws/**",
                         "/api/v1/images/*/preview");
+        // 审计拦截器排在鉴权之后：afterCompletion 里能拿到鉴权阶段塞进去的 principal
+        registry.addInterceptor(auditInterceptor)
+                .addPathPatterns("/api/v1/**")
+                .excludePathPatterns("/api/v1/health", "/api/v1/health/**", "/api/v1/ws/**");
     }
 
     @Override

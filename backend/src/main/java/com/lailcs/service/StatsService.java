@@ -48,7 +48,20 @@ public class StatsService {
         String scope = bbox != null ? "bbox" : (ids != null && !ids.isEmpty() ? "ids" : "task");
         int resolvedVersion = version != null ? version : items.isEmpty() ? 0 : currentVersionOf(taskId);
         double totalMu = Math.round(total * Classes.MU_PER_M2 * 100.0) / 100.0;
-        return new StatsOut(taskId, resolvedVersion, scope, round2(total), totalMu, items);
+
+        // 覆盖度只在"看整个任务/整个 bbox"时有意义：按 ids 挑几个图斑时，剩余面积不是"空洞"
+        double uncovered = 0;
+        double coverageRatio = 1;
+        if (ids == null || ids.isEmpty()) {
+            var coverage = stats.coverage(taskId, version, bbox);
+            double scopeArea = coverage.scopeAreaM2();
+            double covered = Math.min(coverage.coveredAreaM2(), scopeArea <= 0 ? coverage.coveredAreaM2() : scopeArea);
+            uncovered = Math.max(0, scopeArea - covered);
+            coverageRatio = scopeArea <= 0 ? 0 : Math.round(covered / scopeArea * 10000.0) / 10000.0;
+        }
+        double uncoveredMu = Math.round(uncovered * Classes.MU_PER_M2 * 100.0) / 100.0;
+        return new StatsOut(taskId, resolvedVersion, scope, round2(total), totalMu,
+                round2(uncovered), uncoveredMu, coverageRatio, items);
     }
 
     private int currentVersionOf(UUID taskId) {

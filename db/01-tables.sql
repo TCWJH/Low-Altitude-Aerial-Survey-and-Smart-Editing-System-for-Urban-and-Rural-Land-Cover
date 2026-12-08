@@ -20,21 +20,30 @@ CREATE TABLE users (
 
 CREATE TABLE tasks (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    name            varchar(50)  NOT NULL UNIQUE,      -- 硬删除，所以直接用 UNIQUE
+    name            varchar(50)  NOT NULL,             -- 唯一性只对未删除任务生效，见 db/09-hardening.sql
     description     varchar(500),
-    assignee        varchar(50),
+    assignee        varchar(50),                       -- 显示名缓存，真身是 assignee_id（09 里加的外键）
+    assignee_id     uuid REFERENCES users(id),
     deadline        date,
     status          varchar(16)  NOT NULL DEFAULT 'pending'
                     CHECK (status IN ('pending','uploading','inferring','reviewing','done','failed')),
     owner_id        uuid NOT NULL REFERENCES users(id),
     current_version int  NOT NULL DEFAULT 0,
     bbox            geometry(Polygon, 4326),           -- 所有影像 bbox 的并集外接矩形
+    deleted_at      timestamptz,                       -- 软删除：进回收站，30 天后物理清理
+    deleted_by      uuid REFERENCES users(id),
+    delete_reason   varchar(200),
+    archived_at     timestamptz,                       -- 审核通过后只归档不删除
+    archived_by     uuid REFERENCES users(id),
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now()
 );
+CREATE UNIQUE INDEX uq_tasks_name_active ON tasks(name) WHERE deleted_at IS NULL;
 CREATE INDEX idx_tasks_owner  ON tasks(owner_id);
+CREATE INDEX idx_tasks_assignee ON tasks(assignee_id);
 CREATE INDEX idx_tasks_status ON tasks(status);
 CREATE INDEX idx_tasks_bbox   ON tasks USING GIST (bbox);
+CREATE INDEX idx_tasks_deleted ON tasks(deleted_at) WHERE deleted_at IS NOT NULL;
 
 CREATE TABLE images (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -50,10 +59,12 @@ CREATE TABLE images (
     bbox          geometry(Polygon, 4326) NOT NULL,
     patches_count int NOT NULL,
     captured_at   timestamptz,
+    sha256        char(64),                            -- 内容指纹：同一任务内重复上传会被拦下
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_images_task ON images(task_id);
 CREATE INDEX idx_images_bbox ON images USING GIST (bbox);
+CREATE UNIQUE INDEX uq_images_task_sha ON images(task_id, sha256) WHERE sha256 IS NOT NULL;
 
 -- 每次点"开始分析"生成一个 batch_id，进度接口只统计最新一批
 CREATE TABLE inferences (

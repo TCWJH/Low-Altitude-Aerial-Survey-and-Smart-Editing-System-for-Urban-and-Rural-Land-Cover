@@ -192,6 +192,7 @@
                     <include>06-field-checks.sql</include>
                     <include>07-monitoring.sql</include>
                     <include>08-field-dispatch.sql</include>
+                    <include>09-hardening.sql</include>
                 </includes>
             </resource>
         </resources>

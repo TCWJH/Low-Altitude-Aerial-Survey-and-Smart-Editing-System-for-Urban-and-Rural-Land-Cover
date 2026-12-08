@@ -32,17 +32,20 @@ FAILED, Set.of(INFERRING, PENDING, REVIEWING),
             REVIEWING, Set.of(DONE),
             DONE, Set.of());
 
-    /** 各操作允许的起始状态。 */
-    public static final Map<String, Set<String>> ALLOWED = Map.of(
-            "patch_task", Set.of(PENDING, UPLOADING, INFERRING, REVIEWING, FAILED),
-            "delete_task", Set.of(PENDING, UPLOADING, REVIEWING, DONE, FAILED),
-            "upload", Set.of(PENDING, UPLOADING, FAILED),
-            "infer", Set.of(UPLOADING, FAILED),
-            "start_manual", Set.of(UPLOADING, FAILED),
-            "cancel", Set.of(INFERRING),
-            "edit_polygon", Set.of(REVIEWING),
-            "review", Set.of(REVIEWING),
-            "read_result", Set.of(REVIEWING, DONE));
+    /** 各操作允许的起始状态（条目超过 10 个，Map.of 放不下，用 ofEntries）。 */
+    public static final Map<String, Set<String>> ALLOWED = Map.ofEntries(
+            Map.entry("patch_task", Set.of(PENDING, UPLOADING, INFERRING, REVIEWING, FAILED)),
+            // done 只能归档、不能删除：交付成果一旦通过审核就该冻结，而不是被删掉
+            Map.entry("delete_task", Set.of(PENDING, UPLOADING, REVIEWING, FAILED)),
+            Map.entry("archive_task", Set.of(DONE)),
+            Map.entry("unarchive_task", Set.of(DONE)),
+            Map.entry("upload", Set.of(PENDING, UPLOADING, FAILED)),
+            Map.entry("infer", Set.of(UPLOADING, FAILED)),
+            Map.entry("start_manual", Set.of(UPLOADING, FAILED)),
+            Map.entry("cancel", Set.of(INFERRING)),
+            Map.entry("edit_polygon", Set.of(REVIEWING)),
+            Map.entry("review", Set.of(REVIEWING)),
+            Map.entry("read_result", Set.of(REVIEWING, DONE)));
 
     /** 操作是否允许（不允许 → 409 TASK_STATE_INVALID）。 */
     public static void ensureAction(String status, String action) {

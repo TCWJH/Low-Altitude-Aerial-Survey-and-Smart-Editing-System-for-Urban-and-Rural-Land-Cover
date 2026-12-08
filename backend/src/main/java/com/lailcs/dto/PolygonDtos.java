@@ -5,6 +5,7 @@ import com.lailcs.dto.AuthDtos.UserBrief;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.OffsetDateTime;
@@ -65,6 +66,25 @@ public final class PolygonDtos {
 
     /** 契约 §4.5：DELETE 返回 200 而不是 204，body 里带 deleted_id。 */
     public record PolygonDeleteResult(int version, UUID deletedId) {
+    }
+
+    /**
+     * 批量编辑请求（[扩展]）。
+     *
+     * <p>{@code action="classify"} 把一批图斑统一改成 {@code class_id}（confidence 保留）；
+     * {@code action="delete"} 批量逻辑删除（旧版本仍可查）。整批只产生一个版本，
+     * {@code base_version} 只校验一次——这是"在图上框选一整片改成农田"这种操作能被接受的关键。</p>
+     */
+    public record PolygonBatch(
+            @NotNull Integer baseVersion,
+            @NotNull @Pattern(regexp = "classify|delete") String action,
+            @NotNull @Size(min = 1, max = 2000) List<UUID> featureIds,
+            @Min(1) @Max(7) Integer classId,
+            @Size(max = 200) String reason) {
+    }
+
+    /** 批量编辑结果：一个 version、处理条数、被裁剪影响的相邻图斑、更新后的图斑。 */
+    public record BatchWriteResult(int version, int processed, List<UUID> affectedIds, List<PolygonFeature> features) {
     }
 
     /** 契约 §3 Version。 */

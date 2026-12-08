@@ -88,10 +88,31 @@ public class ExportController {
             rows = rows.stream().filter(r -> wanted.contains(r.featureId())).toList();
         }
         ExportService.ExportResult result = export.export(format, task.name(), v, rows, crs);
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(result.mediaType()))
-                .header("Content-Disposition", ExportService.contentDisposition(result.filename()))
-                .body(new ByteArrayResource(result.body()));
+        return fileResponse(result.mediaType(), result.filename(), result.body());
+    }
+
+    /**
+     * 把导出结果先落到临时文件，再用 {@link FileSystemResource} 往外推。
+     *
+     * <p>为什么不直接 {@code new ByteArrayResource(bytes)}：一条 5000 图斑的 GeoJSON 大约 3 MB，
+     * 十余万图斑的成果包能到 100 MB 以上；直接挂在响应体上时，Spring 还需要把它再完整读一遍写 socket，
+     * 等于同一份数据在堆里同时存在两份，并发几个导出就可能 OOM。走文件后 JVM 只需要固定大小的缓冲区，
+     * 临时文件在响应结束后（{@code deleteOnExit}）清理。</p>
+     */
+    private ResponseEntity<Resource> fileResponse(String mediaType, String filename, byte[] body) {
+        try {
+            Path tmp = Files.createTempFile("lailcs-export-", filename.endsWith(".zip") ? ".zip" : ".dat");
+            tmp.toFile().deleteOnExit();
+            Files.write(tmp, body);
+            Resource resource = new FileSystemResource(tmp);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(mediaType))
+                    .header("Content-Disposition", ExportService.contentDisposition(filename))
+                    .contentLength(resource.contentLength())
+                    .body(resource);
+        } catch (java.io.IOException e) {
+            throw ApiException.internalError();
+        }
     }
 
     @PostMapping("/report")

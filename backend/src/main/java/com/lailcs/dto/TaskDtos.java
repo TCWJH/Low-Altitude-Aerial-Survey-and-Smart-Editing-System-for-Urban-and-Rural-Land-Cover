@@ -20,11 +20,21 @@ public final class TaskDtos {
     /**
      * 契约 §3 Task。
      * bbox 是 [minLon,minLat,maxLon,maxLat]，没有影像时为 null。
+     *
+     * <p>{@code assignee} 是显示名（等价于 users.username），{@code assigneeId} 是外键真身：
+     * 只改显示名的场景（如用户改名）由数据库触发器保证两者一致。前端可以继续只用 assignee，
+     * 需要做"点名字进用户详情"时用 assigneeId。</p>
      */
-    public record TaskOut(UUID id, String name, String description, String assignee, LocalDate deadline,
+    public record TaskOut(UUID id, String name, String description, String assignee, UUID assigneeId,
+                          LocalDate deadline,
                           String status, UserBrief owner, int currentVersion, int imageCount,
                           List<Double> bbox, ReviewRecordOut lastReview,
-                          OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+                          OffsetDateTime createdAt, OffsetDateTime updatedAt,
+                          OffsetDateTime deletedAt, OffsetDateTime archivedAt) {
+    }
+
+    /** 回收站里的一条：任务本体 + 谁在什么时候因为什么删的（恢复时给用户看）。 */
+    public record TrashTaskOut(TaskOut task, OffsetDateTime deletedAt, String deleteReason, UserBrief deletedBy) {
     }
 
     /** 契约 §4.2：name 1-50，description ≤500，assignee ≤50。 */

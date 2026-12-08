@@ -2,6 +2,8 @@ package com.lailcs.web;
 
 import com.lailcs.common.TaskState;
 import com.lailcs.domain.Rows.TaskRow;
+import com.lailcs.dto.PolygonDtos.BatchWriteResult;
+import com.lailcs.dto.PolygonDtos.PolygonBatch;
 import com.lailcs.dto.PolygonDtos.PolygonCollection;
 import com.lailcs.dto.PolygonDtos.PolygonCreate;
 import com.lailcs.dto.PolygonDtos.PolygonDeleteResult;
@@ -59,10 +61,14 @@ public class PolygonController {
                                   @PathVariable UUID taskId,
                                   @RequestParam(required = false) Integer version,
                                   @RequestParam(required = false) String bbox,
-                                  @RequestParam(name = "class_ids", required = false) String classIds) {
+                                  @RequestParam(name = "class_ids", required = false) String classIds,
+                                  @RequestParam(name = "simplify", required = false) Double simplify,
+                                  @RequestParam(required = false) Integer limit) {
         TaskRow task = tasks.getForView(principal, taskId);
         int v = TaskState.resolveReadableVersion(task, version);
-        return polygons.list(taskId, v, parseBbox(bbox), parseClassIds(classIds));
+        double tolerance = simplify == null ? 0 : Math.max(0, simplify);
+        int max = limit == null ? 0 : Math.min(Math.max(limit, 0), 20000);
+        return polygons.list(taskId, v, parseBbox(bbox), parseClassIds(classIds), tolerance, max);
     }
 
     @PostMapping("/api/v1/tasks/{taskId}/polygons")
@@ -72,6 +78,21 @@ public class PolygonController {
         TaskRow task = tasks.getForEdit(principal, taskId, true);
         com.lailcs.common.TaskState.ensureAction(task, "edit_polygon");
         return ResponseEntity.status(HttpStatus.CREATED).body(polygons.create(taskId, body, principal.id()));
+    }
+
+    /**
+     * 批量赋类 / 批量删除（[扩展]）。
+     *
+     * <p>整批只产生一个版本：框选 300 个图斑改成农田，版本链里出现的是 1 条
+     * {@code change_type=update}，而不是 300 条——否则"版本追溯"这个卖点在批量操作下就没法看了。</p>
+     */
+    @PostMapping("/api/v1/tasks/{taskId}/polygons/batch")
+    public BatchWriteResult batch(@CurrentUser AuthPrincipal principal,
+                                  @PathVariable UUID taskId,
+                                  @Valid @RequestBody PolygonBatch body) {
+        TaskRow task = tasks.getForEdit(principal, taskId, true);
+        com.lailcs.common.TaskState.ensureAction(task, "edit_polygon");
+        return polygons.batch(taskId, body, principal.id());
     }
 
     @PatchMapping("/api/v1/polygons/{polygonId}")

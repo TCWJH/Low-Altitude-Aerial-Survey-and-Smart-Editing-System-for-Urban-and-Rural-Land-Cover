@@ -103,7 +103,15 @@ export function AppShell({ children }: AppShellProps) {
     { label: english ? 'Building extraction' : '建筑提取', to: '/buildings', active: location.pathname === '/buildings' },
     { label: english ? 'Field checks' : '外业巡查', to: '/field-checks', active: ['/field-checks', '/field-dispatch'].includes(location.pathname) },
     { label: english ? 'Deliveries' : '成果交付', to: '/deliveries', active: location.pathname === '/deliveries' },
+    { label: english ? 'Recycle bin' : '回收站', to: '/trash', active: location.pathname === '/trash' },
   ];
+  if (user?.role === 'admin') {
+    navItems.push({
+      label: english ? 'Audit log' : '审计日志',
+      to: '/audit',
+      active: location.pathname === '/audit',
+    });
+  }
 
   const handleLogout = () => {
     logout();

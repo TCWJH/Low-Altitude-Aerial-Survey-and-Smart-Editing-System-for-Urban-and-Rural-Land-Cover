@@ -20,11 +20,28 @@ public final class Rows {
                           String displayName, boolean active, OffsetDateTime createdAt) {
     }
 
-    /** tasks 表；bbox 为 null 表示还没有影像。 */
-    public record TaskRow(UUID id, String name, String description, String assignee, LocalDate deadline,
-                          String status, UUID ownerId, int currentVersion,
+    /**
+     * tasks 表；bbox 为 null 表示还没有影像。
+     *
+     * <p>{@code assignee} 是显示名缓存，{@code assigneeId} 才是外键真身（见 db/09-hardening.sql）；
+     * {@code deletedAt} 非空表示在回收站里，{@code archivedAt} 非空表示审核通过后被冻结。</p>
+     */
+    public record TaskRow(UUID id, String name, String description, String assignee, UUID assigneeId,
+                          LocalDate deadline, String status, UUID ownerId, int currentVersion,
                           Double minLon, Double minLat, Double maxLon, Double maxLat,
+                          OffsetDateTime deletedAt, String deleteReason, UUID deletedBy,
+                          OffsetDateTime archivedAt,
                           OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+
+        /** 是否在回收站里。 */
+        public boolean deleted() {
+            return deletedAt != null;
+        }
+
+        /** 是否已归档（审核通过、冻结成果）。 */
+        public boolean archived() {
+            return archivedAt != null;
+        }
     }
 
     /** images 表。 */

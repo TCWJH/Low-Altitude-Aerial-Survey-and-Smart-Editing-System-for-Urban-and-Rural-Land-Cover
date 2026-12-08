@@ -46,18 +46,24 @@ public class ImageRepository {
         this.jdbc = jdbc;
     }
 
-    /** 写入一行影像元数据；bbox 用 EWKT 文本（SRID=4326;POLYGON(...)）。 */
+    /** 写入一行影像元数据；bbox 用 EWKT 文本（SRID=4326;POLYGON(...)）。sha256 可为 null（历史数据）。 */
     @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NESTED)
     public void insert(UUID id, UUID taskId, String filename, String filePath, String previewPath,
                        long sizeBytes, int width, int height, String crs, Double resolutionM,
-                       String bboxWkt, int patchesCount, String capturedAt) {
+                       String bboxWkt, int patchesCount, String capturedAt, String sha256) {
         jdbc.update("""
                         INSERT INTO images (id, task_id, filename, file_path, preview_path, size_bytes,
-                                            width, height, crs, resolution_m, bbox, patches_count, captured_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ST_GeomFromEWKT(?), ?, ?)
+                                            width, height, crs, resolution_m, bbox, patches_count, captured_at, sha256)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ST_GeomFromEWKT(?), ?, ?, ?)
                         """,
                 id, taskId, filename, filePath, previewPath, sizeBytes, width, height, crs,
-                resolutionM, bboxWkt, patchesCount, capturedAt);
+                resolutionM, bboxWkt, patchesCount, capturedAt, sha256);
+    }
+
+    /** 同一任务里是否已经有相同内容指纹的影像（去重用）。 */
+    public Optional<ImageRow> findBySha256(UUID taskId, String sha256) {
+        return jdbc.query("SELECT " + COLS + " FROM images WHERE task_id = ? AND sha256 = ?", MAP, taskId, sha256)
+                .stream().findFirst();
     }
 
     public List<ImageRow> listByTask(UUID taskId) {

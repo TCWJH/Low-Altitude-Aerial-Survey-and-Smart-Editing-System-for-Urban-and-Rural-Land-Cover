@@ -5,6 +5,8 @@ import { useAuthStore } from '../stores/authStore';
 import {
   ApiError,
   type BBox,
+  type AuditLogEntry,
+  type BatchWriteResponse,
   type ClassId,
   type CreatePolygonRequest,
   type CreateTaskRequest,
@@ -24,11 +26,13 @@ import {
   type PolygonFeature,
   type PolygonWriteResponse,
   type Progress,
+  type PolygonBatchRequest,
   type StartInferenceRequest,
   type StartInferenceResponse,
   type Stats,
   type Task,
   type TaskListParams,
+  type TrashTask,
   type UpdatePolygonRequest,
   type UpdateTaskRequest,
   type User,
@@ -38,9 +42,12 @@ import {
 
 /**
  * 全局 Mock 开关集中控制点（严格遵守 AGENTS.md §7）
- * 后续联调真实 FastAPI 后端时，只需将 USE_MOCK 改为 false（或设置 VITE_USE_MOCK=false）
+ *
+ * 默认必须是 false（连真实后端）：原来写成 `!== 'false'` 时，任何没注入
+ * VITE_USE_MOCK 的构建都会退化成 mock 数据，产物看着能点、其实一条请求都不发，
+ * 排查起来极费时间。现在只有显式 `VITE_USE_MOCK=true` 才走 mock。
  */
-export const USE_MOCK: boolean = import.meta.env.VITE_USE_MOCK !== 'false';
+export const USE_MOCK: boolean = import.meta.env.VITE_USE_MOCK === 'true';
 
 function getCurrentUserOrThrow(): User {
   const user = useAuthStore.getState().user;
@@ -130,11 +137,58 @@ export const tasksApi = {
     return data;
   },
 
-  async remove(taskId: string): Promise<void> {
+  async remove(taskId: string, reason?: string | null): Promise<void> {
     if (USE_MOCK) {
       return mockDb.deleteTask(taskId, getCurrentUserOrThrow());
     }
-    await apiClient.delete(`/tasks/${taskId}`);
+    // [加固] 删除已改为软删除：任务进回收站，30 天后由后端定时清理
+    await apiClient.delete(`/tasks/${taskId}`, {
+      params: reason ? { reason } : undefined,
+    });
+  },
+
+  /** [加固] 回收站列表（管理员看全部，其他人只看自己删的） */
+  async trash(page = 1, pageSize = 20): Promise<PaginatedResponse<TrashTask>> {
+    if (USE_MOCK) {
+      const empty: PaginatedResponse<TrashTask> = {
+        items: [],
+        total: 0,
+        page,
+        page_size: pageSize,
+      };
+      return empty;
+    }
+    const { data } = await apiClient.get<PaginatedResponse<TrashTask>>('/tasks/trash', {
+      params: { page, page_size: pageSize },
+    });
+    return data;
+  },
+
+  /** [加固] 从回收站恢复 */
+  async restore(taskId: string): Promise<Task> {
+    if (USE_MOCK) {
+      throw new ApiError(400, { code: 'MOCK_UNSUPPORTED', message: 'MOCK 环境不支持回收站', details: null });
+    }
+    const { data } = await apiClient.post<Task>(`/tasks/${taskId}/restore`);
+    return data;
+  },
+
+  /** [加固] 归档（已交付成果下架，不删数据） */
+  async archive(taskId: string): Promise<Task> {
+    if (USE_MOCK) {
+      throw new ApiError(400, { code: 'MOCK_UNSUPPORTED', message: 'MOCK 环境不支持归档', details: null });
+    }
+    const { data } = await apiClient.post<Task>(`/tasks/${taskId}/archive`);
+    return data;
+  },
+
+  /** [加固] 取消归档 */
+  async unarchive(taskId: string): Promise<Task> {
+    if (USE_MOCK) {
+      throw new ApiError(400, { code: 'MOCK_UNSUPPORTED', message: 'MOCK 环境不支持取消归档', details: null });
+    }
+    const { data } = await apiClient.post<Task>(`/tasks/${taskId}/unarchive`);
+    return data;
   },
 
   async submit(taskId: string, comment?: string | null): Promise<Task> {
@@ -377,6 +431,22 @@ export const polygonsApi = {
         reason: reason || undefined,
       },
     });
+    return data;
+  },
+
+  /**
+   * [加固] 批量赋类 / 批量删除：一次事务只产生一个版本。
+   * 逐个 PATCH 时每个图斑都会 bump current_version，选 50 块就产生 50 个版本，
+   * 版本链会立刻不可读；所以批量必须走这个单一 ops 事务入口。
+   */
+  async batch(taskId: string, payload: PolygonBatchRequest): Promise<BatchWriteResponse> {
+    if (USE_MOCK) {
+      throw new ApiError(400, { code: 'MOCK_UNSUPPORTED', message: 'MOCK 环境不支持批量编辑', details: null });
+    }
+    const { data } = await apiClient.post<BatchWriteResponse>(
+      `/tasks/${taskId}/polygons/batch`,
+      payload,
+    );
     return data;
   },
 
@@ -744,6 +814,40 @@ export const issuesApi = {
       throw new Error('演示模式不支持审核问题，请连接真实后端');
     }
     const { data } = await apiClient.post<ReviewIssue>(`/issues/${issueId}/cancel`);
+    return data;
+  },
+};
+
+/**
+ * [加固] 审计日志：所有写操作（以及失败请求）都被后端 AuditInterceptor 记一条，
+ * 管理员可在此追溯"谁在什么时候改了哪个任务/图斑、改动前后是什么"。
+ */
+export const auditApi = {
+  async list(params: {
+    page?: number;
+    page_size?: number;
+    action?: string;
+    actor?: string;
+    target_id?: string;
+  } = {}): Promise<PaginatedResponse<AuditLogEntry>> {
+    if (USE_MOCK) {
+      const empty: PaginatedResponse<AuditLogEntry> = {
+        items: [],
+        total: 0,
+        page: params.page ?? 1,
+        page_size: params.page_size ?? 20,
+      };
+      return empty;
+    }
+    const { data } = await apiClient.get<PaginatedResponse<AuditLogEntry>>('/audit-logs', {
+      params: {
+        page: params.page ?? 1,
+        page_size: params.page_size ?? 20,
+        action: params.action || undefined,
+        actor: params.actor || undefined,
+        target_id: params.target_id || undefined,
+      },
+    });
     return data;
   },
 };

@@ -98,6 +98,52 @@ export interface Task {
   last_review: ReviewRecord | null;
   created_at: ISODateTime;
   updated_at: ISODateTime;
+  /** [加固] 分配人账号（显示名，真身是 assignee_id） */
+  assignee_id?: UUID | null;
+  /** [加固] 软删除时间；null 表示不在回收站 */
+  deleted_at?: ISODateTime | null;
+  /** [加固] 归档时间（已交付成果下架用，不走删除） */
+  archived_at?: ISODateTime | null;
+}
+
+/** [加固] 回收站条目：任务本体 + 删除审计信息 */
+export interface TrashTask {
+  task: Task;
+  deleted_at: ISODateTime;
+  delete_reason: string | null;
+  deleted_by: UserBrief | null;
+}
+
+/** [加固] 审计日志条目 */
+export interface AuditLogEntry {
+  id: number;
+  at: ISODateTime;
+  actor_id: UUID | null;
+  actor_username: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: UUID | null;
+  status: number | null;
+  ip: string | null;
+  request_id: string | null;
+  detail: unknown;
+}
+
+/** [加固] 批量赋类/删除的请求体 */
+export interface PolygonBatchRequest {
+  base_version: number;
+  action: 'classify' | 'delete';
+  feature_ids: UUID[];
+  class_id?: ClassId;
+  reason?: string | null;
+}
+
+/** [加固] 批量写入结果（一个版本、处理条数、受影响图斑） */
+export interface BatchWriteResponse {
+  version: number;
+  processed: number;
+  affected_ids: UUID[];
+  features: PolygonFeature[];
 }
 
 export interface CreateTaskRequest {
