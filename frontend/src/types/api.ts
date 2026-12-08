@@ -399,4 +399,40 @@ export interface ReviewIssue {
   fixed_at: ISODateTime | null;
   resolved_by: UserBrief | null;
   resolved_at: ISODateTime | null;
+  /** manual = 审核员人工提出；quality_gate = 基期自检自动生成（只提示、不阻断） */
+  source?: 'manual' | 'quality_gate';
+  severity?: 'info' | 'warning' | 'severe';
+  rule_code?: string | null;
+  /** 锚定图斑的模型置信度（审核队列按它排序，先看最没把握的）；无锚定时为 null */
+  confidence?: number | null;
+}
+
+/** 基期自检的一条发现（对应后端 QualityFinding） */
+export interface QualityFinding {
+  rule_code: string;
+  severity: 'info' | 'warning' | 'severe';
+  description: string;
+  metric: number | null;
+  feature_id: UUID | null;
+  point: [number, number];
+  issue_id: UUID | null;
+}
+
+export interface QualitySummary {
+  severe: number;
+  warning: number;
+  info: number;
+  checked: number;
+  coverage_ratio: number;
+  weighted_confidence: number;
+}
+
+/** POST /tasks/{id}/quality-gate 的返回：跑一次自检的报告 */
+export interface QualityGateReport {
+  task_id: UUID;
+  version: number;
+  ran_at: ISODateTime;
+  summary: QualitySummary;
+  findings: QualityFinding[];
+  open_by_source: Record<string, number>;
 }

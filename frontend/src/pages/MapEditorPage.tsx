@@ -29,6 +29,7 @@ import {
   BarChart3,
   FileSearch,
   Trash2,
+  Undo2,
   Crosshair,
 } from 'lucide-react';
 import {
@@ -156,6 +157,16 @@ export function MapEditorPage() {
   const [batchMode, setBatchMode] = useState(false);
   const [batchIds, setBatchIds] = useState<Set<string>>(() => new Set<string>());
   const [batchClassId, setBatchClassId] = useState<ClassId>(2);
+  // 批量提交后保留一条"可撤销"记录：记住提交前的版本号，回退时以它为基准再生成新版本。
+  // 只保留最近一次，因为连续批量之后"撤销到哪"已经说不清，宁可只退一步也别给错觉。
+  const [lastBatch, setLastBatch] = useState<{
+    action: 'classify' | 'delete';
+    count: number;
+    versionBefore: number;
+    versionAfter: number;
+  } | null>(null);
+  // 缩得太远时只拉抽稀几何：2 米容差在 z<15 的屏幕上肉眼无差别，但能把传输量砍掉一个量级。
+  const polygonSimplify = mapZoom < 15 ? 2 : 0;
 
   // Close dev dropdown on outside click
   useEffect(() => {
@@ -188,8 +199,9 @@ export function MapEditorPage() {
   });
 
   const polygonsQuery = useQuery({
-    queryKey: ['task-polygons', taskId, user?.id],
-    queryFn: () => polygonsApi.list(taskId),
+    queryKey: ['task-polygons', taskId, user?.id, polygonSimplify],
+    queryFn: () =>
+      polygonsApi.list(taskId, polygonSimplify > 0 ? { simplify: polygonSimplify } : undefined),
     enabled: Boolean(viewAllowed && user),
   });
 
@@ -480,6 +492,12 @@ export function MapEditorPage() {
     onSuccess: (res, vars) => {
       setConflictMessage(null);
       // 后端返回的版本立即成为后续单条/批量写操作的 base_version，不能等 query 刷新
+      setLastBatch({
+        action: vars.action,
+        count: res.processed,
+        versionBefore: baseVersion,
+        versionAfter: res.version,
+      });
       setVersion(res.version);
       setSelectedId(null);
       exitBatchMode();
@@ -504,6 +522,33 @@ export function MapEditorPage() {
       }
       if (err instanceof ApiError && err.status === 422) {
         pushToast('error', '批量操作未通过校验', err.message);
+        return;
+      }
+      handleWriteError(err);
+    },
+  });
+
+  // 撤销上一步批量：用"回退到提交前版本"实现，而不是逆向构造一条批量请求——
+  // 删除掉的图斑用接口重建会换掉 feature_id，历史与审核意见就对不上了。
+  const undoBatchMutation = useMutation({
+    mutationFn: (batch: { action: 'classify' | 'delete'; versionBefore: number; versionAfter: number }) =>
+      versionsApi.restore(
+        taskId,
+        batch.versionBefore,
+        `撤销批量${batch.action === 'classify' ? '赋类' : '删除'}`,
+        batch.versionAfter,
+      ),
+    onSuccess: (res, batch) => {
+      setVersion(res.version);
+      setLastBatch(null);
+      setSelectedId(null);
+      invalidateTaskWorkspace();
+      pushToast('success', '已撤销本次批量', `图斑已回到 v${batch.versionBefore} 的状态（新版本 v${res.version}）`);
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === 'VERSION_CONFLICT') {
+        pushToast('warning', '版本已变化，撤销未执行', '已有其他改动写入，请从版本记录里选择要回退的版本');
+        invalidateTaskWorkspace();
         return;
       }
       handleWriteError(err);
@@ -1505,6 +1550,35 @@ export function MapEditorPage() {
                   className="h-6 px-2 rounded border border-[#D0D5DD] hover:bg-[#F1F5F9] cursor-pointer"
                 >
                   取消
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 批量提交后的撤销条：只显示最近一次，且提示"回退会生成新版本" */}
+          {editAllowed && !batchMode && lastBatch && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[600] max-w-[calc(100%-116px)]">
+              <div className="bg-white/95 border border-[#1B4965]/40 shadow-sm rounded px-3 py-1.5 flex items-center gap-2 text-[11.5px] text-[#334155]">
+                <span>
+                  刚{lastBatch.action === 'classify' ? '批量赋类' : '批量删除'}{' '}
+                  <span className="font-mono-tabular">{lastBatch.count}</span> 个图斑（v
+                  {lastBatch.versionAfter}）
+                </span>
+                <button
+                  type="button"
+                  onClick={() => undoBatchMutation.mutate(lastBatch)}
+                  disabled={undoBatchMutation.isPending}
+                  className="h-6 px-2 rounded border border-[#1B4965]/40 text-[#1B4965] hover:bg-[#E8EEF5] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1"
+                >
+                  <Undo2 className="w-3 h-3" />
+                  {undoBatchMutation.isPending ? '撤销中…' : '撤销'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLastBatch(null)}
+                  className="h-6 px-2 rounded border border-[#D0D5DD] hover:bg-[#F1F5F9] cursor-pointer"
+                >
+                  忽略
                 </button>
               </div>
             </div>

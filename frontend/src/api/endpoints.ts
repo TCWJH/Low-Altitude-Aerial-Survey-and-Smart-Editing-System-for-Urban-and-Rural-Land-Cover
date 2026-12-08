@@ -29,6 +29,7 @@ import {
   type PolygonWriteResponse,
   type Progress,
   type PolygonBatchRequest,
+  type QualityGateReport,
   type StartInferenceRequest,
   type StartInferenceResponse,
   type Stats,
@@ -396,7 +397,7 @@ export const inferenceApi = {
 export const polygonsApi = {
   async list(
     taskId: string,
-    opts?: { version?: number; bbox?: BBox; class_ids?: ClassId[] },
+    opts?: { version?: number; bbox?: BBox; class_ids?: ClassId[]; simplify?: number; limit?: number },
   ): Promise<PolygonCollection> {
     if (USE_MOCK) {
       return mockDb.listPolygons(taskId, getCurrentUserOrThrow(), {
@@ -409,6 +410,9 @@ export const polygonsApi = {
         version: opts?.version,
         bbox: opts?.bbox ? opts.bbox.join(',') : undefined,
         class_ids: opts?.class_ids?.length ? opts.class_ids.join(',') : undefined,
+        // simplify 单位是米：缩得很远时让后端下发抽稀过的几何，否则 5000 个图斑要传几十 MB
+        simplify: opts?.simplify && opts.simplify > 0 ? opts.simplify : undefined,
+        limit: opts?.limit,
       },
     });
     return data;
@@ -513,6 +517,27 @@ export const versionsApi = {
       return mockDb.listVersions(taskId, getCurrentUserOrThrow());
     }
     const { data } = await apiClient.get<{ items: Version[] }>(`/tasks/${taskId}/versions`);
+    return data;
+  },
+
+  /** 回到某个历史版本：后端会生成一个新版本（不是删历史），所以撤销也是可追溯的。 */
+  async restore(
+    taskId: string,
+    version: number,
+    reason: string,
+    baseVersion: number,
+  ): Promise<{ version: number }> {
+    if (USE_MOCK) {
+      throw new ApiError(400, {
+        code: 'MOCK_UNSUPPORTED',
+        message: '演示模式下不支持版本回退',
+        details: null,
+      });
+    }
+    const { data } = await apiClient.post<{ version: number }>(
+      `/tasks/${taskId}/versions/${version}/restore`,
+      { baseVersion, reason },
+    );
     return data;
   },
 };
@@ -790,13 +815,29 @@ export const notificationsApi = {
 
 /** [扩展] 图斑级审核问题（契约 §4.10）。 */
 export const issuesApi = {
-  async list(taskId: string, opts?: { status?: string }): Promise<ReviewIssue[]> {
+  async list(
+    taskId: string,
+    opts?: { status?: string; source?: 'manual' | 'quality_gate'; sort?: 'confidence' },
+  ): Promise<ReviewIssue[]> {
     if (USE_MOCK) {
       return [];
     }
     const { data } = await apiClient.get<ReviewIssue[]>(`/tasks/${taskId}/issues`, {
-      params: { status: opts?.status || undefined },
+      params: {
+        status: opts?.status || undefined,
+        source: opts?.source || undefined,
+        sort: opts?.sort || undefined,
+      },
     });
+    return data;
+  },
+
+  /** 待处理数按来源拆分：审核队列的 "待处理 (M) / 系统自检 (N)" 两个 tab 各取一个。 */
+  async counts(taskId: string): Promise<Record<string, number>> {
+    if (USE_MOCK) {
+      return {};
+    }
+    const { data } = await apiClient.get<Record<string, number>>(`/tasks/${taskId}/issues/counts`);
     return data;
   },
 
@@ -871,6 +912,38 @@ export const auditApi = {
         actor: params.actor || undefined,
         target_id: params.target_id || undefined,
       },
+    });
+    return data;
+  },
+};
+
+/**
+ * [扩展] 基期质量门：在拿这份成果做变化分析之前先自检一遍。
+ *
+ * <p>为什么只有 POST：结果已经落到 review_issues（source=quality_gate），页面刷新后
+ * 走 issuesApi.list(taskId, { source: 'quality_gate' }) 就能拿回来，不需要另存报告。</p>
+ */
+export const qualityGateApi = {
+  async run(taskId: string): Promise<QualityGateReport> {
+    if (USE_MOCK) {
+      return {
+        task_id: taskId,
+        version: 1,
+        ran_at: new Date().toISOString(),
+        summary: {
+          severe: 0,
+          warning: 0,
+          info: 0,
+          checked: 4,
+          coverage_ratio: 1,
+          weighted_confidence: 1,
+        },
+        findings: [],
+        open_by_source: {},
+      };
+    }
+    const { data } = await apiClient.post<QualityGateReport>(`/tasks/${taskId}/quality-gate`, {}, {
+      timeout: 120_000,
     });
     return data;
   },

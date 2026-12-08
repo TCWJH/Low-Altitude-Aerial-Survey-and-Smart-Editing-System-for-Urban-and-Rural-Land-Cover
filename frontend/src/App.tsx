@@ -23,6 +23,7 @@ import { AdminSettingsPage } from './pages/AdminSettingsPage';
 import { PhaseTwoPlaceholderPage } from './pages/PhaseTwoPlaceholderPage';
 import { RecycleBinPage } from './pages/RecycleBinPage';
 import { AuditLogPage } from './pages/AuditLogPage';
+import { BoardPage } from './pages/BoardPage';
 import { useAuthStore } from './stores/authStore';
 
 const queryClient = new QueryClient({
@@ -188,6 +189,7 @@ export default function App() {
           <Route path="/operations" element={<RequireAuth><AppShell><OperationsOverviewPage /></AppShell></RequireAuth>} />
           <Route path="/trash" element={<RequireAuth><AppShell><RecycleBinPage /></AppShell></RequireAuth>} />
           <Route path="/audit" element={<RequireAuth><AppShell><AuditLogPage /></AppShell></RequireAuth>} />
+          <Route path="/board" element={<RequireAuth><AppShell><BoardPage /></AppShell></RequireAuth>} />
 
           {/* Batch Aerial Imagery Upload & Model Inference Pipeline */}
           <Route

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -7,13 +7,224 @@ import {
   CheckCircle2,
   Clock,
   FileSearch,
+  MessageSquareWarning,
   Search,
   XCircle,
 } from 'lucide-react';
-import { tasksApi } from '../api/endpoints';
+import { issuesApi, tasksApi } from '../api/endpoints';
 import { useI18n } from '../i18n/translations';
-import type { BBox, Task } from '../types/api';
+import type { BBox, ReviewIssue, Task } from '../types/api';
 import { useAuthStore } from '../stores/authStore';
+
+type IssueSource = 'manual' | 'quality_gate';
+
+const ISSUE_CATEGORY_LABELS: Record<string, string> = {
+  wrong_class: '类别有误',
+  boundary: '边界问题',
+  missing: '漏画',
+  extra: '多画',
+  other: '其他',
+};
+
+const ISSUE_STATUS_META: Record<ReviewIssue['status'], { label: string; cls: string }> = {
+  open: { label: '待整改', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+  fixed: { label: '待复核', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  resolved: { label: '已解决', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  cancelled: { label: '已取消', cls: 'bg-zinc-100 text-zinc-500 border-zinc-200' },
+};
+
+const ISSUE_SEVERITY_META: Record<'info' | 'warning' | 'severe', { label: string; cls: string }> = {
+  info: { label: '提示', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+  warning: { label: '警告', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  severe: { label: '严重', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+};
+
+/** 锚定图斑的模型置信度；无锚定图斑（如占比类自检规则）时后端给 null。 */
+function formatIssueConfidence(confidence: number | null | undefined): string {
+  if (confidence === null || confidence === undefined) return '人工图斑';
+  return `置信度 ${(confidence * 100).toFixed(0)}%`;
+}
+
+interface TaskIssueQueueProps {
+  taskId: string;
+  taskName: string;
+  onOpenWorkspace: () => void;
+}
+
+/**
+ * 任务行展开的问题抽屉：人工问题 / 系统自检分开计数、分开列表，
+ * 自检列表可按锚定图斑的模型置信度升序查看（先看最没把握的）。
+ * 只读展示，处理动作仍在审核工作台内完成。
+ */
+function TaskIssueQueue({ taskId, taskName, onOpenWorkspace }: TaskIssueQueueProps) {
+  const [source, setSource] = useState<IssueSource>('manual');
+  const [sortByConfidence, setSortByConfidence] = useState(false);
+
+  const countsQuery = useQuery({
+    queryKey: ['issueCounts', taskId],
+    queryFn: () => issuesApi.counts(taskId),
+    enabled: Boolean(taskId),
+  });
+
+  const issuesQuery = useQuery({
+    queryKey: ['issues', taskId, source, sortByConfidence ? 'confidence' : 'recent'],
+    queryFn: () =>
+      issuesApi.list(taskId, {
+        source,
+        sort: sortByConfidence ? 'confidence' : undefined,
+      }),
+    enabled: Boolean(taskId),
+  });
+
+  const counts = countsQuery.data ?? {};
+  const manualCount = counts.manual ?? 0;
+  const qualityCount = counts.quality_gate ?? 0;
+  const issues = issuesQuery.data ?? [];
+  const isSelfCheck = source === 'quality_gate';
+
+  const tabCls = (active: boolean) =>
+    `px-2.5 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer ${
+      active ? 'bg-white text-[#111827] shadow-xs' : 'text-[#475569] hover:text-[#111827]'
+    }`;
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-[11px] font-semibold text-[#18181B]">
+          <span>审核问题</span>
+          <span className="font-normal text-[#71717A]">· {taskName}</span>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenWorkspace}
+          className="inline-flex items-center gap-1 h-7 px-2.5 text-[11px] font-medium text-[#1B4965] bg-white border border-[#1B4965]/30 rounded hover:bg-[#1B4965]/6 cursor-pointer"
+        >
+          <span>打开审核工作台</span>
+          <ArrowRight className="w-3 h-3" />
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1 p-0.5 bg-[#E9EEF3] rounded">
+          <button type="button" onClick={() => setSource('manual')} className={tabCls(!isSelfCheck)}>
+            待处理人工问题 ({manualCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSource('quality_gate')}
+            className={tabCls(isSelfCheck)}
+          >
+            系统自检 ({qualityCount})
+          </button>
+        </div>
+
+        <label className="inline-flex items-center gap-1.5 text-[11px] text-[#3F3F46] cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={sortByConfidence}
+            onChange={(e) => setSortByConfidence(e.target.checked)}
+            className="accent-[#1B4965]"
+          />
+          <span>按置信度排序（低 → 高）</span>
+        </label>
+      </div>
+
+      {issuesQuery.isLoading ? (
+        <div className="py-6 text-center text-[11px] text-[#A1A1AA]">正在加载问题…</div>
+      ) : issuesQuery.isError ? (
+        <div className="py-6 text-center text-[11px] text-rose-700">
+          问题加载失败
+          <button
+            type="button"
+            onClick={() => void issuesQuery.refetch()}
+            className="ml-2 underline underline-offset-2 cursor-pointer"
+          >
+            重试
+          </button>
+        </div>
+      ) : issues.length === 0 ? (
+        <div className="py-6 px-4 text-center text-[11px] leading-relaxed text-[#A1A1AA]">
+          {isSelfCheck
+            ? '还没有运行基期自检。到任务流水线页点『运行自检』，结果会出现在这里。'
+            : '当前没有人工提出的审核问题。审核时可在工作台右侧「审核问题」中提交。'}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {issues.map((issue) => {
+            const closed = issue.status === 'resolved' || issue.status === 'cancelled';
+            const severity = issue.severity ?? 'info';
+            const severityMeta = ISSUE_SEVERITY_META[severity];
+            const statusMeta = ISSUE_STATUS_META[issue.status];
+            return (
+              <div
+                key={issue.id}
+                className={`rounded border border-[#E4E7EC] bg-white p-2.5 space-y-1.5 ${
+                  closed ? 'opacity-60' : ''
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[10px] border ${
+                        isSelfCheck
+                          ? 'bg-zinc-100 text-zinc-600 border-zinc-200'
+                          : 'bg-[#EAF1F5] text-[#1B4965] border-[#C9D8E2]'
+                      }`}
+                    >
+                      {isSelfCheck ? '自检' : '人工'}
+                    </span>
+                    {isSelfCheck ? (
+                      <>
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] border ${severityMeta.cls}`}>
+                          {severityMeta.label}
+                        </span>
+                        {issue.rule_code && (
+                          <span className="font-mono-tabular text-[10px] text-[#71717A]">
+                            {issue.rule_code}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-[11px] font-medium text-[#18181B]">
+                          {ISSUE_CATEGORY_LABELS[issue.category] ?? issue.category}
+                        </span>
+                        {issue.blocking && (
+                          <span className="text-[10px] font-medium text-rose-600">阻断</span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="font-mono-tabular text-[10px] text-[#71717A]">
+                      {formatIssueConfidence(issue.confidence)}
+                    </span>
+                    <span className={`px-1.5 py-0.5 rounded text-[10px] border ${statusMeta.cls}`}>
+                      {statusMeta.label}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="text-[11px] text-[#3F3F46] leading-snug break-words">
+                  {issue.comment}
+                </div>
+
+                <div className="flex items-center justify-between text-[10px] font-mono-tabular text-[#A1A1AA]">
+                  <span>
+                    {issue.feature_id
+                      ? `图斑 ${issue.feature_id.slice(0, 8)}… · v${issue.version}`
+                      : `地图定位 · v${issue.version}`}
+                  </span>
+                  <span>{isSelfCheck ? '基期自检' : issue.raised_by.username}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
 
 type ReviewBucket = 'unreviewed' | 'rejected' | 'my_audited' | 'done';
 
@@ -60,6 +271,8 @@ export function ReviewQueuePage() {
   const [bucket, setBucket] = useState<ReviewBucket>('unreviewed');
   const [keyword, setKeyword] = useState('');
   const [sort, setSort] = useState<'deadline_asc' | 'updated_desc'>('deadline_asc');
+  // 当前展开问题抽屉的任务（同一时刻只展开一行）
+  const [issueTaskId, setIssueTaskId] = useState<string | null>(null);
 
   const tasksQuery = useQuery({
     queryKey: ['reviews', 'queue', user?.id],
@@ -312,8 +525,8 @@ export function ReviewQueuePage() {
                     const rejected = isRejectedAwaitingFix(task);
 
                     return (
+                      <Fragment key={task.id}>
                       <tr
-                        key={task.id}
                         className="hover:bg-[#FAFAFB] transition-colors align-top"
                       >
                         <td className="py-3.5 pl-4 pr-3">
@@ -410,6 +623,21 @@ export function ReviewQueuePage() {
                           <div className="inline-flex items-center gap-2.5">
                             <button
                               type="button"
+                              aria-expanded={issueTaskId === task.id}
+                              onClick={() =>
+                                setIssueTaskId((current) => (current === task.id ? null : task.id))
+                              }
+                              className={`inline-flex items-center gap-1 text-xs cursor-pointer ${
+                                issueTaskId === task.id
+                                  ? 'text-[#1B4965] font-medium'
+                                  : 'text-[#52525B] hover:text-[#1B4965]'
+                              }`}
+                            >
+                              <MessageSquareWarning className="w-3.5 h-3.5" />
+                              <span>问题</span>
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => navigate(`/tasks/${task.id}/stats`)}
                               className="text-xs text-[#52525B] hover:text-[#1B4965] cursor-pointer"
                             >
@@ -437,6 +665,20 @@ export function ReviewQueuePage() {
                           </div>
                         </td>
                       </tr>
+                      {issueTaskId === task.id && (
+                        <tr className="bg-[#FAFAFB]">
+                          <td colSpan={6} className="px-4 pt-1 pb-4">
+                            <div className="rounded border border-[#E4E7EC] bg-white p-3">
+                              <TaskIssueQueue
+                                taskId={task.id}
+                                taskName={task.name}
+                                onOpenWorkspace={() => navigate(`/reviews/${task.id}`)}
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     );
                   })}
                 </tbody>

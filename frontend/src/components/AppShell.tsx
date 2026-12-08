@@ -99,6 +99,7 @@ export function AppShell({ children }: AppShellProps) {
   const navItems = [
     { label: english ? 'Work overview' : '作业总览', to: '/operations', active: location.pathname === '/operations' },
     ...roleNav,
+    { label: english ? 'Task board' : '任务看板', to: '/board', active: location.pathname === '/board' },
     { label: english ? 'Change detection' : '变化监测', to: '/changes', active: location.pathname === '/changes' },
     { label: english ? 'Building extraction' : '建筑提取', to: '/buildings', active: location.pathname === '/buildings' },
     { label: english ? 'Field checks' : '外业巡查', to: '/field-checks', active: ['/field-checks', '/field-dispatch'].includes(location.pathname) },

@@ -31,15 +31,19 @@ import {
   Map as MapIcon,
   Play,
   RefreshCw,
+  ShieldCheck,
   Square,
   Trash2,
+  TriangleAlert,
   Upload,
 } from 'lucide-react';
 import {
   USE_MOCK,
   imagesApi,
   inferenceApi,
+  issuesApi,
   polygonsApi,
+  qualityGateApi,
   statsApi,
   tasksApi,
 } from '../api/endpoints';
@@ -98,6 +102,48 @@ function formatEta(seconds: number | null): string {
 
 function isTerminalProgress(status: Progress['status'] | undefined): boolean {
   return status === 'succeeded' || status === 'failed' || status === 'cancelled';
+}
+
+/** 基期自检的严重级别（与后端 QualityFinding.severity 对齐） */
+type QualitySeverity = 'info' | 'warning' | 'severe';
+
+/** 一条自检发现：本次运行取报告里的 finding，刷新后由落库的 review_issue 还原 */
+interface GateFindingView {
+  key: string;
+  ruleCode: string;
+  severity: QualitySeverity;
+  description: string;
+}
+
+const QUALITY_SEVERITY_META: Record<
+  QualitySeverity,
+  { label: string; badge: string; dot: string }
+> = {
+  severe: {
+    label: '严重',
+    badge: 'border-rose-200 bg-rose-50 text-rose-700',
+    dot: 'bg-rose-500',
+  },
+  warning: {
+    label: '建议',
+    badge: 'border-amber-200 bg-amber-50 text-amber-800',
+    dot: 'bg-amber-500',
+  },
+  info: {
+    label: '提示',
+    badge: 'border-slate-200 bg-slate-50 text-slate-600',
+    dot: 'bg-slate-400',
+  },
+};
+
+function formatGateTime(iso: string | null | undefined): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
 }
 
 function revokeImagePreview(url: string | undefined): void {
@@ -621,6 +667,55 @@ export function TaskPipelinePage() {
     },
   });
 
+  // 自检结果会落到 review_issues（source=quality_gate），这里统一让任务工作区相关查询失效
+  const invalidateTaskWorkspace = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+    void queryClient.invalidateQueries({ queryKey: ['images', taskId] });
+    void queryClient.invalidateQueries({ queryKey: ['polygons', taskId] });
+    void queryClient.invalidateQueries({ queryKey: ['stats', taskId] });
+    void queryClient.invalidateQueries({ queryKey: ['versions', taskId] });
+    void queryClient.invalidateQueries({ queryKey: ['progress', taskId] });
+    void queryClient.invalidateQueries({ queryKey: ['qualityGate', taskId] });
+    void queryClient.invalidateQueries({ queryKey: ['tasks'] });
+  }, [queryClient, taskId]);
+
+  // 刷新后用落库的自检问题还原「上次运行」；有本次报告时以本次为准
+  const qualityGateQuery = useQuery({
+    queryKey: ['qualityGate', taskId],
+    queryFn: () => issuesApi.list(taskId!, { source: 'quality_gate' }),
+    enabled: Boolean(taskId && user),
+  });
+
+  const qualityGateMutation = useMutation({
+    mutationFn: () => qualityGateApi.run(taskId!),
+    onSuccess: (report) => {
+      invalidateTaskWorkspace();
+      pushToast(
+        'success',
+        `自检完成：${report.findings.length} 条发现`,
+        report.findings.length === 0
+          ? '四条规则均通过，可作为变化分析的基期。'
+          : '结果已记入审核问题（只提示，不阻断流程）。',
+      );
+    },
+    onError: (err) => {
+      if (err instanceof ApiError) {
+        // 非参与人后端返回 404、无权限返回 403：直接透出后端 message，页面不崩
+        pushToast(
+          'error',
+          err.status === 403 || err.status === 404 ? '无法运行基期自检' : '基期自检未能完成',
+          err.message,
+        );
+        return;
+      }
+      pushToast(
+        'error',
+        '基期自检未能完成',
+        err instanceof Error ? err.message : '请稍后重试。',
+      );
+    },
+  });
+
   const handleFilesSelected = useCallback(
     (fileList: FileList | File[]) => {
       const arr = Array.from(fileList);
@@ -769,6 +864,40 @@ export function TaskPipelinePage() {
   }
 
   const canEditMap = canEditTaskPolygons(task, user);
+
+  // 基期自检：本次运行的报告优先；刷新后用落库的自检问题还原「上次运行」
+  const gateReport = qualityGateMutation.data ?? null;
+  const gateStoredIssues = qualityGateQuery.data ?? [];
+  const gateOpenIssues = gateStoredIssues.filter((issue) => issue.status === 'open');
+  const gateFindings: GateFindingView[] = gateReport
+    ? gateReport.findings.map((finding, index) => ({
+        key: finding.issue_id ?? `${finding.rule_code}-${index}`,
+        ruleCode: finding.rule_code,
+        severity: finding.severity,
+        description: finding.description,
+      }))
+    : gateOpenIssues.map((issue) => ({
+        key: issue.id,
+        ruleCode: issue.rule_code ?? 'quality_gate',
+        severity: issue.severity ?? 'warning',
+        description: issue.comment,
+      }));
+  const gateCounts: Record<QualitySeverity, number> = { severe: 0, warning: 0, info: 0 };
+  if (gateReport) {
+    gateCounts.severe = gateReport.summary.severe;
+    gateCounts.warning = gateReport.summary.warning;
+    gateCounts.info = gateReport.summary.info;
+  } else {
+    for (const finding of gateFindings) gateCounts[finding.severity] += 1;
+  }
+  // raised_at 最新的一条即「上次运行」时间（刷新后没有 ran_at 可用）
+  const gateLastRunAt = gateStoredIssues.reduce<string | null>((latest, issue) => {
+    if (!latest) return issue.raised_at;
+    return new Date(issue.raised_at).getTime() > new Date(latest).getTime()
+      ? issue.raised_at
+      : latest;
+  }, null);
+  const gateShowResult = Boolean(gateReport) || gateStoredIssues.length > 0;
 
   return (
     <div className="max-w-[1440px] mx-auto px-5 lg:px-8 py-5 space-y-5">
@@ -1166,6 +1295,128 @@ export function TaskPipelinePage() {
           </div>
         </section>
       )}
+
+      {/* 基期自检：拿这份成果做变化分析之前先自检一遍（只提示，不阻断流程） */}
+      <section className="bg-white border border-[#E4E7EC] rounded overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#E4E7EC] bg-[#FAFAFB] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#1B4965]" />
+            <h2 className="text-[14px] font-semibold text-[#18181B]">基期自检</h2>
+            {gateShowResult && !gateReport && (
+              <span className="text-[11px] font-mono-tabular text-[#71717A]">
+                · 上次运行 {formatGateTime(gateLastRunAt)}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={qualityGateMutation.isPending}
+            onClick={() => qualityGateMutation.mutate()}
+            className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-medium text-white bg-[#1B4965] hover:bg-[#153A50] disabled:opacity-50 disabled:cursor-not-allowed rounded transition-colors cursor-pointer"
+          >
+            {qualityGateMutation.isPending ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Play className="w-3.5 h-3.5" />
+            )}
+            <span>{qualityGateMutation.isPending ? '自检中…' : '运行自检'}</span>
+          </button>
+        </div>
+
+        <div className="px-4 py-3 space-y-3">
+          <p className="text-[11.5px] leading-relaxed text-[#71717A]">
+            检查这份成果能不能作为变化分析的基期。只提示，不改动任何图斑数据。
+          </p>
+
+          {qualityGateQuery.isLoading && !gateShowResult && (
+            <div className="flex items-center gap-1.5 text-[11px] text-[#71717A]">
+              <Loader2 className="w-3 h-3 animate-spin" />
+              <span>正在读取上次自检记录…</span>
+            </div>
+          )}
+
+          {qualityGateQuery.isError && !gateShowResult && (
+            <p className="text-[11px] text-rose-700">
+              读取上次自检结果失败：
+              {(qualityGateQuery.error as Error)?.message ?? '请稍后重试。'}
+            </p>
+          )}
+
+          {!gateShowResult && !qualityGateQuery.isLoading && !qualityGateQuery.isError && (
+            <div className="rounded border border-dashed border-[#D0D5DD] bg-[#FAFAFB]/60 px-3 py-2.5 text-[11.5px] leading-relaxed text-[#71717A]">
+              还没有跑过这份成果的自检。点右上角「运行自检」，确认它能作为变化分析的基期。
+            </div>
+          )}
+
+          {gateShowResult && (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {(Object.keys(QUALITY_SEVERITY_META) as QualitySeverity[]).map((severity) => {
+                  const meta = QUALITY_SEVERITY_META[severity];
+                  return (
+                    <span
+                      key={severity}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.badge}`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+                      <span>{meta.label}</span>
+                      <span className="font-mono-tabular font-semibold">{gateCounts[severity]}</span>
+                    </span>
+                  );
+                })}
+              </div>
+
+              <div className="text-[11px] font-mono-tabular text-[#71717A]">
+                {gateReport ? (
+                  <span>
+                    覆盖率 {Math.round((gateReport.summary.coverage_ratio ?? 0) * 100)}% · 加权置信度{' '}
+                    {(gateReport.summary.weighted_confidence ?? 0).toFixed(2)}
+                  </span>
+                ) : (
+                  <span>
+                    上次运行 {formatGateTime(gateLastRunAt)} · 当前有 {gateOpenIssues.length}{' '}
+                    条待处理的自检发现
+                  </span>
+                )}
+              </div>
+
+              {gateFindings.length > 0 ? (
+                <ul className="space-y-1.5">
+                  {gateFindings.map((finding) => {
+                    const meta = QUALITY_SEVERITY_META[finding.severity];
+                    return (
+                      <li
+                        key={finding.key}
+                        className="flex items-start gap-2 rounded border border-[#E4E7EC] bg-white px-3 py-2 text-left"
+                      >
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-px text-[10.5px] font-medium ${meta.badge}`}
+                        >
+                          {finding.severity !== 'info' && <TriangleAlert className="w-3 h-3" />}
+                          <span>{meta.label}</span>
+                        </span>
+                        <p className="min-w-0 flex-1 whitespace-normal break-words text-[11.5px] leading-relaxed text-[#3F3F46]">
+                          {finding.description}
+                        </p>
+                        {finding.ruleCode && (
+                          <span className="shrink-0 font-mono-tabular text-[10px] text-[#A1A1AA]">
+                            {finding.ruleCode}
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className="flex items-center gap-1.5 rounded border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-[11.5px] font-medium text-emerald-800">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{gateReport ? '四条规则均通过' : '当前没有待处理的自检发现'}</span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* STAGE 1 & STAGE 2 Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
