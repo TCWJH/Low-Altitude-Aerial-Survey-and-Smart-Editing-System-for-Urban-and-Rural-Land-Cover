@@ -27,6 +27,8 @@ import { useI18n } from '../i18n/translations';
 import { useAuthStore } from '../stores/authStore';
 import { useToastStore } from '../stores/toastStore';
 import { Button } from '../components/ui/Button';
+import { PageHeader } from '../components/ui/PageHeader';
+import { Toolbar } from '../components/ui/Toolbar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { InputDialog } from '../components/ui/InputDialog';
 import { TableSkeleton } from '../components/ui/Skeleton';
@@ -331,26 +333,20 @@ export function TaskListPage() {
 
   return (
     <div className="max-w-[1680px] mx-auto px-5 lg:px-8 py-5">
-      {/* Sober, compact page title + primary action */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-baseline gap-3">
-          <h1 className="text-[18px] font-semibold tracking-tight text-ink">
-            {t('tasks_title')}
-          </h1>
-          <span className="text-xs font-mono-tabular text-ink-3">
-            {statusCounts.all} {t('items_unit')}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>{t('new_task')}</span>
-        </button>
-      </div>
+      <PageHeader
+        title={t('tasks_title')}
+        count={`${statusCounts.all} ${t('items_unit')}`}
+        actions={
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<Plus className="h-3.5 w-3.5" />}
+            onClick={() => setCreateOpen(true)}
+          >
+            {t('new_task')}
+          </Button>
+        }
+      />
 
       {/* Architectural inline status tabs with counts (replaces generic AI KPI cards) */}
       <div className="mt-4 border-b border-line flex items-center gap-6 overflow-x-auto">
@@ -391,85 +387,89 @@ export function TaskListPage() {
         })}
       </div>
 
-      {/* Unified single-row query toolbar with consistent h-8 geometry (zero clipping) */}
-      <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
-          <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-ink-3 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder={t('search_tasks')}
-              className="w-full h-8 pl-8 pr-3 text-xs leading-normal bg-surface border border-line-strong rounded focus:outline-none focus:border-accent"
-            />
-          </div>
+      {/* 统一工具条：左=改变结果集的控件，右=排序与视图切换 */}
+      <Toolbar
+        className="mt-3.5"
+        left={
+          <>
+            <div className="relative w-full sm:w-72">
+              <Search className="w-3.5 h-3.5 text-ink-3 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder={t('search_tasks')}
+                className="w-full h-8 pl-8 pr-3 text-xs leading-normal bg-surface border border-line-strong rounded focus:outline-none focus:border-accent"
+              />
+            </div>
 
-          {user && user.role !== 'surveyor' && (
+            {user && user.role !== 'surveyor' && (
+              <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-surface border border-line-strong rounded text-xs text-ink-2 cursor-pointer select-none whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  checked={onlyMine}
+                  onChange={(e) => setOnlyMine(e.target.checked)}
+                  className="accent-[var(--gis-accent)]"
+                />
+                <span>{t('only_mine')}</span>
+              </label>
+            )}
+
             <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-surface border border-line-strong rounded text-xs text-ink-2 cursor-pointer select-none whitespace-nowrap">
               <input
                 type="checkbox"
-                checked={onlyMine}
-                onChange={(e) => setOnlyMine(e.target.checked)}
+                checked={onlyAssigned}
+                onChange={(e) => setOnlyAssigned(e.target.checked)}
                 className="accent-[var(--gis-accent)]"
               />
-              <span>{t('only_mine')}</span>
+              <span>分配给我</span>
             </label>
-          )}
-
-          <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-surface border border-line-strong rounded text-xs text-ink-2 cursor-pointer select-none whitespace-nowrap">
-            <input
-              type="checkbox"
-              checked={onlyAssigned}
-              onChange={(e) => setOnlyAssigned(e.target.checked)}
-              className="accent-[var(--gis-accent)]"
-            />
-            <span>分配给我</span>
-          </label>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <select
-            aria-label="Sort"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as 'created_at_desc' | 'deadline_asc')}
-            className="h-8 px-2.5 text-xs leading-normal bg-surface border border-line-strong rounded text-ink focus:outline-none focus:border-accent cursor-pointer"
-          >
-            <option value="created_at_desc">{t('sort_created')}</option>
-            <option value="deadline_asc">{t('sort_deadline')}</option>
-          </select>
-
-          <div className="inline-flex items-center h-8 bg-surface border border-line-strong rounded overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`h-full px-2.5 inline-flex items-center justify-center transition-colors cursor-pointer ${
-                viewMode === 'table'
-                  ? 'bg-inset text-ink'
-                  : 'text-ink-3 hover:text-ink'
-              }`}
-              title="表格视图"
-              aria-label="表格视图"
+          </>
+        }
+        right={
+          <>
+            <select
+              aria-label="Sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as 'created_at_desc' | 'deadline_asc')}
+              className="h-8 px-2.5 text-xs leading-normal bg-surface border border-line-strong rounded text-ink focus:outline-none focus:border-accent cursor-pointer"
             >
-              <List className="w-3.5 h-3.5" />
-            </button>
-            <span className="w-px h-4 bg-line" aria-hidden="true" />
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              className={`h-full px-2.5 inline-flex items-center justify-center transition-colors cursor-pointer ${
-                viewMode === 'grid'
-                  ? 'bg-inset text-ink'
-                  : 'text-ink-3 hover:text-ink'
-              }`}
-              title="卡片视图"
-              aria-label="卡片视图"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
+              <option value="created_at_desc">{t('sort_created')}</option>
+              <option value="deadline_asc">{t('sort_deadline')}</option>
+            </select>
+
+            <div className="inline-flex items-center h-8 bg-surface border border-line-strong rounded overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`h-full px-2.5 inline-flex items-center justify-center transition-colors cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-inset text-ink'
+                    : 'text-ink-3 hover:text-ink'
+                }`}
+                title="表格视图"
+                aria-label="表格视图"
+              >
+                <List className="w-3.5 h-3.5" />
+              </button>
+              <span className="w-px h-4 bg-line" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`h-full px-2.5 inline-flex items-center justify-center transition-colors cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-inset text-ink'
+                    : 'text-ink-3 hover:text-ink'
+                }`}
+                title="卡片视图"
+                aria-label="卡片视图"
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </>
+        }
+      />
 
       {/* 批量操作条：有选中项才出现；sticky 吸顶保证滚动长列表时仍可操作 */}
       {selectedIds.size > 0 && (
@@ -591,11 +591,11 @@ export function TaskListPage() {
             }
           />
         ) : viewMode === 'table' ? (
-          <div className="bg-surface border border-line rounded overflow-hidden">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface">
             <div className="overflow-x-auto">
               <table className="min-w-full border-collapse text-left">
                 <thead>
-                  <tr className="bg-subtle border-b border-line text-[11.5px] font-medium text-ink-2">
+                  <tr className="border-b border-line bg-subtle text-[11px] font-medium uppercase tracking-wide text-ink-3">
                     <th className="w-9 py-2.5 pl-4 pr-1">
                       <input
                         ref={selectAllRef}

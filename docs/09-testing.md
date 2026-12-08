@@ -372,4 +372,25 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 
 **已知限制**：没有 Playwright 截图回归，暗色只做了"类名/变量层面可证"的替换与人工抽查；后续新增页面若手写 hex，`npm run check:colors` 会在 CI 前置检查里拦下（尚未接入 CI，需手动跑）。
 
+### 14.2 页面骨架三件套（页头 / 工具条 / 数据表）
+
+**问题**：颜色统一之后，页面之间仍有"拼起来"的观感——页头字号从 15 到 20px、描述行位置不一、工具条有的两排有的三排、表格表头底色/行高/字号各写一遍、空态有的用虚线框有的只写一行灰字。差异本身有理由（列表页 ≠ 分析页 ≠ 看板），但**同一类页面的骨架**应该只有一套。
+
+**做法**：抽三个骨架件，先把两个列表页迁上去做样板。
+
+| 组件 | 约定 | 落点 |
+| --- | --- | --- |
+| `ui/PageHeader.tsx` | 标题 18px/600 → 计数 12px 等宽 → 描述 13px `ink-3` → 右侧动作 `h-8`；主按钮一屏最多一个 | 任务列表、回收站 |
+| `ui/Toolbar.tsx` | 左槽放"改变结果集"的控件（搜索/筛选/范围），右槽放"改变呈现"的控件（排序/视图）；配套 `SearchInput`/`ToolbarSelect`/`ToolbarToggle` 统一 `h-8` | 任务列表、回收站 |
+| `ui/DataTable.tsx` | 表壳 `rounded-xl + border-line + bg-surface`、表头 `bg-subtle + 11px + uppercase`、行线 `border-line`、hover `bg-subtle/60`、加载骨架、空态、错误重试、`footer` 放分页；导出 `tableShellClass/tableClass/theadClass/thClass/tdClass/trClass` 供手写表格复用 | 回收站（整页）、任务列表（表壳与表头类名） |
+
+**验收（截图）**：无头 Edge + CDP 截图脚本 `frontend/scripts/screenshot-pages.mjs`（自建登录态，切换 light/dark），产物存 `docs/images/ux/`：
+
+- `docs/images/ux/task-list-dark.png` —— 任务列表（暗色）：页头/状态页签/工具条/表头/行高同一节奏
+- `docs/images/ux/recycle-bin-dark.png`、`docs/images/ux/recycle-bin-light.png` —— 回收站深浅两色：状态胶囊、时间列不换行、分页落表尾、提示条改为工具条左槽
+
+验证：`tsc` 0、`check:colors` 0、`npm test` 15/15、build 9.04s、部署后 e2e 20/20。
+
+**尚未迁移**：成果交付、审计日志、作业总览、任务看板仍是各自手写骨架（下一步逐步替换为同一套 `PageHeader + Toolbar + DataTable`）。
+
 已知限制：没有 React 组件级测试与 Playwright 视觉回归，交互项靠手工清单；审核键盘流只在 `/reviews/:id` 生效（该路由不套 `AppShell`，与 `Ctrl+K` 无冲突）。
