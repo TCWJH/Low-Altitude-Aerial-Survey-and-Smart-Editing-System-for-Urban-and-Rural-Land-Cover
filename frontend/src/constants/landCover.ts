@@ -147,6 +147,9 @@ export function canReviewTask(task: Task, user: User | null): boolean {
 export function canDeleteTask(task: Task, user: User | null): boolean {
   if (!user) return false;
   if (task.status === 'inferring') return false;
+  // 已审核通过的任务是交付成果，后端 delete_task 只放行 pending/uploading/reviewing/failed，
+  // 这里必须同口径，否则按钮点下去只会收到 422「只能归档」。
+  if (task.status === 'done') return false;
   return isTaskOwner(task, user) || user.role === 'admin';
 }
 

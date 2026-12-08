@@ -70,7 +70,7 @@
 
 | 项目 | 结果 | 复现命令 |
 | --- | --- | --- |
-| 后端单元 + 接口集成测试 | **134 条全绿**（`Tests run: 134, Failures: 0, Errors: 0`） | `cd backend; mvn test`（需 `lailcs_it` 库与 `DB_PASSWORD`） |
+| 后端单元 + 接口集成测试 | **135 条全绿**（`Tests run: 135, Failures: 0, Errors: 0`） | `cd backend; mvn test`（需 `lailcs_it` 库与 `DB_PASSWORD`） |
 | 前端单元测试 | **15 条全绿**（坐标换序、几何预校验、版本差异） | `cd frontend; npm test` |
 | 端到端验收 | **20/20 PASS**（三角色、通知、指派、审核阻断、巡查） | `node tests/e2e-acceptance.mjs` |
 | 数据库冒烟 | `SMOKE OK: v1=3 v2=3 v3=2 回退=v4(3)` | `psql -f db/smoke.sql` |

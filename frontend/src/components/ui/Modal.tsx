@@ -70,6 +70,15 @@ export function Modal({
   const titleId = `modal-title-${autoId}`;
   const descId = `modal-desc-${autoId}`;
 
+  // 回调放进 ref：调用方几乎都传内联箭头函数，若把它们写进 effect 依赖，
+  // 父组件每渲染一次就会解锁→加锁并重置焦点（轮询页面里表现为每秒一次）。
+  const onCloseRef = useRef(onClose);
+  const dismissibleRef = useRef(dismissible);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    dismissibleRef.current = dismissible;
+  });
+
   useEffect(() => {
     if (!open) return;
     restoreFocusRef.current = document.activeElement as HTMLElement | null;
@@ -83,9 +92,9 @@ export function Modal({
     first?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && dismissible) {
+      if (event.key === 'Escape' && dismissibleRef.current) {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab' || !panel) return;
@@ -114,7 +123,7 @@ export function Modal({
       unlockScroll();
       restoreFocusRef.current?.focus?.();
     };
-  }, [open, onClose, dismissible]);
+  }, [open]);
 
   if (!open) return null;
 

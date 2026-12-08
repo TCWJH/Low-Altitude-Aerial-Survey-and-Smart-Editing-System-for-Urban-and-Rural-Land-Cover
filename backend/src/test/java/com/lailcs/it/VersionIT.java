@@ -159,6 +159,41 @@ class VersionIT extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("几何 + 类别一次提交：只升一个版本，两个字段都落库（编辑器草稿保存的契约）")
+    void updateClassAndGeometryInOneVersion() {
+        JsonNode created = createPolygon(2, SQUARE, 0);
+        String featureId = created.path("feature").path("id").asText();
+        double areaBefore = created.path("feature").path("properties").path("area_m2").asDouble();
+
+        // 换成更大的方块（0.02° 见方 ≈ 4 倍面积），确保"几何确实变了"不是靠字符串比较得出的
+        String bigger = "{\"type\":\"Polygon\",\"coordinates\":["
+                + "[[120.02,30.02],[120.04,30.02],[120.04,30.04],[120.02,30.04],[120.02,30.02]]]}";
+        Map<String, Object> body = new HashMap<>();
+        body.put("base_version", 1);
+        body.put("class_id", 4);
+        body.put("geometry", parse(bigger));
+        body.put("reason", "边界与类别同时修正");
+        ResponseEntity<String> resp = patch("/api/v1/polygons/" + featureId, body, token);
+        assertEquals(200, resp.getStatusCode().value(), resp.getBody());
+        JsonNode updated = parse(resp.getBody());
+
+        // 一次 PATCH 只产生一个版本（v2，不是 v3），且两个字段都是新值
+        assertEquals(2, updated.path("version").asInt());
+        assertEquals(4, updated.path("feature").path("properties").path("class_id").asInt());
+        assertTrue(updated.path("feature").path("geometry").toString().contains("120.04"));
+        assertTrue(
+                updated.path("feature").path("properties").path("area_m2").asDouble() > areaBefore * 3,
+                "保存后面积应约为原来的 4 倍：" + areaBefore + " → "
+                        + updated.path("feature").path("properties").path("area_m2").asDouble());
+
+        // 旧版本保持原几何 + 原类别
+        JsonNode v1 = parse(get("/api/v1/tasks/" + taskId + "/polygons?version=1", token).getBody());
+        assertEquals(1, v1.path("features").size());
+        assertEquals(2, v1.path("features").get(0).path("properties").path("class_id").asInt());
+        assertTrue(!v1.path("features").get(0).path("geometry").toString().contains("120.04"));
+    }
+
+    @Test
     @DisplayName("base_version 过期 → 409 VERSION_CONFLICT（乐观锁）")
     void staleBaseVersion() {
         JsonNode created = createPolygon(2, SQUARE, 0);

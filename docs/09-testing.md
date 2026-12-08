@@ -12,12 +12,12 @@
 | 端到端验收 | Node 脚本 `tests/e2e-acceptance.mjs` | 20 步 | 契约 §7 闭环 + 本轮新增模块（通知、审核问题、外业） |
 | 数据库冒烟 | `db/smoke.sql` | 12 组断言 | 存储过程版本语义、乐观锁、统计 7 行补零 |
 
-总计：**后端 110 条 + 前端 15 条 + 端到端 20 步 + 冒烟 12 组**。
+总计：**后端 135 条 + 前端 15 条 + 端到端 20 步 + 冒烟 12 组**。
 
 ## 2. 后端测试结果（`cd backend && mvn test`）
 
 ```
-Tests run: 134, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 135, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
@@ -28,7 +28,7 @@ BUILD SUCCESS
 | `AuthIT` | 9 | 双 token、`expires_in=86400`、错误码统一、停用账号 |
 | `TaskIT` | 12 | 任务名全局唯一、可见性（surveyor 404 / reviewer 全量）、分页过滤、submit 不改版本号 |
 | `UploadIT` | 7 | 部分成功 `failed[]`、`?token=` 预览、删光回 pending、无影像启动推理 409 |
-| `VersionIT` | 13 | 快照历史、`base_version` 乐观锁 409、类别 0/8/9 拦截、回退产生新版本 |
+| `VersionIT` | 16 | 快照历史、`base_version` 乐观锁 409、类别 0/8/9 拦截、回退产生新版本、几何+类别一次提交只升一个版本 |
 | `ProgressWsIT` | 3 | WS 首帧完整 Progress、无 token 4401、越权 4404 |
 | `ReportIT` | 3 | PDF 内嵌中文字体 + 地图截图、状态门 409 |
 | `ErrorHandlingIT` | 13 | 缺参 422、坏 JSON/UUID 422、错误 Content-Type 422、内部令牌 403、预览鉴权 |
