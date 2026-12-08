@@ -48,7 +48,7 @@ public final class Rows {
     public record ImageRow(UUID id, UUID taskId, String filename, String filePath, String previewPath,
                            long sizeBytes, int width, int height, String crs, Double resolutionM,
                            Double minLon, Double minLat, Double maxLon, Double maxLat,
-                           int patchesCount, String capturedAt, OffsetDateTime createdAt) {
+                           int patchesCount, String capturedAt, Double meanLuma, OffsetDateTime createdAt) {
     }
 
     /** inferences 表；percent 由 patches_done / patches_total 现算，不落库。 */

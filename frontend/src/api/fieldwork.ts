@@ -6,6 +6,19 @@ export interface ChangeTransition {
   from_class: ClassId;
   to_class: ClassId;
   area_m2: number;
+  /** 面积加权置信度（两期图斑 confidence 取较小值），历史快照可能没有 */
+  confidence?: number;
+  /** confidence < 0.5：这条"变化"更像是分类漂移，需要人工复核 */
+  low_confidence?: boolean;
+}
+export interface ChangeRadiometry {
+  baseline_mean_luma: number | null;
+  comparison_mean_luma: number | null;
+  /** 第二期 / 第一期 的平均亮度比，1 附近才可比 */
+  gain_ratio: number | null;
+  comparable: boolean;
+  discount: number;
+  method: string;
 }
 export interface ChangePatch extends ChangeTransition {
   id: number;
@@ -30,6 +43,12 @@ export interface LandChangeResult {
   transitions: ChangeTransition[];
   patch_count: number;
   patches: ChangePatch[];
+  /** 两期影像辐射可比性（亮度增益比），历史快照没有 */
+  radiometry?: ChangeRadiometry;
+  /** 全图变化结论的置信度（已按辐射差异打折） */
+  change_confidence?: number;
+  /** 需要人工注意的说明（亮度/时相/分辨率） */
+  warnings?: string[];
 }
 export interface LandChangeInput {
   baseline_task_id: string;

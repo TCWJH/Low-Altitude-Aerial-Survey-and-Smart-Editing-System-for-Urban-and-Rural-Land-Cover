@@ -117,8 +117,92 @@ public class LandChangeController {
         result.put("baseline_version", first);
         result.put("comparison_version", second);
         result.put("min_area_m2", minArea);
-        result.set("warnings", brightnessWarnings(result, baseline, comparison));
+
+        // 每个"类别迁移"的面积加权置信度：AI 的 0.4 置信多边形与人工核定的 1.0 不该同权
+        var confidence = changes.transitionConfidence(baseline, first, comparison, second);
+        double weighted = 0;
+        double weightedArea = 0;
+        var transitions = result.withArray("transitions");
+        for (var node : transitions) {
+            if (!(node instanceof ObjectNode transition)) {
+                continue;
+            }
+            String key = transition.path("from_class").asInt() + "-" + transition.path("to_class").asInt();
+            Double conf = confidence.get(key);
+            if (conf != null) {
+                transition.put("confidence", round(conf));
+                transition.put("low_confidence", conf < LOW_CONFIDENCE);
+                double area = transition.path("area_m2").asDouble();
+                weighted += conf * area;
+                weightedArea += area;
+            }
+        }
+        var patches = result.withArray("patches");
+        for (var node : patches) {
+            if (!(node instanceof ObjectNode patch)) {
+                continue;
+            }
+            Double conf = confidence.get(patch.path("from_class").asInt() + "-" + patch.path("to_class").asInt());
+            if (conf != null) {
+                patch.put("confidence", round(conf));
+                patch.put("low_confidence", conf < LOW_CONFIDENCE);
+            }
+        }
+
+        var radiometry = radiometry(baseline, comparison);
+        result.set("radiometry", radiometry);
+        if (weightedArea > 0) {
+            // 辐射不可比时给置信度打折：亮度比越偏，同一块图斑被判成两类就越可能是漂移
+            double factor = radiometry.path("comparable").asBoolean(true) ? 1.0 : radiometry.path("discount").asDouble(1);
+            result.put("change_confidence", round(weighted / weightedArea * factor));
+        }
+        result.set("warnings", brightnessWarnings(result, baseline, comparison, radiometry));
         return result;
+    }
+
+    /** 低于此值的类别迁移视为"需要人工复核的变化"。 */
+    private static final double LOW_CONFIDENCE = 0.5;
+
+    private static double round(double value) {
+        return Math.round(value * 10000d) / 10000d;
+    }
+
+    /**
+     * 两期影像的辐射可比性。
+     *
+     * <p>{@code gain_ratio = 第二期平均亮度 / 第一期平均亮度}（0..1 归一化亮度，上传时算好存
+     * {@code images.mean_luma}）。同一块地、同一季节、同一曝光下它应该接近 1；偏离越大，
+     * 说明两期影像的成像条件差得越多，"类别变了"就越可能只是"像元变亮/变暗了"。</p>
+     *
+     * <p>为什么要单独给一个对象而不是只塞一句警告：前端要拿 {@code comparable} 决定要不要
+     * 把变化图层默认关掉，也要拿 {@code discount} 校正可信度。历史影像没有 mean_luma 时
+     * 返回 null 字段，调用方不得据此猜测。</p>
+     */
+    private ObjectNode radiometry(UUID baseline, UUID comparison) {
+        var node = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+        Double[] luma = changes.meanLuma(baseline, comparison);
+        Double base = luma == null ? null : luma[0];
+        Double comp = luma == null ? null : luma[1];
+        if (base == null || comp == null || base <= 0 || comp <= 0) {
+            node.putNull("baseline_mean_luma");
+            node.putNull("comparison_mean_luma");
+            node.putNull("gain_ratio");
+            node.put("comparable", true);
+            node.put("discount", 1.0);
+            node.put("method", "none");
+            return node;
+        }
+        double ratio = comp / base;
+        double lower = Math.min(base, comp) / Math.max(base, comp);
+        // 亮度比落在 0.8–1.25 之内视为可比；超出则按 min/max 给置信度打折（不只是"提醒一句"）
+        boolean comparable = ratio >= 0.8 && ratio <= 1.25;
+        node.put("baseline_mean_luma", round(base));
+        node.put("comparison_mean_luma", round(comp));
+        node.put("gain_ratio", round(ratio));
+        node.put("comparable", comparable);
+        node.put("discount", comparable ? 1.0 : round(lower));
+        node.put("method", comparable ? "none" : "confidence_discount");
+        return node;
     }
 
     /**
@@ -134,7 +218,8 @@ public class LandChangeController {
      * 返回结构固定为数组，前端可直接展示在结果卡片顶部。</p>
      */
     private com.fasterxml.jackson.databind.node.ArrayNode brightnessWarnings(ObjectNode result,
-                                                                             UUID baseline, UUID comparison) {
+                                                                             UUID baseline, UUID comparison,
+                                                                             ObjectNode radiometry) {
         var warnings = result.arrayNode();
         double changed = result.path("changed_area_m2").asDouble();
         double common = result.path("common_area_m2").asDouble();
@@ -143,6 +228,14 @@ public class LandChangeController {
             warnings.add(String.format(
                     "变化面积占共同覆盖区 %.0f%%（>25%%），两期成像条件差异可能造成分类漂移，建议先核对影像亮度与季节",
                     changedRatio * 100));
+        }
+        if (!radiometry.path("comparable").asBoolean(true)) {
+            warnings.add(String.format(
+                    "两期影像平均亮度相差较大（增益比 %.2f，实测均值 %.3f vs %.3f）：变化置信度已按 %.0f%% 打折，建议先做辐射归一化或挑选成像条件相近的影像",
+                    radiometry.path("gain_ratio").asDouble(),
+                    radiometry.path("baseline_mean_luma").asDouble(),
+                    radiometry.path("comparison_mean_luma").asDouble(),
+                    radiometry.path("discount").asDouble() * 100));
         }
         var diff = jdbc.query("""
                 SELECT a.captured_at AS base_at, b.captured_at AS comp_at,

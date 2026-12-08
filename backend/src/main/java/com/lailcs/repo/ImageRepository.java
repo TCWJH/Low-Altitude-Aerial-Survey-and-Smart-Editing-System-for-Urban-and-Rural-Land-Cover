@@ -18,7 +18,7 @@ public class ImageRepository {
             id, task_id, filename, file_path, preview_path, size_bytes, width, height, crs, resolution_m,
             ST_XMin(bbox) AS min_lon, ST_YMin(bbox) AS min_lat,
             ST_XMax(bbox) AS max_lon, ST_YMax(bbox) AS max_lat,
-            patches_count, captured_at, created_at
+            patches_count, captured_at, mean_luma, created_at
             """;
 
     private static final RowMapper<ImageRow> MAP = (rs, i) -> new ImageRow(
@@ -38,6 +38,7 @@ public class ImageRepository {
             (Double) rs.getObject("max_lat"),
             rs.getInt("patches_count"),
             rs.getString("captured_at"),
+            (Double) rs.getObject("mean_luma"),
             rs.getObject("created_at", OffsetDateTime.class));
 
     private final JdbcTemplate jdbc;
@@ -50,14 +51,15 @@ public class ImageRepository {
     @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NESTED)
     public void insert(UUID id, UUID taskId, String filename, String filePath, String previewPath,
                        long sizeBytes, int width, int height, String crs, Double resolutionM,
-                       String bboxWkt, int patchesCount, String capturedAt, String sha256) {
+                       String bboxWkt, int patchesCount, String capturedAt, String sha256, Double meanLuma) {
         jdbc.update("""
                         INSERT INTO images (id, task_id, filename, file_path, preview_path, size_bytes,
-                                            width, height, crs, resolution_m, bbox, patches_count, captured_at, sha256)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ST_GeomFromEWKT(?), ?, ?, ?)
+                                            width, height, crs, resolution_m, bbox, patches_count, captured_at, sha256,
+                                            mean_luma)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ST_GeomFromEWKT(?), ?, ?, ?, ?)
                         """,
                 id, taskId, filename, filePath, previewPath, sizeBytes, width, height, crs,
-                resolutionM, bboxWkt, patchesCount, capturedAt, sha256);
+                resolutionM, bboxWkt, patchesCount, capturedAt, sha256, meanLuma);
     }
 
     /** 同一任务里是否已经有相同内容指纹的影像（去重用）。 */

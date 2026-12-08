@@ -20,6 +20,65 @@ public class LandChangeRepository {
         this.json = json;
     }
 
+    /**
+     * 双期平均亮度（0..1），用于判断两期影像的辐射条件是否可比。
+     *
+     * <p>亮度在上传时由 {@code ImageService.makePreview} 顺手算出并写进 {@code images.mean_luma}；
+     * 历史数据为 null，此时返回 null，调用方应跳过亮度告警而不是瞎猜。</p>
+     */
+    public Double[] meanLuma(UUID first, UUID second) {
+        return jdbc.queryForObject("""
+                SELECT (SELECT avg(mean_luma) FROM images WHERE task_id = ?::uuid) AS base,
+                       (SELECT avg(mean_luma) FROM images WHERE task_id = ?::uuid) AS comp
+                """, (rs, i) -> new Double[]{
+                (Double) rs.getObject("base"),
+                (Double) rs.getObject("comp")}, first, second);
+    }
+
+    /**
+     * 每个"类别迁移"的面积加权置信度。
+     *
+     * <p>变化结论的可信度取决于参与比较的两块图斑有多确定：AI 给的 0.4 置信多边形和人工核定的
+     * 1.0 多边形，权重不该一样。这里按相交面积加权取两期 confidence 的较小值（悲观估计），
+     * 让"低置信度的变化"能被前端过滤掉，而不是混在结果里当真结论。</p>
+     *
+     * <p>手工绘制的多边形 confidence 为 null，按 1.0 处理（人画的即认定）。</p>
+     */
+    public java.util.Map<String, Double> transitionConfidence(UUID first, int firstVersion,
+                                                              UUID second, int secondVersion) {
+        java.util.List<Object[]> rows = jdbc.query("""
+                WITH periods(epoch, task_id, ver) AS (
+                    VALUES (0, ?::uuid, ?::int), (1, ?::uuid, ?::int)
+                ), layer AS (
+                    SELECT t.epoch, p.class_id, COALESCE(p.confidence, 1.0)::double precision AS conf,
+                           ST_MakeValid(p.geometry) AS geom
+                    FROM periods t JOIN polygons p ON p.task_id = t.task_id
+                    WHERE p.valid_from <= t.ver AND (p.valid_to IS NULL OR p.valid_to > t.ver)
+                      AND p.class_id BETWEEN 2 AND 7
+                ), pairs AS (
+                    SELECT a.class_id AS from_class, b.class_id AS to_class,
+                           fn_survey_area_m2(ST_Intersection(a.geom, b.geom)) AS area,
+                           LEAST(a.conf, b.conf) AS conf
+                    FROM layer a JOIN layer b
+                      ON a.epoch = 0 AND b.epoch = 1 AND a.geom && b.geom
+                    WHERE a.class_id <> b.class_id
+                )
+                SELECT from_class, to_class,
+                       CASE WHEN sum(area) > 0 THEN sum(area * conf) / sum(area) END AS confidence
+                FROM pairs WHERE area > 0
+                GROUP BY from_class, to_class
+                """, (rs, i) -> new Object[]{
+                rs.getInt("from_class"), rs.getInt("to_class"), rs.getObject("confidence")},
+                first, firstVersion, second, secondVersion);
+        java.util.Map<String, Double> out = new java.util.HashMap<>();
+        for (Object[] row : rows) {
+            if (row[2] != null) {
+                out.put(row[0] + "-" + row[1], ((Number) row[2]).doubleValue());
+            }
+        }
+        return out;
+    }
+
     public JsonNode compare(UUID first, int firstVersion, UUID second, int secondVersion,
                             Integer firstScopeRevision, Integer secondScopeRevision, double minArea) {
         String result = jdbc.queryForObject("""

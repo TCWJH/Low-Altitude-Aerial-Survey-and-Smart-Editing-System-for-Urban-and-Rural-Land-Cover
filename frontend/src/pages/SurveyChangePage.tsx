@@ -317,6 +317,28 @@ export function SurveyChangePage() {
           </div>)}
         </dl>
         <div className="mt-3"><CoverageBreakdown result={result} /></div>
+        {(result.change_confidence !== undefined || (result.warnings?.length ?? 0) > 0) && (
+          <div className="mt-3 space-y-2">
+            {result.change_confidence !== undefined && (
+              <p className="text-sm text-slate-700">
+                结论置信度 <strong>{Math.round(result.change_confidence * 100)}%</strong>
+                {result.radiometry?.gain_ratio != null && (
+                  <span className="ml-2 text-xs text-slate-500">
+                    · 两期亮度增益比 {result.radiometry.gain_ratio.toFixed(2)}
+                    {!result.radiometry.comparable && (
+                      <span className="ml-1 text-amber-700">（不可比，已按 {Math.round(result.radiometry.discount * 100)}% 打折）</span>
+                    )}
+                  </span>
+                )}
+              </p>
+            )}
+            {(result.warnings ?? []).map((warning) => (
+              <p key={warning} role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                {warning}
+              </p>
+            ))}
+          </div>
+        )}
         {run?.record ? <p role="status" className="mt-3 break-words text-sm text-slate-600">监测记录 · {run.record.title}</p>
           : <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(event) => {
             event.preventDefault();

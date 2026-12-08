@@ -60,6 +60,7 @@ CREATE TABLE images (
     patches_count int NOT NULL,
     captured_at   timestamptz,
     sha256        char(64),                            -- 内容指纹：同一任务内重复上传会被拦下
+    mean_luma     double precision,                    -- 可见波段平均亮度（0..1），双期变化可比性判断用
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_images_task ON images(task_id);

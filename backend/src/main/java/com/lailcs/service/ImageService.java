@@ -70,6 +70,16 @@ public class ImageService {
                        int patchesCount, String capturedAt) {
     }
 
+    /**
+     * 预览结果：是否出图成功 + 可见波段平均亮度（0..1）。
+     *
+     * <p>亮度在预览抽样时顺手算出来，不额外扫一遍栅格。它唯一的用途是判断两期影像
+     * 能不能直接比大小（变化监测的辐射可比性），所以用的是"拉伸上限归一化后的均值"，
+     * 同一传感器、同一景的两期之间可比即可，不需要绝对辐射定标。</p>
+     */
+    public record PreviewResult(boolean ok, Double meanLuma) {
+    }
+
     public static String previewUrl(UUID imageId) {
         return "/api/v1/images/" + imageId + "/preview";
     }
@@ -147,8 +157,8 @@ public class ImageService {
                 Meta meta = readMeta(target.toFile());
 
                 preview = previewDir.resolve(imageId + ".png");
-                boolean previewOk = makePreview(target.toFile(), preview.toFile());
-                if (!previewOk) {
+                PreviewResult previewResult = makePreview(target.toFile(), preview.toFile());
+                if (!previewResult.ok()) {
                     log.warn("预览图生成失败（不阻断上传）: {}", target);
                     preview = null;
                 }
@@ -161,7 +171,7 @@ public class ImageService {
                 images.insert(imageId, taskId, safeName, target.toString(),
                         preview == null ? null : preview.toString(), file.getSize(),
                         meta.width(), meta.height(), meta.crs(), meta.nativeResolution(),
-                        wkt, meta.patchesCount(), meta.capturedAt(), sha256);
+                        wkt, meta.patchesCount(), meta.capturedAt(), sha256, previewResult.meanLuma());
                 uploaded.add(toImageOut(images.findById(imageId).orElseThrow()));
             } catch (ApiException e) {
                 // 单文件失败：删掉半成品，继续下一个
@@ -286,7 +296,7 @@ public class ImageService {
     }
 
     /** 预览图：重投影到 EPSG:3857，最长边压到 2048，2%–98% 拉伸成 8 位 RGBA（nodata 透明）。 */
-    public boolean makePreview(File src, File out) {
+    public PreviewResult makePreview(File src, File out) {
         GeoTiffReader reader = null;
         GridCoverage2D coverage = null;
         GridCoverage2D warped = null;
@@ -315,10 +325,13 @@ public class ImageService {
             int stepX = Math.max(1, w / 512);
             int stepY = Math.max(1, h / 512);
             int maxVal = 0;
+            long[] bandSum = new long[3];
             for (int y = 0; y < h; y += stepY) {
                 for (int x = 0; x < w; x += stepX) {
                     for (int b = 0; b < bands; b++) {
-                        maxVal = Math.max(maxVal, raster.getSample(x, y, b));
+                        int v = raster.getSample(x, y, b);
+                        bandSum[b] += v;
+                        maxVal = Math.max(maxVal, v);
                     }
                     samples++;
                 }
@@ -335,6 +348,15 @@ public class ImageService {
             int hi = percentile(hist, samples, 0.98);
             if (hi <= lo) {
                 hi = lo + 1;
+            }
+
+            // 平均亮度：三波段均值 / 拉伸上限（hi 是稳健上限，比 maxVal 抗噪点）
+            Double meanLuma = null;
+            if (samples > 0 && hi > 0) {
+                double r = (double) bandSum[0] / samples;
+                double g = bands >= 3 ? (double) bandSum[1] / samples : r;
+                double b = bands >= 3 ? (double) bandSum[2] / samples : r;
+                meanLuma = Math.max(0.0, Math.min(1.0, ((r + g + b) / 3.0) / hi));
             }
 
             double scale = Math.min(1.0, 2048.0 / Math.max(w, h));
@@ -362,10 +384,11 @@ public class ImageService {
                 }
             }
             Files.createDirectories(out.toPath().getParent());
-            return ImageIO.write(img, "png", out);
+            boolean written = ImageIO.write(img, "png", out);
+            return new PreviewResult(written, meanLuma);
         } catch (Exception e) {
             log.warn("生成预览失败 {}: {}", src, e.toString());
-            return false;
+            return new PreviewResult(false, null);
         } finally {
             // 同上：先释放重投影产物，再释放原始 coverage，最后 dispose reader，否则 .tif 句柄会残留
             if (warped != null && warped != coverage) {
