@@ -16,7 +16,8 @@ const SHOTS = [
   { path: '/board', user: 'surveyor1', pass: '123456', name: 'page-board-dark' },
   { path: '/audit', user: 'admin', pass: 'admin123', name: 'page-audit-dark' },
   { path: '/deliveries', user: 'surveyor1', pass: '123456', name: 'page-deliveries-light', theme: 'light' },
-  { path: '/audit', user: 'admin', pass: 'admin123', name: 'page-audit-light', theme: 'light' },
+  { path: '/maps', user: 'surveyor1', pass: '123456', name: 'page-maps-dark' },
+  { path: '/maps', user: 'surveyor1', pass: '123456', name: 'page-maps-light', theme: 'light' },
 ];
 
 mkdirSync(OUT, { recursive: true });

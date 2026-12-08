@@ -402,6 +402,14 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 
 这四页同时删掉了只为旧类服务的 `import './surveyWorkspace.css'`（该 CSS 仍被 `SurveyWorkspacePage` 等 6 个页面使用，文件本身保留）。
 
+**第三轮：地图工作台的任务选择页**（`MapTaskPickerPage`，路由 `/maps`）。它原来是一个 `max-w-3xl` 的裸 `<ul>`：没有页头、没有表头、没有筛选，一屏只放得下 6 条任务，和列表页完全不像同一套系统。现在换成 `PageHeader`（地图编辑/地图审阅 + 「N 个任务」+ 角色化说明）+ `Toolbar`（搜索任务/责任人 + 状态下拉）+ `DataTable`（任务/状态/版本/影像/测区范围/更新时间/操作），分页放 `footer`；保留原有语义：只有 1 个任务时自动跳转、reviewer 打开审阅工作台、其他人打开编辑工作台、admin 重定向到归档。测区范围列固定 320px 且 `whitespace-nowrap`——260px 时经纬度会折成两行，行高忽高忽低。
+
+**验收截图**：
+
+- `page-maps-dark.png` / `page-maps-light.png`
+
+验证：`tsc` 0、`check:colors` 0、build 7.19s、部署后 `e2e` 20/20。
+
 **验收截图**（`docs/images/ux/`，无头 Edge + CDP 生成，脚本 `frontend/scripts/screenshot-routes.mjs`）：
 
 - `page-deliveries-dark.png` / `page-deliveries-light.png`
