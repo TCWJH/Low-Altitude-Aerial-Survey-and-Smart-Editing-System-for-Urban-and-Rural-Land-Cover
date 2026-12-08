@@ -52,7 +52,7 @@ export const TASK_STATUS_META: Record<TaskStatus, TaskStatusMeta> = {
     status: 'uploading',
     label: '待分析',
     glyph: '◐',
-    textClass: 'text-[#0E5A8A]',
+    textClass: 'text-[#1B4965]',
     description: '已有影像，可继续上传或启动 AI 分割',
   },
   inferring: {

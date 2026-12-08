@@ -1,15 +1,19 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import { X } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { tasksApi, usersApi } from '../api/endpoints';
 import { ApiError, type Task } from '../types/api';
 import { useToastStore } from '../stores/toastStore';
+import { Modal } from './ui/Modal';
+import { Button } from './ui/Button';
 
 interface CreateTaskModalProps {
   open: boolean;
   onClose: () => void;
   onCreated: (task: Task) => void;
 }
+
+const FIELD =
+  'w-full rounded-[var(--gis-radius-md)] border border-[var(--gis-border-strong)] bg-[var(--gis-surface)] px-3 text-[13px] text-[var(--gis-ink)] placeholder:text-[var(--gis-ink-muted)] focus:border-[var(--gis-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--gis-accent)]/15';
 
 export function CreateTaskModal({ open, onClose, onCreated }: CreateTaskModalProps) {
   const queryClient = useQueryClient();
@@ -61,8 +65,6 @@ export function CreateTaskModal({ open, onClose, onCreated }: CreateTaskModalPro
     },
   });
 
-  if (!open) return null;
-
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim();
@@ -83,127 +85,106 @@ export function CreateTaskModal({ open, onClose, onCreated }: CreateTaskModalPro
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[1200] bg-zinc-950/35 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="create-task-title"
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="新建调查任务"
+      description="任务名称在同一时段内唯一；创建后即可上传航拍影像或直接进入地图编辑。"
+      size="md"
+      dismissible={!mutation.isPending}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={mutation.isPending}>
+            取消
+          </Button>
+          <Button type="submit" form="create-task-form" variant="primary" loading={mutation.isPending}>
+            {mutation.isPending ? '正在创建…' : '创建'}
+          </Button>
+        </>
+      }
     >
-      <div className="bg-white border border-[#E4E7EC] rounded-md shadow-xl w-full max-w-[520px] overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E4E7EC] flex items-center justify-between">
-          <h2 id="create-task-title" className="text-[15px] font-semibold text-[#18181B]">
-            新建调查任务
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-[#71717A] hover:text-[#18181B] p-1 cursor-pointer"
-            aria-label="关闭弹窗"
-          >
-            <X className="w-4 h-4" />
-          </button>
+      <form id="create-task-form" onSubmit={handleSubmit} className="space-y-4">
+        {errorMsg && (
+          <div className="rounded-[var(--gis-radius-md)] border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">
+            {errorMsg}
+          </div>
+        )}
+
+        <div>
+          <label htmlFor="task-name" className="mb-1.5 block text-xs font-medium text-[var(--gis-ink-secondary)]">
+            任务名称 <span className="text-[var(--gis-danger)]">*</span>
+          </label>
+          <input
+            id="task-name"
+            data-autofocus
+            type="text"
+            value={name}
+            maxLength={50}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (errorMsg) setErrorMsg(null);
+            }}
+            placeholder="例如：余杭瓶窑镇 2026Q4 地表覆盖调查"
+            className={`${FIELD} h-9`}
+          />
+          <div className="mt-1 flex justify-between text-[11px] text-[var(--gis-ink-muted)]">
+            <span>1–50 个字符，不能与已有任务重名</span>
+            <span className="font-mono-tabular">{name.trim().length}/50</span>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
-          {errorMsg && (
-            <div className="px-3 py-2 bg-rose-50 border border-rose-200 rounded text-xs text-rose-800">
-              {errorMsg}
-            </div>
-          )}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="task-assignee" className="mb-1.5 block text-xs font-medium text-[var(--gis-ink-secondary)]">
+              责任人
+            </label>
+            <select
+              id="task-assignee"
+              value={assignee}
+              onChange={(e) => setAssignee(e.target.value)}
+              className={`${FIELD} h-9 cursor-pointer`}
+            >
+              <option value="">不分配</option>
+              {(pickableQuery.data ?? []).map((u) => (
+                <option key={u.id} value={u.username}>
+                  {u.username}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <div>
-            <label htmlFor="task-name" className="block text-xs font-medium text-[#3F3F46] mb-1.5">
-              任务名称 <span className="text-rose-600">*</span>
+            <label htmlFor="task-deadline" className="mb-1.5 block text-xs font-medium text-[var(--gis-ink-secondary)]">
+              截止日期
             </label>
             <input
-              id="task-name"
-              type="text"
-              value={name}
-              maxLength={50}
-              onChange={(e) => {
-                setName(e.target.value);
-                if (errorMsg) setErrorMsg(null);
-              }}
-              placeholder="例如：余杭瓶窑镇 2026Q4 地表覆盖调查"
-              className="w-full h-9 px-3 text-[13px] leading-normal bg-white border border-[#D0D5DD] rounded focus:outline-none focus:border-[#1B4965] focus:ring-2 focus:ring-[#1B4965]/15"
-              autoFocus
+              id="task-deadline"
+              type="date"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              className={`${FIELD} h-9 font-mono-tabular`}
             />
-            <div className="mt-1 flex justify-between text-[11px] text-[#71717A]">
-              <span>1–50 个字符，不能与已有任务重名</span>
-              <span className="font-mono-tabular">{name.trim().length}/50</span>
-            </div>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="task-assignee" className="block text-xs font-medium text-[#3F3F46] mb-1.5">
-                责任人
-              </label>
-              <select
-                id="task-assignee"
-                value={assignee}
-                onChange={(e) => setAssignee(e.target.value)}
-                className="w-full h-9 px-2.5 text-[13px] leading-normal bg-white border border-[#D0D5DD] rounded focus:outline-none focus:border-[#1B4965] focus:ring-2 focus:ring-[#1B4965]/15 cursor-pointer"
-              >
-                <option value="">不分配</option>
-                {(pickableQuery.data ?? []).map((u) => (
-                  <option key={u.id} value={u.username}>
-                    {u.username}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="task-deadline" className="block text-xs font-medium text-[#3F3F46] mb-1.5">
-                截止日期
-              </label>
-              <input
-                id="task-deadline"
-                type="date"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className="w-full h-9 px-3 text-[13px] leading-normal font-mono-tabular bg-white border border-[#D0D5DD] rounded focus:outline-none focus:border-[#1B4965] focus:ring-2 focus:ring-[#1B4965]/15"
-              />
-            </div>
+        <div>
+          <label htmlFor="task-desc" className="mb-1.5 block text-xs font-medium text-[var(--gis-ink-secondary)]">
+            测区说明
+          </label>
+          <textarea
+            id="task-desc"
+            rows={3}
+            value={description}
+            maxLength={500}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="记录航拍范围、影像分辨率或重点复核说明（选填）"
+            className={`${FIELD} resize-none py-2 leading-relaxed`}
+          />
+          <div className="mt-1 text-right font-mono-tabular text-[11px] text-[var(--gis-ink-muted)]">
+            {description.length}/500
           </div>
-
-          <div>
-            <label htmlFor="task-desc" className="block text-xs font-medium text-[#3F3F46] mb-1.5">
-              测区说明
-            </label>
-            <textarea
-              id="task-desc"
-              rows={3}
-              value={description}
-              maxLength={500}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="记录航拍范围、影像分辨率或重点复核说明（选填）"
-              className="w-full px-3 py-2 text-[13px] leading-relaxed bg-white border border-[#D0D5DD] rounded focus:outline-none focus:border-[#1B4965] focus:ring-2 focus:ring-[#1B4965]/15 resize-none"
-            />
-            <div className="mt-1 text-right font-mono-tabular text-[11px] text-[#71717A]">
-              {description.length}/500
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-[#E4E7EC] flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-8 px-3.5 text-xs font-medium text-[#3F3F46] bg-white hover:bg-[#F7F8FA] border border-[#D0D5DD] rounded transition-colors cursor-pointer"
-            >
-              取消
-            </button>
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="h-8 px-4 text-xs font-medium text-white bg-[#1B4965] hover:bg-[#153A50] disabled:opacity-50 rounded transition-colors cursor-pointer"
-            >
-              {mutation.isPending ? '正在创建...' : '创建'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </Modal>
   );
 }

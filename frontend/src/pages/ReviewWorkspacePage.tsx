@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -15,6 +15,7 @@ import {
   EyeOff,
   FileCheck2,
   History,
+  Keyboard,
   Layers,
   LogOut,
   MapPin,
@@ -60,6 +61,9 @@ import { useToastStore } from '../stores/toastStore';
 import { useUiStore } from '../stores/uiStore';
 import { BrandLogo } from '../components/BrandLogo';
 import { ThemeLangControls } from '../components/ThemeLangControls';
+import { Button } from '../components/ui/Button';
+import { Modal } from '../components/ui/Modal';
+import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import {
   BASEMAP_OPTIONS,
   GisMapCanvas,
@@ -83,6 +87,22 @@ const QC_CHECKLIST_ITEMS = [
   { id: 'lowconf', label: '低置信度抽查：已逐项核对置信度低于 50% 的图斑' },
   { id: 'stats', label: '面积分布合理：7 类地表占比与测区实地特征相符' },
 ] as const;
+
+/** 快捷键说明面板的数据：两列（按键 / 作用），与 useKeyboardShortcuts 的绑定保持一一对应。 */
+const SHORTCUT_ROWS: readonly { keys: readonly string[]; description: string }[] = [
+  { keys: ['j'], description: '下一条：在「重点抽查清单」中下移选中图斑，到末尾停住（不循环）' },
+  { keys: ['k'], description: '上一条：在「重点抽查清单」中上移选中图斑，到开头停住（不循环）' },
+  { keys: ['a'], description: '审核通过：展开现有「通过并归档」确认，再按一次 a 执行确认归档' },
+  { keys: ['r'], description: '驳回：走现有驳回流程；尚未填写审核意见时会自动定位到意见框' },
+  { keys: ['f'], description: '聚焦「审核问题」面板，并选中第一条问题' },
+  {
+    keys: ['1–7'],
+    description:
+      '把选中图斑改为对应 class_id（1 背景 · 2 建筑 · 3 道路 · 4 水体 · 5 裸地 · 6 植被 · 7 农田）',
+  },
+  { keys: ['?'], description: '打开 / 关闭本快捷键说明' },
+  { keys: ['Esc'], description: '关闭快捷键说明' },
+];
 
 function formatTimeFull(iso: string | null): string {
   if (!iso) return '—';
@@ -178,6 +198,8 @@ function WorkspaceIssuesPanel({
   const manualIssues = issues.filter((issue) => issue.source !== 'quality_gate');
   const qualityIssues = issues.filter((issue) => issue.source === 'quality_gate');
   const unresolved = issues.filter((issue) => issue.status === 'open' || issue.status === 'fixed').length;
+  // f 键聚焦问题面板时优先落到列表里真正“第一条”问题卡片上（人工问题渲染在前）
+  const firstIssueId = manualIssues[0]?.id ?? qualityIssues[0]?.id ?? null;
 
   const [category, setCategory] = useState('wrong_class');
   const [comment, setComment] = useState('');
@@ -264,7 +286,12 @@ function WorkspaceIssuesPanel({
     const showIgnore = isSelfCheck && (issue.status === 'open' || issue.status === 'fixed');
 
     return (
-      <div key={issue.id} className="rounded border border-[#E4E7EC] bg-white p-2.5 space-y-1.5">
+      <div
+        key={issue.id}
+        data-review-issue={issue.id}
+        tabIndex={issue.id === firstIssueId ? -1 : undefined}
+        className="rounded border border-[#E4E7EC] bg-white p-2.5 space-y-1.5"
+      >
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <span
@@ -490,6 +517,9 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
 
   const mapCmdRef = useRef<MapCommandHandle | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  // 键盘提示的定时器 + 改类目用的“当前版本”：连续改类时不必等 task 查询刷新即可拿到新 base_version
+  const hintTimerRef = useRef<number | null>(null);
+  const polygonBaseVersionRef = useRef<number | null>(null);
 
   const [leftOpen, setLeftOpen] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 960 : true,
@@ -530,6 +560,30 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
   const [commentError, setCommentError] = useState<string | null>(null);
   const [confirmApproveOpen, setConfirmApproveOpen] = useState(false);
 
+  // 键盘流：说明面板开关 + 地图上方的非打断提示（不抢焦点、不弹 toast 队列）
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // Modal 的 effect 依赖 onClose，用稳定引用避免每次渲染重挂 effect、把焦点重新抢回关闭按钮
+  const closeShortcuts = useCallback(() => setShortcutsOpen(false), []);
+  const [shortcutHint, setShortcutHint] = useState<string | null>(null);
+
+  const showShortcutHint = (message: string) => {
+    setShortcutHint(message);
+    if (hintTimerRef.current !== null) {
+      window.clearTimeout(hintTimerRef.current);
+    }
+    hintTimerRef.current = window.setTimeout(() => {
+      setShortcutHint(null);
+      hintTimerRef.current = null;
+    }, 2000);
+  };
+
+  useEffect(
+    () => () => {
+      if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
+    },
+    [],
+  );
+
   useEffect(() => {
     setSelectedId(null);
     setHoveredFeature(null);
@@ -539,6 +593,8 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
     setCommentError(null);
     setConfirmApproveOpen(false);
     setRightTab('verdict');
+    setShortcutHint(null);
+    polygonBaseVersionRef.current = null;
   }, [taskId]);
 
   useEffect(() => {
@@ -742,6 +798,19 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
     [allFeatures, selectedId],
   );
 
+  // j / k 的移动队列：与左侧「重点抽查清单」一致（低置信度 + 人工修正去重），
+  // 清单为空时退化为当前可见图斑，避免没有抽查目标的测区上快捷键完全失灵。
+  const shortcutQueue = useMemo(() => {
+    const seen = new Set<string>();
+    const queue: PolygonFeature[] = [];
+    [...lowConfidenceFeatures, ...manualEditedFeatures].forEach((feature) => {
+      if (seen.has(feature.id)) return;
+      seen.add(feature.id);
+      queue.push(feature);
+    });
+    return queue.length > 0 ? queue : filteredFeatures;
+  }, [lowConfidenceFeatures, manualEditedFeatures, filteredFeatures]);
+
   const totalQcTargetCount = lowConfidenceFeatures.length + manualEditedFeatures.length;
   const checkedQcCount = useMemo(() => {
     const targetIds = new Set([
@@ -778,6 +847,45 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
         pushToast('error', `审核提交失败（${err.code}）`, err.message);
       } else {
         pushToast('error', '审核提交失败，请重试');
+      }
+    },
+  });
+
+  // 键盘 1–7 改类目：沿用编辑器同一条 polygonsApi.update 写入路径（审核员改类由后端 getForEdit 放行）。
+  const classMutation = useMutation({
+    mutationFn: (vars: {
+      feature: PolygonFeature;
+      classId: ClassId;
+      fromLabel: string;
+      toLabel: string;
+    }) =>
+      polygonsApi
+        .update(vars.feature.id, {
+          base_version: polygonBaseVersionRef.current ?? task?.current_version ?? 1,
+          class_id: vars.classId,
+          reason: `审核改类：${vars.fromLabel} → ${vars.toLabel}`,
+        })
+        .then((res) => ({ res, vars })),
+    onSuccess: ({ res, vars }) => {
+      polygonBaseVersionRef.current = res.version;
+      void queryClient.invalidateQueries({ queryKey: ['task-polygons', taskId] });
+      void queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      void queryClient.invalidateQueries({ queryKey: ['task-versions', taskId] });
+      void queryClient.invalidateQueries({ queryKey: ['task-stats', taskId] });
+      showShortcutHint(`已改类 · ${vars.fromLabel} → ${vars.toLabel}（v${res.version}）`);
+      pushToast(
+        'success',
+        `已改为${vars.toLabel}（v${res.version}）`,
+        `${vars.feature.id} · 类别修正已写入版本记录`,
+      );
+    },
+    onError: (err) => {
+      polygonBaseVersionRef.current = null;
+      void queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      if (err instanceof ApiError) {
+        pushToast('error', `改类失败（${err.code}）`, err.message);
+      } else {
+        pushToast('error', '改类失败，请重试');
       }
     },
   });
@@ -852,6 +960,147 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
     mapCmdRef.current?.focusPolygon(feature);
   };
 
+  /* ------------------------------------------------------------------ */
+  /* 键盘流：j/k 移动 · a 通过 · r 驳回 · f 问题面板 · 1–7 改类 · ? 说明    */
+  /* ------------------------------------------------------------------ */
+
+  const stepShortcutSelection = (delta: 1 | -1) => {
+    if (shortcutQueue.length === 0) {
+      showShortcutHint('当前没有可定位的待审图斑');
+      return;
+    }
+    const currentIndex = shortcutQueue.findIndex((f) => f.id === selectedId);
+    const nextIndex =
+      currentIndex < 0 ? (delta === 1 ? 0 : shortcutQueue.length - 1) : currentIndex + delta;
+    if (nextIndex < 0 || nextIndex >= shortcutQueue.length) {
+      showShortcutHint(delta === 1 ? '已经是最后一条 · j 不循环' : '已经是第一条 · k 不循环');
+      return;
+    }
+    const feature = shortcutQueue[nextIndex];
+    // 与点击左侧清单项完全一致：选中 + 展开裁决栏 + 地图定位
+    inspectPolygon(feature);
+    showShortcutHint(
+      `${delta === 1 ? '下一条' : '上一条'} · ${LAND_COVER_MAP[feature.properties.class_id].label} ${feature.id}（${nextIndex + 1}/${shortcutQueue.length}）`,
+    );
+    window.requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLElement>(`[data-review-parcel="${CSS.escape(feature.id)}"]`)
+        ?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
+  const focusIssuesPanel = () => {
+    setRightOpen(true);
+    setRightTab('issues');
+    showShortcutHint('已聚焦审核问题面板');
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const panel = document.querySelector<HTMLElement>('[data-review-issues-panel]');
+        if (!panel) return;
+        const firstIssue = panel.querySelector<HTMLElement>('[data-review-issue]');
+        const target = firstIssue ?? panel;
+        target.scrollIntoView({ block: 'nearest' });
+        target.focus({ preventScroll: true });
+      });
+    });
+  };
+
+  const shortcutApprove = () => {
+    if (!reviewAllowed || isDeliverableMode) {
+      showShortcutHint('当前任务不可审核 · 已忽略 a');
+      return;
+    }
+    if (reviewMutation.isPending) return;
+    setRightOpen(true);
+    setRightTab('verdict');
+    if (!confirmApproveOpen) {
+      // 现有「通过并归档」按钮也要先走一步确认，快捷键不绕过它
+      setConfirmApproveOpen(true);
+      showShortcutHint('已展开通过确认 · 再按 a 确认归档');
+      return;
+    }
+    handleApproveConfirm();
+    showShortcutHint('已提交通过 · 归档中');
+  };
+
+  const shortcutReject = () => {
+    if (!reviewAllowed || isDeliverableMode) {
+      showShortcutHint('当前任务不可审核 · 已忽略 r');
+      return;
+    }
+    if (reviewMutation.isPending) return;
+    setRightOpen(true);
+    setRightTab('verdict');
+    if (!reviewComment.trim()) {
+      setCommentError('驳回修改时必须填写具体的整改意见或引用问题地块');
+      showShortcutHint('驳回需先填写审核意见 · 已定位到意见框');
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          const textarea = document.getElementById('inline-review-comment');
+          if (textarea instanceof HTMLTextAreaElement) {
+            textarea.focus();
+            textarea.scrollIntoView({ block: 'center' });
+          }
+        });
+      });
+      return;
+    }
+    handleRejectClick();
+    showShortcutHint('已驳回 · 已提交调查员修改');
+  };
+
+  const applyClassShortcut = (classId: ClassId) => {
+    if (!selectedFeature) {
+      showShortcutHint('未选中图斑 · 1–7 已忽略');
+      return;
+    }
+    if (isDeliverableMode || task?.status !== 'reviewing' || classMutation.isPending) {
+      showShortcutHint('当前任务不可编辑图斑 · 已忽略');
+      return;
+    }
+    const before = LAND_COVER_MAP[selectedFeature.properties.class_id];
+    const after = LAND_COVER_MAP[classId];
+    if (before.class_id === classId) {
+      showShortcutHint(`已是${after.label} · 未改动`);
+      return;
+    }
+    classMutation.mutate({
+      feature: selectedFeature,
+      classId,
+      fromLabel: before.label,
+      toLabel: after.label,
+    });
+  };
+
+  useKeyboardShortcuts(
+    [
+      { key: 'j', handler: () => stepShortcutSelection(1) },
+      { key: 'k', handler: () => stepShortcutSelection(-1) },
+      { key: 'a', handler: shortcutApprove },
+      { key: 'r', handler: shortcutReject },
+      { key: 'f', handler: focusIssuesPanel },
+      ...ALL_CLASS_IDS.map((classId) => ({
+        key: String(classId),
+        handler: () => applyClassShortcut(classId),
+      })),
+      { key: '?', handler: () => setShortcutsOpen(true) },
+    ],
+    { enabled: !shortcutsOpen },
+  );
+
+  // 说明面板打开时再用 ? 关闭（Esc 由 Modal 自己处理）
+  useEffect(() => {
+    if (!shortcutsOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === '?' && !event.metaKey && !event.ctrlKey && !event.isComposing) {
+        event.preventDefault();
+        closeShortcuts();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [shortcutsOpen, closeShortcuts]);
+
   if (taskQuery.isLoading) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-[#F4F6F8] text-sm text-[#475569]">
@@ -863,7 +1112,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
   if (taskQuery.isError || !task) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-[#F4F6F8] p-6">
-        <div className="bg-white border border-[#DCE2E9] rounded-md p-6 max-w-md w-full">
+        <div className="bg-white border border-[#E4E7EC] rounded-md p-6 max-w-md w-full">
           <div className="text-base font-semibold text-[#111827]">无法打开审核工作台</div>
           <p className="text-xs text-[#64748B] mt-2 leading-relaxed">
             {(taskQuery.error as Error)?.message ?? '任务不存在或无权查阅'}
@@ -939,6 +1188,17 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
 
         {/* Right: Theme/Lang + Unreviewed Queue Stepper (Reviewer only) + Blink Compare + Overflow */}
         <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => setShortcutsOpen(true)}
+            icon={<Keyboard className="h-3.5 w-3.5" aria-hidden="true" />}
+            title="键盘快捷键（?）"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="?"
+          >
+            快捷键
+          </Button>
           <ThemeLangControls compact />
 
           {!isDeliverableMode && unreviewedQueue.length > 0 && (
@@ -1021,7 +1281,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
         <aside
           className={`${
             leftOpen ? 'w-[272px]' : 'w-0'
-          } transition-[width] duration-150 bg-white border-r border-[#DCE2E9] flex flex-col overflow-hidden shrink-0 z-20`}
+          } transition-[width] duration-150 bg-white border-r border-[#E4E7EC] flex flex-col overflow-hidden shrink-0 z-20`}
         >
           <div className="w-[272px] h-full flex flex-col">
             <div className="px-3.5 py-2.5 border-b border-[#EDF1F5] flex items-center justify-between shrink-0">
@@ -1077,6 +1337,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
                       return (
                         <div
                           key={lf.id}
+                          data-review-parcel={lf.id}
                           className={`px-2 py-1.5 rounded border flex items-center gap-2 transition-colors ${
                             selectedId === lf.id
                               ? 'border-rose-400 bg-rose-50'
@@ -1142,6 +1403,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
                       return (
                         <div
                           key={mf.id}
+                          data-review-parcel={mf.id}
                           className={`px-2 py-1.5 rounded border flex items-start gap-2 transition-colors ${
                             selectedId === mf.id
                               ? 'border-[#1B4965] bg-[#1B4965]/6'
@@ -1324,11 +1586,20 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
 
         {/* CENTER READ-ONLY INSPECTION MAP VIEWPORT */}
         <div className="flex-1 relative min-w-0 h-full">
+          {shortcutHint && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="pointer-events-none absolute left-1/2 top-3 z-[700] max-w-[calc(100%_-_1.5rem)] -translate-x-1/2 truncate rounded-[var(--gis-radius-pill)] border border-[var(--gis-border)] bg-[var(--gis-surface)] px-3 py-1 text-[11.5px] font-medium text-[var(--gis-ink)] shadow-[var(--gis-shadow-md)]"
+            >
+              {shortcutHint}
+            </div>
+          )}
           {!leftOpen && (
             <button
               type="button"
               onClick={() => setLeftOpen(true)}
-              className="absolute top-3 left-3 z-[600] bg-white border border-[#DCE2E9] shadow-sm rounded p-2 text-[#334155] hover:text-[#111827] cursor-pointer"
+              className="absolute top-3 left-3 z-[600] bg-white border border-[#E4E7EC] shadow-sm rounded p-2 text-[#334155] hover:text-[#111827] cursor-pointer"
               title="展开质检栏"
             >
               <Layers className="w-4 h-4" />
@@ -1338,7 +1609,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
             <button
               type="button"
               onClick={() => setRightOpen(true)}
-              className="absolute top-3 right-3 z-[600] bg-white border border-[#DCE2E9] shadow-sm rounded p-2 text-[#334155] hover:text-[#111827] cursor-pointer"
+              className="absolute top-3 right-3 z-[600] bg-white border border-[#E4E7EC] shadow-sm rounded p-2 text-[#334155] hover:text-[#111827] cursor-pointer"
               title="展开审核裁决栏"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -1349,7 +1620,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
           <div
             className={`absolute ${
               leftOpen ? 'top-3 left-3' : 'top-14 left-3'
-            } z-[600] bg-white border border-[#DCE2E9] rounded-md shadow-sm p-1 flex flex-col gap-0.5`}
+            } z-[600] bg-white border border-[#E4E7EC] rounded-md shadow-sm p-1 flex flex-col gap-0.5`}
           >
             <button
               type="button"
@@ -1418,7 +1689,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-[#E9EEF3] p-6">
-              <div className="bg-white border border-[#DCE2E9] rounded-md p-6 max-w-md text-center">
+              <div className="bg-white border border-[#E4E7EC] rounded-md p-6 max-w-md text-center">
                 <div className="text-sm font-semibold text-[#111827]">
                   当前任务状态为“{statusMeta.label}”，暂不可审阅矢量成果
                 </div>
@@ -1477,7 +1748,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
           )}
 
           {/* Coordinate HUD */}
-          <div className="absolute bottom-3 left-3 z-[600] bg-white/92 border border-[#DCE2E9] rounded px-2.5 py-1 text-[11px] font-mono-tabular text-[#334155] flex items-center gap-2.5 pointer-events-none shadow-xs max-w-[calc(100%-24px)]">
+          <div className="absolute bottom-3 left-3 z-[600] bg-white/92 border border-[#E4E7EC] rounded px-2.5 py-1 text-[11px] font-mono-tabular text-[#334155] flex items-center gap-2.5 pointer-events-none shadow-xs max-w-[calc(100%-24px)]">
             <span>
               {cursorLngLat
                 ? `LNG ${cursorLngLat[0].toFixed(5)}°  LAT ${cursorLngLat[1].toFixed(5)}°`
@@ -1498,10 +1769,10 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
         <aside
           className={`${
             rightOpen ? 'w-[344px]' : 'w-0'
-          } transition-[width] duration-150 bg-white border-l border-[#DCE2E9] flex flex-col overflow-hidden shrink-0 z-20`}
+          } transition-[width] duration-150 bg-white border-l border-[#E4E7EC] flex flex-col overflow-hidden shrink-0 z-20`}
         >
           <div className="w-[344px] h-full flex flex-col">
-            <div className="px-2 pt-2 border-b border-[#DCE2E9] flex items-center justify-between shrink-0 bg-[#F8FAFC]">
+            <div className="px-2 pt-2 border-b border-[#E4E7EC] flex items-center justify-between shrink-0 bg-[#F8FAFC]">
               <div className="flex items-center gap-0.5">
                 {(
                   [
@@ -1708,7 +1979,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
                         ? 'bg-rose-50/70 border-rose-200 text-rose-900'
                         : task.last_review.action === 'approve'
                           ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
-                          : 'bg-[#F8FAFC] border-[#DCE2E9] text-[#334155]'
+                          : 'bg-[#F8FAFC] border-[#E4E7EC] text-[#334155]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 font-medium mb-1">
@@ -1935,7 +2206,12 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
 
             {/* TAB 2: Area Statistics */}
             {rightTab === 'issues' && (
-              <div className="flex-1 overflow-y-auto gis-scroll p-4 text-xs">
+              <div
+                data-review-issues-panel
+                tabIndex={-1}
+                aria-label="审核问题面板"
+                className="flex-1 overflow-y-auto gis-scroll p-4 text-xs"
+              >
                 <WorkspaceIssuesPanel
                   taskId={taskId}
                   selectedFeature={selectedFeature}
@@ -1992,7 +2268,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
                   </div>
                 ) : statsQuery.data ? (
                   <>
-                    <div className="grid grid-cols-2 border border-[#DCE2E9] rounded divide-x divide-[#DCE2E9] bg-[#F8FAFC]">
+                    <div className="grid grid-cols-2 border border-[#E4E7EC] rounded divide-x divide-[#E4E7EC] bg-[#F8FAFC]">
                       <div className="p-2.5">
                         <div className="text-[10.5px] text-[#64748B]">总面积（亩）</div>
                         <div className="mt-0.5 font-mono-tabular text-base font-semibold text-[#111827]">
@@ -2019,7 +2295,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
 
                     <table className="w-full text-[11.5px] border-collapse">
                       <thead>
-                        <tr className="border-b border-[#DCE2E9] text-[#64748B]">
+                        <tr className="border-b border-[#E4E7EC] text-[#64748B]">
                           <th className="py-1.5 text-left font-medium">类别</th>
                           <th className="py-1.5 text-right font-medium">块数</th>
                           <th className="py-1.5 text-right font-medium">亩</th>
@@ -2172,6 +2448,58 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
           </div>
         </aside>
       </div>
+
+      {/* 键盘快捷键说明：? 打开，Esc / ? / 关闭按钮收起 */}
+      <Modal
+        open={shortcutsOpen}
+        onClose={closeShortcuts}
+        title="键盘快捷键"
+        description="焦点在输入框 / 下拉框 / 可编辑区域，或已有弹窗打开时不触发；⌘/Ctrl 组合键仍交给浏览器。"
+        size="md"
+        topInset={48}
+        footer={
+          <>
+            <span className="mr-auto text-[11px] text-[var(--gis-ink-muted)]">按 Esc 关闭</span>
+            <Button variant="primary" size="sm" onClick={closeShortcuts}>
+              知道了
+            </Button>
+          </>
+        }
+      >
+        <table className="w-full border-collapse text-[12.5px]">
+          <thead>
+            <tr className="border-b border-[var(--gis-border)] text-left text-[11px] text-[var(--gis-ink-muted)]">
+              <th scope="col" className="w-[92px] pb-2 pr-3 font-medium">
+                按键
+              </th>
+              <th scope="col" className="pb-2 font-medium">
+                作用
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--gis-border)]">
+            {SHORTCUT_ROWS.map((row) => (
+              <tr key={row.keys.join('+')}>
+                <td className="py-2 pr-3 align-top">
+                  <span className="flex flex-wrap gap-1">
+                    {row.keys.map((key) => (
+                      <kbd
+                        key={key}
+                        className="inline-flex min-w-[24px] items-center justify-center rounded-[var(--gis-radius-sm)] border border-[var(--gis-border)] bg-[var(--gis-surface-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--gis-ink)]"
+                      >
+                        {key}
+                      </kbd>
+                    ))}
+                  </span>
+                </td>
+                <td className="py-2 leading-relaxed text-[var(--gis-ink-secondary)]">
+                  {row.description}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Modal>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { AlertCircle, CheckCircle2, Info, X, AlertTriangle } from 'lucide-react'
 import { useToastStore, type ToastTone } from '../stores/toastStore';
 
 const TONE_STYLES: Record<ToastTone, { border: string; iconColor: string; Icon: typeof Info }> = {
-  info: { border: 'border-[#CBD5E1]', iconColor: 'text-[#0E5A8A]', Icon: Info },
+  info: { border: 'border-[#CBD5E1]', iconColor: 'text-[#1B4965]', Icon: Info },
   success: { border: 'border-emerald-300', iconColor: 'text-emerald-700', Icon: CheckCircle2 },
   warning: { border: 'border-amber-300', iconColor: 'text-amber-700', Icon: AlertTriangle },
   error: { border: 'border-rose-300', iconColor: 'text-rose-700', Icon: AlertCircle },
@@ -17,7 +17,7 @@ export function ToastContainer() {
   return (
     <div
       className="fixed top-4 right-4 z-[2000] flex flex-col gap-2 w-[360px] max-w-[calc(100vw-2rem)] pointer-events-none"
-      role="region"
+      role="status" aria-live="polite"
       aria-label="系统通知"
     >
       {items.map((item) => {

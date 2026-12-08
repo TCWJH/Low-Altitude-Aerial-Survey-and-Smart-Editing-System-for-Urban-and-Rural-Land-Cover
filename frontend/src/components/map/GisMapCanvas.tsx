@@ -395,13 +395,13 @@ function GeomanVectorController({
         allowSelfIntersection: false,
         finishOn: 'dblclick',
         pathOptions: {
-          color: '#0E5A8A',
+          color: '#1B4965',
           weight: 2,
-          fillColor: '#0E5A8A',
+          fillColor: '#1B4965',
           fillOpacity: 0.18,
         },
-        templineStyle: { color: '#0E5A8A', weight: 2, radius: 4 },
-        hintlineStyle: { color: '#0E5A8A', weight: 1.5, dashArray: [5, 5] },
+        templineStyle: { color: '#1B4965', weight: 2, radius: 4 },
+        hintlineStyle: { color: '#1B4965', weight: 1.5, dashArray: [5, 5] },
       });
     } else if (map.pm.globalDrawModeEnabled()) {
       map.pm.disableDraw();

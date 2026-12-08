@@ -278,3 +278,51 @@ html.dark .gis-scroll::-webkit-scrollbar-thumb {
 .gis-scroll::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
+
+/* ---------------------------------------------------------------------------
+ * Design tokens for geometry & elevation (2026-12 UX pass).
+ * Colors already live in the --gis-* palette above; these add the missing
+ * radius / spacing / shadow scale so buttons, modals and cards stop inventing
+ * their own px values. Keep new UI on these tokens.
+ * ------------------------------------------------------------------------- */
+@layer base {
+  :root {
+    --gis-radius-sm: 4px;
+    --gis-radius-md: 6px;
+    --gis-radius-lg: 10px;
+    --gis-radius-pill: 999px;
+
+    --gis-space-1: 4px;
+    --gis-space-2: 8px;
+    --gis-space-3: 12px;
+    --gis-space-4: 16px;
+    --gis-space-5: 20px;
+    --gis-space-6: 24px;
+
+    --gis-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+    --gis-shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+    --gis-shadow-lg: 0 16px 48px rgba(16, 24, 40, 0.22);
+
+    --gis-focus: #2D6F96;
+    --gis-danger: #B42318;
+    --gis-success: #067647;
+    --gis-warning: #B54708;
+
+    /* 顶部固定操作条高度：弹窗用 topInset 让出这段，避免盖住撤销/提交按钮 */
+    --gis-topbar-h: 48px;
+  }
+
+  html.dark {
+    --gis-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --gis-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+    --gis-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.6);
+    --gis-focus: #7EB6D6;
+  }
+
+  /* 键盘可达性：只在键盘聚焦时画环，鼠标点击不出现，避免视觉噪声。 */
+  :where(button, [role='button'], a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--gis-focus);
+    outline-offset: 2px;
+    border-radius: var(--gis-radius-sm);
+  }
+}

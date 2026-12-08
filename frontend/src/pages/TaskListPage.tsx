@@ -1,16 +1,19 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Archive,
+  ArchiveRestore,
+  AlertCircle,
+  Inbox,
   LayoutGrid,
   List,
   Plus,
   Search,
   Trash2,
   X,
-  AlertCircle,
 } from 'lucide-react';
-import { tasksApi } from '../api/endpoints';
+import { tasksApi, usersApi } from '../api/endpoints';
 import {
   TASK_STATUS_META,
   TASK_STATUS_ORDER,
@@ -23,7 +26,14 @@ import { ApiError, type BBox, type Task, type TaskStatus } from '../types/api';
 import { useI18n } from '../i18n/translations';
 import { useAuthStore } from '../stores/authStore';
 import { useToastStore } from '../stores/toastStore';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
+import { InputDialog } from '../components/ui/InputDialog';
+import { TableSkeleton } from '../components/ui/Skeleton';
 import { CreateTaskModal } from '../components/CreateTaskModal';
+
+/** 批量条「责任人」下拉里代表「取消指派」(assignee=null) 的哨兵值。 */
+const UNASSIGN_OPTION = '__unassign__';
 
 const STATUS_SWATCH_COLOR: Record<TaskStatus, string> = {
   pending: '#94A3B8',
@@ -60,6 +70,11 @@ export function TaskListPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [inspectTask, setInspectTask] = useState<Task | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
+  // 批量操作：选中集合 + 执行中标记 + 危险操作（删除）的结果弹窗
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const selectAllRef = useRef<HTMLInputElement | null>(null);
 
   const queryParams = useMemo(
     () => ({
@@ -83,6 +98,13 @@ export function TaskListPage() {
   const tasksQuery = useQuery({
     queryKey: ['tasks', 'list', user?.id, queryParams],
     queryFn: () => tasksApi.list(queryParams),
+    enabled: Boolean(user),
+  });
+
+  // 批量指派责任人下拉的数据源（与新建任务弹窗共用同一缓存键）
+  const pickableQuery = useQuery({
+    queryKey: ['users-pickable'],
+    queryFn: () => usersApi.pickable(),
     enabled: Boolean(user),
   });
 
@@ -124,6 +146,188 @@ export function TaskListPage() {
   }, [allVisibleQuery.data]);
 
   const tasks = tasksQuery.data?.items ?? [];
+
+  /* ------------------------------ 批量选择与批量操作 ------------------------------ */
+
+  // 过滤/排序条件一变，之前选中的任务可能已不可见：清空选择，避免“对着空气操作”。
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [queryParams]);
+
+  const visibleIds = useMemo(() => tasks.map((task) => task.id), [tasks]);
+  const selectedTasks = useMemo(
+    () => tasks.filter((task) => selectedIds.has(task.id)),
+    [tasks, selectedIds],
+  );
+  const selectedVisibleCount = visibleIds.filter((id) => selectedIds.has(id)).length;
+  const deletableSelectedCount = selectedTasks.filter((task) => canDeleteTask(task, user)).length;
+  const skippedSelectedCount = selectedTasks.length - deletableSelectedCount;
+  const allVisibleSelected = visibleIds.length > 0 && selectedVisibleCount === visibleIds.length;
+  const someVisibleSelected = selectedVisibleCount > 0;
+
+  // 表头复选框的「部分选中」只有命令式设置 indeterminate 才能表达。
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someVisibleSelected && !allVisibleSelected;
+    }
+  }, [someVisibleSelected, allVisibleSelected]);
+
+  const toggleTaskSelected = (taskId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
+      return next;
+    });
+  };
+
+  const toggleSelectAllVisible = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      visibleIds.forEach((id) => {
+        if (allVisibleSelected) next.delete(id);
+        else next.add(id);
+      });
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  /**
+   * 串行执行逐条请求后交给 Promise.allSettled：既不会一次把后端打爆，
+   * 又能拿到每条任务的 fulfilled/rejected，便于统计成功与失败名单。
+   */
+  const runSequential = async (
+    targets: Task[],
+    run: (task: Task) => Promise<unknown>,
+  ): Promise<{ succeeded: Task[]; failed: Array<{ task: Task; message: string }> }> => {
+    const chain: Array<Promise<unknown>> = [];
+    targets.forEach((target) => {
+      const previous = chain.length > 0 ? chain[chain.length - 1] : Promise.resolve();
+      chain.push(
+        previous.catch(() => undefined).then(() => run(target)),
+      );
+    });
+    const settled = await Promise.allSettled(chain);
+    const succeeded: Task[] = [];
+    const failed: Array<{ task: Task; message: string }> = [];
+    settled.forEach((result, index) => {
+      const task = targets[index];
+      if (!task) return;
+      if (result.status === 'fulfilled') {
+        succeeded.push(task);
+      } else {
+        failed.push({
+          task,
+          message: result.reason instanceof Error ? result.reason.message : String(result.reason),
+        });
+      }
+    });
+    return { succeeded, failed };
+  };
+
+  const formatNameList = (names: string[]) => {
+    const head = names.slice(0, 5).join('、');
+    return names.length > 5 ? `${head} 等 ${names.length} 个` : head;
+  };
+
+  /** 统一收尾：汇报成功/失败/跳过，刷新列表并清空选择。 */
+  const finishBulk = async (
+    verb: string,
+    succeeded: Task[],
+    failed: Array<{ task: Task; message: string }>,
+    skipped: string[] = [],
+  ) => {
+    const notes: string[] = [];
+    if (failed.length > 0) {
+      notes.push(`失败 ${failed.length} 个：${formatNameList(failed.map((item) => item.task.name))}`);
+    }
+    if (skipped.length > 0) {
+      notes.push(`跳过 ${skipped.length} 个（不满足删除条件）：${formatNameList(skipped)}`);
+    }
+    const hasProblem = notes.length > 0;
+    pushToast(
+      hasProblem ? 'warning' : 'success',
+      `已${verb} ${succeeded.length} 个任务`,
+      hasProblem
+        ? notes.join('；')
+        : succeeded.length > 0
+          ? formatNameList(succeeded.map((task) => task.name))
+          : '没有任务被修改',
+    );
+    setBulkDeleteOpen(false);
+    clearSelection();
+    await queryClient.invalidateQueries({ queryKey: ['tasks'] });
+  };
+
+  const handleBulkArchive = async () => {
+    if (bulkBusy || selectedTasks.length === 0) return;
+    setBulkBusy(true);
+    try {
+      const { succeeded, failed } = await runSequential(selectedTasks, (task) =>
+        tasksApi.archive(task.id),
+      );
+      await finishBulk('归档', succeeded, failed);
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleBulkUnarchive = async () => {
+    if (bulkBusy || selectedTasks.length === 0) return;
+    setBulkBusy(true);
+    try {
+      const { succeeded, failed } = await runSequential(selectedTasks, (task) =>
+        tasksApi.unarchive(task.id),
+      );
+      await finishBulk('恢复', succeeded, failed);
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  /** 只有 canDeleteTask 为真的任务才真正删除，其余跳过并在 toast 里点名。 */
+  const handleBulkDelete = async (reason: string) => {
+    if (bulkBusy) return;
+    const deletable = selectedTasks.filter((task) => canDeleteTask(task, user));
+    const skipped = selectedTasks
+      .filter((task) => !canDeleteTask(task, user))
+      .map((task) => task.name);
+    if (deletable.length === 0) {
+      setBulkDeleteOpen(false);
+      clearSelection();
+      pushToast('warning', '没有可删除的任务', '所选任务均不满足删除条件，已全部跳过');
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      const { succeeded, failed } = await runSequential(deletable, (task) =>
+        tasksApi.remove(task.id, reason || null),
+      );
+      // 被删掉的正是当前抽屉里的任务时，顺手关掉抽屉，避免展示已删除数据。
+      if (inspectTask && succeeded.some((task) => task.id === inspectTask.id)) {
+        setInspectTask(null);
+      }
+      await finishBulk('删除', succeeded, failed, skipped);
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleBulkAssign = async (value: string) => {
+    if (bulkBusy || selectedTasks.length === 0) return;
+    const assignee = value === UNASSIGN_OPTION ? null : value;
+    setBulkBusy(true);
+    try {
+      const { succeeded, failed } = await runSequential(selectedTasks, (task) =>
+        tasksApi.update(task.id, { assignee }),
+      );
+      await finishBulk(assignee === null ? '取消指派' : '指派', succeeded, failed);
+    } finally {
+      setBulkBusy(false);
+    }
+  };
 
   return (
     <div className="max-w-[1680px] mx-auto px-5 lg:px-8 py-5">
@@ -267,69 +471,142 @@ export function TaskListPage() {
         </div>
       </div>
 
+      {/* 批量操作条：有选中项才出现；sticky 吸顶保证滚动长列表时仍可操作 */}
+      {selectedIds.size > 0 && (
+        <div className="sticky top-12 z-30 mt-3.5 flex flex-wrap items-center gap-2 rounded-[var(--gis-radius-md)] border border-[var(--gis-border)] bg-[var(--gis-surface)] px-3 py-2 shadow-[var(--gis-shadow-sm)]">
+          <span className="text-xs font-medium text-[var(--gis-ink)]">
+            已选 <span className="font-mono-tabular">{selectedIds.size}</span> 个
+          </span>
+          <span className="h-4 w-px bg-[var(--gis-border)]" aria-hidden="true" />
+          <Button
+            size="xs"
+            variant="secondary"
+            icon={<Archive className="h-3.5 w-3.5" aria-hidden />}
+            disabled={bulkBusy}
+            onClick={handleBulkArchive}
+          >
+            归档
+          </Button>
+          <Button
+            size="xs"
+            variant="secondary"
+            icon={<ArchiveRestore className="h-3.5 w-3.5" aria-hidden />}
+            disabled={bulkBusy}
+            onClick={handleBulkUnarchive}
+          >
+            恢复
+          </Button>
+          <Button
+            size="xs"
+            variant="danger"
+            icon={<Trash2 className="h-3.5 w-3.5" aria-hidden />}
+            disabled={bulkBusy || deletableSelectedCount === 0}
+            title={
+              deletableSelectedCount === 0 ? '所选任务均不满足删除条件' : '批量删除所选任务'
+            }
+            onClick={() => setBulkDeleteOpen(true)}
+          >
+            删除
+          </Button>
+
+          <select
+            aria-label="批量指派责任人"
+            value=""
+            disabled={bulkBusy}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (!value) return;
+              void handleBulkAssign(value);
+            }}
+            className="h-7 cursor-pointer rounded-[var(--gis-radius-sm)] border border-[var(--gis-border-strong)] bg-[var(--gis-surface)] px-2 text-[11px] text-[var(--gis-ink)] focus:border-[var(--gis-accent)] focus:outline-none disabled:pointer-events-none disabled:opacity-50"
+          >
+            <option value="" disabled>
+              指派责任人…
+            </option>
+            {(pickableQuery.data ?? []).map((member) => (
+              <option key={member.id} value={member.username}>
+                {member.username}
+              </option>
+            ))}
+            <option value={UNASSIGN_OPTION}>取消指派</option>
+          </select>
+
+          {bulkBusy && (
+            <span className="text-[11px] text-[var(--gis-ink-muted)]">处理中…</span>
+          )}
+
+          <Button
+            size="xs"
+            variant="ghost"
+            className="ml-auto"
+            disabled={bulkBusy}
+            onClick={clearSelection}
+          >
+            清除
+          </Button>
+        </div>
+      )}
+
       {/* Main Content */}
       <div className="mt-3.5">
         {tasksQuery.isLoading ? (
-          <div className="bg-white border border-[#E4E7EC] rounded divide-y divide-[#F1F3F5]">
-            {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="px-4 py-3.5 flex items-center justify-between animate-pulse">
-                <div className="space-y-2 w-1/2">
-                  <div className="h-3.5 bg-zinc-200 rounded w-2/3" />
-                  <div className="h-3 bg-zinc-100 rounded w-full" />
-                </div>
-                <div className="h-3.5 bg-zinc-100 rounded w-24" />
-              </div>
-            ))}
+          <div className="bg-white border rounded p-3">
+            <TableSkeleton rows={5} columns={5} />
           </div>
         ) : tasksQuery.isError ? (
-          <div className="bg-white border border-rose-200 rounded px-6 py-8 text-center">
-            <AlertCircle className="w-5 h-5 text-rose-600 mx-auto mb-2" />
-            <div className="text-sm font-medium text-[#18181B]">任务列表加载失败</div>
-            <p className="text-xs text-[#71717A] mt-1">
-              {(tasksQuery.error as Error)?.message ?? '请稍后重试'}
-            </p>
-            <button
-              type="button"
-              onClick={() => tasksQuery.refetch()}
-              className="mt-3 h-8 px-3.5 text-xs font-medium text-[#1B4965] border border-[#1B4965]/30 rounded hover:bg-[#1B4965]/5 cursor-pointer"
-            >
-              重新加载
-            </button>
-          </div>
+          <EmptyState
+            icon={<AlertCircle className="h-5 w-5" />}
+            title="任务列表加载失败"
+            description={(tasksQuery.error as Error)?.message ?? '请稍后重试'}
+            action={
+              <Button variant="secondary" onClick={() => tasksQuery.refetch()}>
+                重新加载
+              </Button>
+            }
+          />
         ) : tasks.length === 0 ? (
-          <div className="bg-white border border-[#E4E7EC] rounded px-6 py-12 text-center">
-            <div className="text-sm font-medium text-[#18181B]">暂无匹配的调查任务</div>
-            <p className="text-xs text-[#71717A] mt-1">可调整筛选条件或新建调查任务。</p>
-            <div className="mt-4 flex items-center justify-center gap-2">
-              {(selectedStatus !== 'all' || keyword || onlyMine) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedStatus('all');
-                    setKeyword('');
-                    setOnlyMine(false);
-                  }}
-                  className="h-8 px-3 text-xs font-medium text-[#3F3F46] border border-[#D0D5DD] rounded hover:bg-[#F7F8FA] cursor-pointer"
-                >
-                  清除筛选
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setCreateOpen(true)}
-                className="h-8 px-3.5 text-xs font-medium text-white bg-[#1B4965] hover:bg-[#153A50] rounded cursor-pointer"
-              >
-                新建任务
-              </button>
-            </div>
-          </div>
+          <EmptyState
+            icon={<Inbox className="h-5 w-5" />}
+            title="暂无匹配的调查任务"
+            description="可调整筛选条件或新建调查任务。"
+            action={
+              <div className="flex items-center justify-center gap-2">
+                {(selectedStatus !== 'all' || keyword || onlyMine || onlyAssigned) && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setSelectedStatus('all');
+                      setKeyword('');
+                      setOnlyMine(false);
+                      setOnlyAssigned(false);
+                    }}
+                  >
+                    清除筛选
+                  </Button>
+                )}
+                <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                  新建任务
+                </Button>
+              </div>
+            }
+          />
         ) : viewMode === 'table' ? (
           <div className="bg-white border border-[#E4E7EC] rounded overflow-hidden">
             <div className="overflow-x-auto">
               <table className="min-w-full border-collapse text-left">
                 <thead>
                   <tr className="bg-[#FAFAFB] border-b border-[#E4E7EC] text-[11.5px] font-medium text-[#52525B]">
-                    <th className="py-2.5 pl-4 pr-3 w-[36%]">{t('col_task')}</th>
+                    <th className="w-9 py-2.5 pl-4 pr-1">
+                      <input
+                        ref={selectAllRef}
+                        type="checkbox"
+                        aria-label="全选当前列表任务"
+                        checked={allVisibleSelected}
+                        onChange={toggleSelectAllVisible}
+                        className="h-3.5 w-3.5 cursor-pointer rounded-[var(--gis-radius-sm)] border-[var(--gis-border-strong)] accent-[var(--gis-accent)]"
+                      />
+                    </th>
+                    <th className="py-2.5 pl-2 pr-3 w-[36%]">{t('col_task')}</th>
                     <th className="py-2.5 px-3 whitespace-nowrap">{t('col_status')}</th>
                     <th className="py-2.5 px-3 text-right whitespace-nowrap">{t('col_version')}</th>
                     <th className="py-2.5 px-3 whitespace-nowrap">{t('col_extent')}</th>
@@ -342,13 +619,26 @@ export function TaskListPage() {
                     const st = TASK_STATUS_META[task.status];
                     const mapAccessible = canViewTaskPolygons(task);
                     const deletable = canDeleteTask(task, user);
+                    const selected = selectedIds.has(task.id);
 
                     return (
                       <tr
                         key={task.id}
-                        className="hover:bg-[#FAFAFB] transition-colors align-top"
+                        className={`transition-colors align-top ${
+                          selected ? 'bg-[var(--gis-surface-subtle)]' : 'hover:bg-[var(--gis-surface-subtle)]'
+                        }`}
                       >
-                        <td className="py-3 pl-4 pr-3">
+                        <td className="py-3 pl-4 pr-1" onClick={(event) => event.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            aria-label={`选择任务 ${task.name}`}
+                            checked={selected}
+                            onChange={() => toggleTaskSelected(task.id)}
+                            onClick={(event) => event.stopPropagation()}
+                            className="h-3.5 w-3.5 cursor-pointer rounded-[var(--gis-radius-sm)] border-[var(--gis-border-strong)] accent-[var(--gis-accent)]"
+                          />
+                        </td>
+                        <td className="py-3 pl-2 pr-3">
                           <div className="font-medium text-[#18181B] leading-snug">
                             <button
                               type="button"
@@ -510,17 +800,30 @@ export function TaskListPage() {
               const st = TASK_STATUS_META[task.status];
               const mapAccessible = canViewTaskPolygons(task);
               const deletable = canDeleteTask(task, user);
+              const selected = selectedIds.has(task.id);
 
               return (
                 <article
                   key={task.id}
-                  className="bg-white border border-[#E4E7EC] rounded p-4 flex flex-col justify-between gap-3 hover:border-[#C4CDD5] transition-colors"
+                  className={`flex flex-col justify-between gap-3 rounded border bg-[var(--gis-surface)] p-4 transition-colors ${
+                    selected ? 'border-[var(--gis-accent)]' : 'border-[#E4E7EC] hover:border-[#C4CDD5]'
+                  }`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-[14px] font-semibold text-[#18181B] leading-snug">
-                        {task.name}
-                      </h3>
+                      <div className="flex min-w-0 items-start gap-2">
+                        <input
+                          type="checkbox"
+                          aria-label={`选择任务 ${task.name}`}
+                          checked={selected}
+                          onChange={() => toggleTaskSelected(task.id)}
+                          onClick={(event) => event.stopPropagation()}
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 cursor-pointer rounded-[var(--gis-radius-sm)] border-[var(--gis-border-strong)] accent-[var(--gis-accent)]"
+                        />
+                        <h3 className="text-[14px] font-semibold text-[var(--gis-ink)] leading-snug">
+                          {task.name}
+                        </h3>
+                      </div>
                       <span className="inline-flex items-center gap-1.5 text-xs text-[#3F3F46] whitespace-nowrap shrink-0">
                         <span
                           className="w-1.5 h-1.5 rounded-[1px]"
@@ -748,6 +1051,29 @@ export function TaskListPage() {
           </aside>
         </div>
       )}
+
+      {/* 批量删除二次确认：收集原因（可留空）后才真正执行 */}
+      <InputDialog
+        open={bulkDeleteOpen}
+        title={`确认删除 ${deletableSelectedCount} 个任务`}
+        description={
+          skippedSelectedCount > 0
+            ? `所选 ${selectedTasks.length} 个任务中有 ${skippedSelectedCount} 个不满足删除条件（无权限或正在推理），将被跳过；其余任务进入回收站（30 天后清理），原因会写入删除审计。`
+            : '删除后任务进入回收站（30 天后清理），原因会写入删除审计。'
+        }
+        label="删除原因（可留空，≤200 字）"
+        placeholder="例如：重复建单 / 测区取消"
+        confirmText="确认删除"
+        variant="danger"
+        submitting={bulkBusy}
+        onClose={() => {
+          if (bulkBusy) return;
+          setBulkDeleteOpen(false);
+        }}
+        onSubmit={(reason) => {
+          void handleBulkDelete(reason);
+        }}
+      />
 
       {/* Delete Confirmation Modal */}
       {deleteTarget && (

@@ -25,6 +25,7 @@ import { RecycleBinPage } from './pages/RecycleBinPage';
 import { AuditLogPage } from './pages/AuditLogPage';
 import { BoardPage } from './pages/BoardPage';
 import { useAuthStore } from './stores/authStore';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -110,7 +111,9 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <Routes>
+        {/* 最外层兜底：连 AppShell 都没渲染成功（例如登录页异常）时也不白屏。 */}
+        <ErrorBoundary>
+          <Routes>
           {/* App Landing / Home Page: Dedicated Login & Identity Entry */}
           <Route path="/" element={<LoginPage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -277,6 +280,7 @@ export default function App() {
             }
           />
         </Routes>
+        </ErrorBoundary>
         <ToastContainer />
       </BrowserRouter>
     </QueryClientProvider>

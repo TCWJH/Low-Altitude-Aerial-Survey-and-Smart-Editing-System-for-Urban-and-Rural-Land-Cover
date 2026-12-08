@@ -32,7 +32,6 @@ import {
   Play,
   RefreshCw,
   ShieldCheck,
-  Square,
   Trash2,
   TriangleAlert,
   Upload,
@@ -48,6 +47,11 @@ import {
   tasksApi,
 } from '../api/endpoints';
 import { SceneFootprintMap } from '../components/map/SceneFootprintMap';
+import {
+  InferenceProgress,
+  type InferenceProgressMode,
+  type InferenceProgressScene,
+} from '../components/InferenceProgress';
 import {
   LAND_COVER_CLASSES,
   LAND_COVER_MAP,
@@ -90,14 +94,6 @@ function formatBytes(bytes: number): string {
 function formatBBox(bbox: BBox | null): string {
   if (!bbox) return '—';
   return `${bbox[0].toFixed(4)}°E – ${bbox[2].toFixed(4)}°E, ${bbox[1].toFixed(4)}°N – ${bbox[3].toFixed(4)}°N`;
-}
-
-function formatEta(seconds: number | null): string {
-  if (seconds == null || seconds <= 0) return '—';
-  if (seconds < 60) return `${seconds}s`;
-  const mins = Math.floor(seconds / 60);
-  const rem = seconds % 60;
-  return `${mins}m ${rem}s`;
 }
 
 function isTerminalProgress(status: Progress['status'] | undefined): boolean {
@@ -358,6 +354,34 @@ export function TaskPipelinePage() {
 
   const activeProgress = wsProgress?.task_id === taskId ? wsProgress : (progressQuery.data ?? null);
 
+  // 长任务进度组件：终态（succeeded / failed）优先，进行中以任务状态兜底
+  const inferenceMode = useMemo<InferenceProgressMode | null>(() => {
+    const st = activeProgress?.status ?? null;
+    const taskStatus = task?.status;
+    if (st === 'succeeded') return 'succeeded';
+    if (st === 'failed' || taskStatus === 'failed') return 'failed';
+    if (taskStatus === 'inferring') return 'running';
+    // 任务已进入待审核/已完成时，不再相信轮询缓存里的旧 running 快照
+    if ((st === 'running' || st === 'queued') && taskStatus !== 'reviewing' && taskStatus !== 'done') {
+      return 'running';
+    }
+    return null;
+  }, [activeProgress?.status, task?.status]);
+
+  // 各景进度直接由后端 Progress.images 映射，进度组件本身不依赖影像清单
+  const inferenceScenes = useMemo<InferenceProgressScene[]>(() => {
+    const rows = activeProgress?.images ?? [];
+    return rows.map((item, index) => ({
+      id: item.inference_id,
+      label:
+        images.find((img) => img.id === item.image_id)?.filename ??
+        `${isEn ? 'Scene' : '影像'} #${index + 1}`,
+      status: item.status,
+      done: item.patches_done,
+      total: item.patches_total,
+    }));
+  }, [activeProgress?.images, images, isEn]);
+
   // Detect inference completion / failure and sync queries automatically
   useEffect(() => {
     const st = activeProgress?.status ?? null;
@@ -365,6 +389,8 @@ export function TaskPipelinePage() {
     prevProgressStatusRef.current = st;
 
     if (st === 'succeeded' && taskId) {
+      // 把终态写回进度缓存：WS 断开后 wsProgress 会清空，避免页面回落到旧 running 快照
+      if (activeProgress) queryClient.setQueryData(['progress', taskId], activeProgress);
       queryClient.invalidateQueries({ queryKey: ['task', taskId] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['polygons', taskId] });
@@ -378,6 +404,7 @@ export function TaskPipelinePage() {
           : '已生成 7 类预测矢量图斑，可在下方预览或直接进入地图编辑修正。',
       );
     } else if (st === 'failed' && taskId) {
+      if (activeProgress) queryClient.setQueryData(['progress', taskId], activeProgress);
       queryClient.invalidateQueries({ queryKey: ['task', taskId] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       pushToast(
@@ -646,8 +673,9 @@ export function TaskPipelinePage() {
   });
 
   const cancelInferenceMutation = useMutation({
-    mutationFn: () => inferenceApi.cancel(taskId!),
-    onSuccess: () => {
+    // 取消原因后端接口暂不接收，仅用于确认弹窗与 toast 说明
+    mutationFn: (_reason?: string) => inferenceApi.cancel(taskId!),
+    onSuccess: (_data, reason) => {
       prevProgressStatusRef.current = 'cancelled';
       setWsProgress(null);
       queryClient.invalidateQueries({ queryKey: ['task', taskId] });
@@ -656,9 +684,13 @@ export function TaskPipelinePage() {
       pushToast(
         'info',
         isEn ? 'Inference cancelled' : '已取消模型推理',
-        isEn
-          ? 'Task reverted to Ready state; partial patches discarded.'
-          : '已丢弃未完成中间切片，任务回退至待分析状态。',
+        reason
+          ? isEn
+            ? `Reason: ${reason}`
+            : `取消原因：${reason}`
+          : isEn
+            ? 'Task reverted to Ready state; partial patches discarded.'
+            : '已丢弃未完成中间切片，任务回退至待分析状态。',
       );
     },
     onError: (err) => {
@@ -666,6 +698,13 @@ export function TaskPipelinePage() {
       pushToast('error', isEn ? 'Failed to cancel inference' : '取消推理失败', msg);
     },
   });
+
+  // 取消失败时把后端 message 透传到进度组件（toast 里也有一份）
+  const cancelInferenceError = cancelInferenceMutation.isError
+    ? cancelInferenceMutation.error instanceof ApiError
+      ? cancelInferenceMutation.error.message
+      : (cancelInferenceMutation.error?.message ?? null)
+    : null;
 
   // 自检结果会落到 review_issues（source=quality_gate），这里统一让任务工作区相关查询失效
   const invalidateTaskWorkspace = useCallback(() => {
@@ -1988,116 +2027,26 @@ export function TaskPipelinePage() {
           </div>
 
           <div className="p-4 space-y-4">
-            {/* Live Progress View when inferring */}
-            {task.status === 'inferring' ? (
+            {/* 长任务进度：进行中 / 刚完成 / 失败重试 */}
+            {inferenceMode && (
+              <InferenceProgress
+                taskId={task.id}
+                mode={inferenceMode}
+                progress={activeProgress}
+                scenes={inferenceScenes}
+                canCancel={inferenceMode === 'running' && canCancelActiveInference}
+                canceling={cancelInferenceMutation.isPending}
+                cancelError={cancelInferenceError}
+                retrying={startInferenceMutation.isPending}
+                isEn={isEn}
+                onCancel={(reason) => cancelInferenceMutation.mutate(reason)}
+                onRetry={canModifyPipeline ? () => startInferenceMutation.mutate() : undefined}
+              />
+            )}
+
+            {/* Dispatch / Failed / Completed Model Panel（推理进行中时收起下发面板） */}
+            {inferenceMode !== 'running' && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-700">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>{isEn ? 'Running segmentation...' : '模型切片推理中...'}</span>
-                  </div>
-                  <span className="text-sm font-mono-tabular font-semibold text-[#18181B]">
-                    {activeProgress?.percent ?? 0}%
-                  </span>
-                </div>
-
-                <div className="h-2 w-full bg-[#E4E7EC] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#1B4965] transition-all duration-300"
-                    style={{ width: `${activeProgress?.percent ?? 0}%` }}
-                  />
-                </div>
-
-                <dl className="grid grid-cols-2 gap-3 text-xs pt-1">
-                  <div>
-                    <dt className="text-[#71717A]">{isEn ? 'Patches' : '已完成切片'}</dt>
-                    <dd className="mt-0.5 font-mono-tabular font-medium text-[#18181B]">
-                      {activeProgress?.patches_done ?? 0} / {activeProgress?.patches_total ?? 0}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[#71717A]">{isEn ? 'Est. Remaining' : '预计剩余时间'}</dt>
-                    <dd className="mt-0.5 font-mono-tabular font-medium text-[#18181B]">
-                      {formatEta(activeProgress?.eta_seconds ?? null)}
-                    </dd>
-                  </div>
-                </dl>
-
-                {/* Per-image inference breakdown */}
-                {activeProgress && activeProgress.images.length > 0 && (
-                  <div className="border-t border-[#F1F3F5] pt-3 space-y-2">
-                    <div className="text-[11.5px] font-medium text-[#52525B]">
-                      {isEn ? 'Per-Scene Progress' : '各景影像预测进度'}
-                    </div>
-                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                      {activeProgress.images.map((item, idx) => {
-                        const imgMeta = images.find((i) => i.id === item.image_id);
-                        return (
-                          <div
-                            key={item.inference_id}
-                            className="flex items-center justify-between gap-2 text-xs py-1"
-                          >
-                            <span className="truncate text-[#3F3F46]">
-                              {imgMeta?.filename ?? `Scene #${idx + 1}`}
-                            </span>
-                            <span className="font-mono-tabular text-[11px] shrink-0 text-[#52525B]">
-                              {item.status === 'succeeded' ? (
-                                <span className="text-emerald-700">✓ {item.patches_total}</span>
-                              ) : item.status === 'running' ? (
-                                <span className="text-amber-700">
-                                  {item.patches_done}/{item.patches_total}
-                                </span>
-                              ) : (
-                                <span className="text-[#A1A1AA]">
-                                  {isEn ? 'queued' : '排队中'}
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {canCancelActiveInference && (
-                  <button
-                    type="button"
-                    disabled={cancelInferenceMutation.isPending}
-                    onClick={() => cancelInferenceMutation.mutate()}
-                    className="w-full h-8 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-rose-700 bg-white border border-rose-300 hover:bg-rose-50 rounded transition-colors cursor-pointer"
-                  >
-                    <Square className="w-3 h-3" />
-                    <span>
-                      {cancelInferenceMutation.isPending
-                        ? isEn
-                          ? 'Cancelling...'
-                          : '正在取消...'
-                        : isEn
-                          ? 'Cancel Inference'
-                          : '取消推理并回退'}
-                    </span>
-                  </button>
-                )}
-              </div>
-            ) : (
-              /* Dispatch / Failed / Completed Model Panel */
-              <div className="space-y-4">
-                {task.status === 'failed' && (
-                  <div className="p-3 rounded bg-rose-50/70 border border-rose-200 text-xs text-rose-800 space-y-1">
-                    <div className="font-semibold inline-flex items-center gap-1.5">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      <span>{isEn ? 'Previous inference failed' : '上次模型预测异常'}</span>
-                    </div>
-                    <p className="leading-relaxed">
-                      {activeProgress?.error ??
-                        (isEn
-                          ? 'Please verify imagery CRS / integrity and retry prediction.'
-                          : '请检查航拍影像坐标系和文件完整性后重试预测。')}
-                    </p>
-                  </div>
-                )}
-
                 {hasPredictions && (
                   <div className="p-3 rounded bg-emerald-50/60 border border-emerald-200/80 text-xs text-emerald-800 flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-700" />

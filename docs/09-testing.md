@@ -336,3 +336,25 @@ cd ..; node tests/e2e-acceptance.mjs
 # 5) 精度评估（LoveDA Val，需要 2.4 GB 数据与 models/*.onnx）
 python scripts/eval-loveda-miou.py --limit 40 --quantize
 ```
+
+## 14. 前端可用性（UX）改造
+
+这一轮把"能用"抬到"顺手"：统一视觉语言 + 补齐交互缺口。九项改动与验收方式如下（无自动化 UI 测试框架，交互项按手工回归 + `tsc`/Vitest/e2e 兜底）。
+
+| # | 改造 | 关键实现 | 验收 |
+| --- | --- | --- | --- |
+| 1 | 未保存守卫 | `beforeunload` + 捕获阶段拦截站内 `a[href]` 跳转；守卫条件 = 批量选择中 / 正在绘制图斑 / 审核确认弹窗打开 / 批量删除弹窗打开 | 有未确认选择时点导航会弹确认框，取消则留在原页 |
+| 2 | 全局 ErrorBoundary | `App.tsx` 兜底 + `AppShell` 主内容区再包一层，`componentDidCatch` 打日志，fallback 提供"重试渲染/重新加载" | 手动抛错组件不再白屏 |
+| 3 | 弹窗基础件 | `ui/Modal.tsx`：`role="dialog" aria-modal`、Esc 关闭、Tab 焦点陷阱、关闭后焦点回归、body 滚动锁计数、`topInset` | 键盘 Tab 不逃出弹窗；Esc 后焦点回到触发按钮 |
+| 4 | 替换 `window.prompt` | `ui/InputDialog.tsx`（字数计数、必填校验、⌘/Ctrl+Enter 提交），批量删除原因改走它 | 删除批量图斑时弹统一对话框，取消不提交 |
+| 5 | 列表三态 | `ui/Skeleton.tsx`（`TableSkeleton`/`CardSkeleton`）+ `ui/EmptyState.tsx`；任务列表 loading/error/empty 全替换 | 断网时显示"加载失败 + 重新加载"，筛选无结果显示"清除筛选" |
+| 6 | 任务列表批量 | 全选/单选/卡片勾选、归档、恢复、删除（原因入审计）、指派责任人（含"取消指派"）、部分失败用 warning toast 点名 | 批量操作串行执行，失败逐条汇报，完成后列表自动刷新 |
+| 7 | 审核键盘流 | `hooks/useKeyboardShortcuts.ts`：`j/k` 上下条、`a` 通过（二次确认）、`r` 退回（无意见时聚焦输入框）、`f` 跳到问题面板、`1–7` 改类目、`?` 说明面板 | 输入框/弹窗内不触发，`⌘/Ctrl` 组合键交给浏览器 |
+| 8 | 长任务进度 | `components/InferenceProgress.tsx`：阶段、百分比、已用时、剩余时间（仅 `patches_total>0`）、取消并填原因、失败原文 + 重试 | 推理中断后刷新页面仍能恢复进度；取消有确认框 |
+| 9 | 命令面板 | `components/CommandPalette.tsx`：`Ctrl/⌘+K`，任务（远程 200 条本地过滤）+ 按角色过滤的页面跳转，↑↓/Enter | 任意 Shell 页面可唤起，任务可直接跳转 |
+
+视觉统一：`index.css` 补齐 `--gis-radius-*`、`--gis-space-*`、`--gis-shadow-*`、`--gis-focus`、`--gis-danger/success/warning`、`--gis-topbar-h`，并加全局 `:focus-visible` 焦点环；历史散落的 `#0E5A8A`/`#0B4970`/`#DCE2E9` 统一收敛到 `--gis-accent`/`--gis-accent-hover`/`--gis-border`。**弹窗遮挡约束**：地图编辑页的弹窗一律传 `topInset={48}`（等于顶栏高度），覆盖层从顶栏下方开始，撤销/重做/提交审核按钮始终可点——这是本轮用户明确提出的问题。
+
+验证：`npx tsc --noEmit` → 0 错误；`npm test` → 15/15；`npm run build`（`VITE_USE_MOCK=false`）→ 6.90 s，产物含批量编辑/键盘快捷键/命令面板/守卫文案；部署后 `node tests/e2e-acceptance.mjs` → 20/20。
+
+已知限制：没有 React 组件级测试与 Playwright 视觉回归，交互项靠手工清单；审核键盘流只在 `/reviews/:id` 生效（该路由不套 `AppShell`，与 `Ctrl+K` 无冲突）。
