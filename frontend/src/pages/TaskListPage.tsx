@@ -35,13 +35,13 @@ import { CreateTaskModal } from '../components/CreateTaskModal';
 /** 批量条「责任人」下拉里代表「取消指派」(assignee=null) 的哨兵值。 */
 const UNASSIGN_OPTION = '__unassign__';
 
-const STATUS_SWATCH_COLOR: Record<TaskStatus, string> = {
-  pending: '#94A3B8',
-  uploading: '#2563EB',
-  inferring: '#D97706',
-  reviewing: '#0F766E',
-  done: '#15803D',
-  failed: '#BE123C',
+const STATUS_SWATCH_CLASS: Record<TaskStatus, string> = {
+  pending: 'bg-ink-3',
+  uploading: 'bg-accent',
+  inferring: 'bg-warning',
+  reviewing: 'bg-accent-ink',
+  done: 'bg-success',
+  failed: 'bg-danger',
 };
 
 function formatBBoxCompact(bbox: BBox | null): string {
@@ -334,10 +334,10 @@ export function TaskListPage() {
       {/* Sober, compact page title + primary action */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
-          <h1 className="text-[18px] font-semibold tracking-tight text-[#18181B]">
+          <h1 className="text-[18px] font-semibold tracking-tight text-ink">
             {t('tasks_title')}
           </h1>
-          <span className="text-xs font-mono-tabular text-[#71717A]">
+          <span className="text-xs font-mono-tabular text-ink-3">
             {statusCounts.all} {t('items_unit')}
           </span>
         </div>
@@ -345,7 +345,7 @@ export function TaskListPage() {
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 text-xs font-medium text-white bg-[#1B4965] hover:bg-[#153A50] rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>{t('new_task')}</span>
@@ -353,18 +353,18 @@ export function TaskListPage() {
       </div>
 
       {/* Architectural inline status tabs with counts (replaces generic AI KPI cards) */}
-      <div className="mt-4 border-b border-[#E4E7EC] flex items-center gap-6 overflow-x-auto">
+      <div className="mt-4 border-b border-line flex items-center gap-6 overflow-x-auto">
         <button
           type="button"
           onClick={() => setSelectedStatus('all')}
           className={`pb-2.5 text-[13px] border-b-2 -mb-px whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
             selectedStatus === 'all'
-              ? 'border-[#1B4965] text-[#18181B] font-medium'
-              : 'border-transparent text-[#52525B] hover:text-[#18181B]'
+              ? 'border-accent text-ink font-medium'
+              : 'border-transparent text-ink-2 hover:text-ink'
           }`}
         >
           {t('all')}
-          <span className="ml-1.5 font-mono-tabular text-[11.5px] text-[#71717A]">
+          <span className="ml-1.5 font-mono-tabular text-[11.5px] text-ink-3">
             {statusCounts.all}
           </span>
         </button>
@@ -378,12 +378,12 @@ export function TaskListPage() {
               onClick={() => setSelectedStatus(st)}
               className={`pb-2.5 text-[13px] border-b-2 -mb-px whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
-                  ? 'border-[#1B4965] text-[#18181B] font-medium'
-                  : 'border-transparent text-[#52525B] hover:text-[#18181B]'
+                  ? 'border-accent text-ink font-medium'
+                  : 'border-transparent text-ink-2 hover:text-ink'
               }`}
             >
               {statusLabel(st)}
-              <span className="ml-1.5 font-mono-tabular text-[11.5px] text-[#71717A]">
+              <span className="ml-1.5 font-mono-tabular text-[11.5px] text-ink-3">
                 {statusCounts[st]}
               </span>
             </button>
@@ -395,34 +395,34 @@ export function TaskListPage() {
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[240px]">
           <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-[#71717A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-ink-3 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder={t('search_tasks')}
-              className="w-full h-8 pl-8 pr-3 text-xs leading-normal bg-white border border-[#D0D5DD] rounded focus:outline-none focus:border-[#1B4965]"
+              className="w-full h-8 pl-8 pr-3 text-xs leading-normal bg-surface border border-line-strong rounded focus:outline-none focus:border-accent"
             />
           </div>
 
           {user && user.role !== 'surveyor' && (
-            <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-white border border-[#D0D5DD] rounded text-xs text-[#3F3F46] cursor-pointer select-none whitespace-nowrap">
+            <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-surface border border-line-strong rounded text-xs text-ink-2 cursor-pointer select-none whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={onlyMine}
                 onChange={(e) => setOnlyMine(e.target.checked)}
-                className="accent-[#1B4965]"
+                className="accent-[var(--gis-accent)]"
               />
               <span>{t('only_mine')}</span>
             </label>
           )}
 
-          <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-white border border-[#D0D5DD] rounded text-xs text-[#3F3F46] cursor-pointer select-none whitespace-nowrap">
+          <label className="inline-flex items-center gap-1.5 h-8 px-2.5 bg-surface border border-line-strong rounded text-xs text-ink-2 cursor-pointer select-none whitespace-nowrap">
             <input
               type="checkbox"
               checked={onlyAssigned}
               onChange={(e) => setOnlyAssigned(e.target.checked)}
-              className="accent-[#1B4965]"
+              className="accent-[var(--gis-accent)]"
             />
             <span>分配给我</span>
           </label>
@@ -433,34 +433,34 @@ export function TaskListPage() {
             aria-label="Sort"
             value={sort}
             onChange={(e) => setSort(e.target.value as 'created_at_desc' | 'deadline_asc')}
-            className="h-8 px-2.5 text-xs leading-normal bg-white border border-[#D0D5DD] rounded text-[#18181B] focus:outline-none focus:border-[#1B4965] cursor-pointer"
+            className="h-8 px-2.5 text-xs leading-normal bg-surface border border-line-strong rounded text-ink focus:outline-none focus:border-accent cursor-pointer"
           >
             <option value="created_at_desc">{t('sort_created')}</option>
             <option value="deadline_asc">{t('sort_deadline')}</option>
           </select>
 
-          <div className="inline-flex items-center h-8 bg-white border border-[#D0D5DD] rounded overflow-hidden">
+          <div className="inline-flex items-center h-8 bg-surface border border-line-strong rounded overflow-hidden">
             <button
               type="button"
               onClick={() => setViewMode('table')}
               className={`h-full px-2.5 inline-flex items-center justify-center transition-colors cursor-pointer ${
                 viewMode === 'table'
-                  ? 'bg-[#F1F3F5] text-[#18181B]'
-                  : 'text-[#71717A] hover:text-[#18181B]'
+                  ? 'bg-inset text-ink'
+                  : 'text-ink-3 hover:text-ink'
               }`}
               title="表格视图"
               aria-label="表格视图"
             >
               <List className="w-3.5 h-3.5" />
             </button>
-            <span className="w-px h-4 bg-[#E4E7EC]" aria-hidden="true" />
+            <span className="w-px h-4 bg-line" aria-hidden="true" />
             <button
               type="button"
               onClick={() => setViewMode('grid')}
               className={`h-full px-2.5 inline-flex items-center justify-center transition-colors cursor-pointer ${
                 viewMode === 'grid'
-                  ? 'bg-[#F1F3F5] text-[#18181B]'
-                  : 'text-[#71717A] hover:text-[#18181B]'
+                  ? 'bg-inset text-ink'
+                  : 'text-ink-3 hover:text-ink'
               }`}
               title="卡片视图"
               aria-label="卡片视图"
@@ -550,7 +550,7 @@ export function TaskListPage() {
       {/* Main Content */}
       <div className="mt-3.5">
         {tasksQuery.isLoading ? (
-          <div className="bg-white border rounded p-3">
+          <div className="bg-surface border rounded p-3">
             <TableSkeleton rows={5} columns={5} />
           </div>
         ) : tasksQuery.isError ? (
@@ -591,11 +591,11 @@ export function TaskListPage() {
             }
           />
         ) : viewMode === 'table' ? (
-          <div className="bg-white border border-[#E4E7EC] rounded overflow-hidden">
+          <div className="bg-surface border border-line rounded overflow-hidden">
             <div className="overflow-x-auto">
               <table className="min-w-full border-collapse text-left">
                 <thead>
-                  <tr className="bg-[#FAFAFB] border-b border-[#E4E7EC] text-[11.5px] font-medium text-[#52525B]">
+                  <tr className="bg-subtle border-b border-line text-[11.5px] font-medium text-ink-2">
                     <th className="w-9 py-2.5 pl-4 pr-1">
                       <input
                         ref={selectAllRef}
@@ -614,7 +614,7 @@ export function TaskListPage() {
                     <th className="py-2.5 pl-3 pr-4 text-right whitespace-nowrap">{t('col_action')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F1F3F5] text-[13px]">
+                <tbody className="divide-y divide-line text-[13px]">
                   {tasks.map((task) => {
                     const st = TASK_STATUS_META[task.status];
                     const mapAccessible = canViewTaskPolygons(task);
@@ -639,7 +639,7 @@ export function TaskListPage() {
                           />
                         </td>
                         <td className="py-3 pl-2 pr-3">
-                          <div className="font-medium text-[#18181B] leading-snug">
+                          <div className="font-medium text-ink leading-snug">
                             <button
                               type="button"
                               onClick={() =>
@@ -651,13 +651,13 @@ export function TaskListPage() {
                                     )
                                   : navigate(`/tasks/${task.id}/upload`)
                               }
-                              className="text-left hover:text-[#1B4965] hover:underline underline-offset-2 cursor-pointer"
+                              className="text-left hover:text-accent-ink hover:underline underline-offset-2 cursor-pointer"
                             >
                               {task.name}
                             </button>
                           </div>
                           {task.description && (
-                            <div className="text-xs text-[#71717A] mt-0.5 line-clamp-1 max-w-[540px]">
+                            <div className="text-xs text-ink-3 mt-0.5 line-clamp-1 max-w-[540px]">
                               {task.description}
                             </div>
                           )}
@@ -665,10 +665,10 @@ export function TaskListPage() {
                             <div
                               className={`text-[11.5px] mt-1 line-clamp-1 ${
                                 task.last_review.action === 'reject'
-                                  ? 'text-rose-700'
+                                  ? 'text-danger'
                                   : task.last_review.action === 'submit'
-                                    ? 'text-[#1B4965]'
-                                    : 'text-[#52525B]'
+                                    ? 'text-accent-ink'
+                                    : 'text-ink-2'
                               }`}
                             >
                               {task.last_review.action === 'reject'
@@ -681,41 +681,40 @@ export function TaskListPage() {
                         </td>
 
                         <td className="py-3 px-3 whitespace-nowrap">
-                          <div className="inline-flex items-center gap-2 text-xs font-medium text-[#18181B]">
+                          <div className="inline-flex items-center gap-2 text-xs font-medium text-ink">
                             <span
-                              className="w-1.5 h-1.5 rounded-[1px] shrink-0"
-                              style={{ backgroundColor: STATUS_SWATCH_COLOR[task.status] }}
+                              className={`w-1.5 h-1.5 rounded-[1px] shrink-0 ${STATUS_SWATCH_CLASS[task.status]}`}
                               aria-hidden="true"
                             />
                             <span>{statusLabel(task.status)}</span>
                           </div>
-                          <div className="text-[11px] font-mono-tabular text-[#A1A1AA] mt-0.5">
+                          <div className="text-[11px] font-mono-tabular text-ink-3 mt-0.5">
                             {formatDateTimeShort(task.updated_at)}
                           </div>
                         </td>
 
-                        <td className="py-3 px-3 text-right whitespace-nowrap font-mono-tabular text-xs text-[#18181B]">
+                        <td className="py-3 px-3 text-right whitespace-nowrap font-mono-tabular text-xs text-ink">
                           {task.current_version > 0 ? `v${task.current_version}` : '—'}
                         </td>
 
                         <td className="py-3 px-3 whitespace-nowrap">
-                          <div className="text-xs font-mono-tabular text-[#18181B]">
+                          <div className="text-xs font-mono-tabular text-ink">
                             {task.image_count} {t('scenes_unit')}
                           </div>
-                          <div className="text-[11px] font-mono-tabular text-[#71717A] mt-0.5">
+                          <div className="text-[11px] font-mono-tabular text-ink-3 mt-0.5">
                             {formatBBoxCompact(task.bbox)}
                           </div>
                         </td>
 
                         <td className="py-3 px-3 whitespace-nowrap">
-                          <div className="text-xs text-[#18181B]">
+                          <div className="text-xs text-ink">
                             {task.assignee ?? task.owner.username}
-                            <span className="text-[#D4D4D8] mx-1.5">/</span>
-                            <span className="font-mono-tabular text-[11px] text-[#71717A]">
+                            <span className="text-ink-3 mx-1.5">/</span>
+                            <span className="font-mono-tabular text-[11px] text-ink-3">
                               {task.owner.username}
                             </span>
                           </div>
-                          <div className="text-[11px] font-mono-tabular text-[#71717A] mt-0.5">
+                          <div className="text-[11px] font-mono-tabular text-ink-3 mt-0.5">
                             {task.deadline ?? '—'}
                           </div>
                         </td>
@@ -733,7 +732,7 @@ export function TaskListPage() {
                                         : `/tasks/${task.id}/edit`,
                                     )
                                   }
-                                  className="font-medium text-[#1B4965] hover:underline underline-offset-2 cursor-pointer"
+                                  className="font-medium text-accent-ink hover:underline underline-offset-2 cursor-pointer"
                                 >
                                   {canEditTaskPolygons(task, user)
                                     ? t('action_edit_map')
@@ -744,7 +743,7 @@ export function TaskListPage() {
                                 <button
                                   type="button"
                                   onClick={() => navigate(`/tasks/${task.id}/stats`)}
-                                  className="text-[#52525B] hover:text-[#1B4965] cursor-pointer"
+                                  className="text-ink-2 hover:text-accent-ink cursor-pointer"
                                 >
                                   {t('nav_stats')}
                                 </button>
@@ -753,7 +752,7 @@ export function TaskListPage() {
                               <button
                                 type="button"
                                 onClick={() => navigate(`/tasks/${task.id}/upload`)}
-                                className="font-medium text-[#1B4965] hover:underline underline-offset-2 cursor-pointer"
+                                className="font-medium text-accent-ink hover:underline underline-offset-2 cursor-pointer"
                               >
                                 {task.status === 'pending'
                                   ? t('action_upload_images')
@@ -768,7 +767,7 @@ export function TaskListPage() {
                             <button
                               type="button"
                               onClick={() => setInspectTask(task)}
-                              className="text-[#52525B] hover:text-[#18181B] cursor-pointer"
+                              className="text-ink-2 hover:text-ink cursor-pointer"
                             >
                               {t('action_detail')}
                             </button>
@@ -777,7 +776,7 @@ export function TaskListPage() {
                               <button
                                 type="button"
                                 onClick={() => setDeleteTarget(task)}
-                                className="text-[#71717A] hover:text-rose-700 transition-colors cursor-pointer"
+                                className="text-ink-3 hover:text-danger transition-colors cursor-pointer"
                                 title="删除任务"
                                 aria-label={`删除任务 ${task.name}`}
                               >
@@ -806,7 +805,7 @@ export function TaskListPage() {
                 <article
                   key={task.id}
                   className={`flex flex-col justify-between gap-3 rounded border bg-[var(--gis-surface)] p-4 transition-colors ${
-                    selected ? 'border-[var(--gis-accent)]' : 'border-[#E4E7EC] hover:border-[#C4CDD5]'
+                    selected ? 'border-[var(--gis-accent)]' : 'border-line hover:border-line-strong'
                   }`}
                 >
                   <div>
@@ -824,16 +823,15 @@ export function TaskListPage() {
                           {task.name}
                         </h3>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-xs text-[#3F3F46] whitespace-nowrap shrink-0">
+                      <span className="inline-flex items-center gap-1.5 text-xs text-ink-2 whitespace-nowrap shrink-0">
                         <span
-                          className="w-1.5 h-1.5 rounded-[1px]"
-                          style={{ backgroundColor: STATUS_SWATCH_COLOR[task.status] }}
+                          className={`w-1.5 h-1.5 rounded-[1px] ${STATUS_SWATCH_CLASS[task.status]}`}
                         />
                         {st.label}
                       </span>
                     </div>
 
-                    <div className="mt-1.5 flex items-center gap-2 text-[11px] font-mono-tabular text-[#71717A]">
+                    <div className="mt-1.5 flex items-center gap-2 text-[11px] font-mono-tabular text-ink-3">
                       <span>{task.current_version > 0 ? `v${task.current_version}` : 'v0'}</span>
                       <span aria-hidden="true">·</span>
                       <span>{task.image_count} 景影像</span>
@@ -842,12 +840,12 @@ export function TaskListPage() {
                     </div>
 
                     {task.description && (
-                      <p className="mt-2 text-xs text-[#52525B] leading-relaxed line-clamp-2">
+                      <p className="mt-2 text-xs text-ink-2 leading-relaxed line-clamp-2">
                         {task.description}
                       </p>
                     )}
 
-                    <div className="mt-3 pt-2.5 border-t border-[#F1F3F5] text-[11px] font-mono-tabular text-[#71717A] space-y-0.5">
+                    <div className="mt-3 pt-2.5 border-t border-line text-[11px] font-mono-tabular text-ink-3 space-y-0.5">
                       <div>{formatBBoxCompact(task.bbox)}</div>
                       <div>
                         {task.assignee ?? '—'} ({task.owner.username})
@@ -855,11 +853,11 @@ export function TaskListPage() {
                     </div>
                   </div>
 
-                  <div className="pt-2.5 border-t border-[#F1F3F5] flex items-center justify-between text-xs">
+                  <div className="pt-2.5 border-t border-line flex items-center justify-between text-xs">
                     <button
                       type="button"
                       onClick={() => setInspectTask(task)}
-                      className="text-[#52525B] hover:text-[#18181B] cursor-pointer"
+                      className="text-ink-2 hover:text-ink cursor-pointer"
                     >
                       详情
                     </button>
@@ -869,7 +867,7 @@ export function TaskListPage() {
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(task)}
-                          className="text-[#71717A] hover:text-rose-700 cursor-pointer"
+                          className="text-ink-3 hover:text-danger cursor-pointer"
                           title="删除任务"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -885,7 +883,7 @@ export function TaskListPage() {
                                 : `/tasks/${task.id}/edit`,
                             )
                           }
-                          className="font-medium text-[#1B4965] hover:underline underline-offset-2 cursor-pointer"
+                          className="font-medium text-accent-ink hover:underline underline-offset-2 cursor-pointer"
                         >
                           {canEditTaskPolygons(task, user)
                             ? t('action_edit_map')
@@ -897,7 +895,7 @@ export function TaskListPage() {
                         <button
                           type="button"
                           onClick={() => navigate(`/tasks/${task.id}/upload`)}
-                          className="font-medium text-[#1B4965] hover:underline underline-offset-2 cursor-pointer"
+                          className="font-medium text-accent-ink hover:underline underline-offset-2 cursor-pointer"
                         >
                           {task.status === 'pending'
                             ? t('action_upload_images')
@@ -927,24 +925,24 @@ export function TaskListPage() {
       {/* Quick Metadata Inspection Drawer */}
       {inspectTask && (
         <div
-          className="fixed inset-0 z-[1150] bg-zinc-950/25 flex justify-end"
+          className="fixed inset-0 z-[1150] bg-overlay flex justify-end"
           onClick={() => setInspectTask(null)}
         >
           <aside
-            className="w-full max-w-[420px] bg-white h-full border-l border-[#E4E7EC] shadow-xl flex flex-col"
+            className="w-full max-w-[420px] bg-surface h-full border-l border-line shadow-[var(--gis-shadow-lg)] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-4 border-b border-[#E4E7EC] flex items-start justify-between gap-3">
+            <div className="px-5 py-4 border-b border-line flex items-start justify-between gap-3">
               <div>
-                <div className="text-[11px] font-mono-tabular text-[#71717A]">{inspectTask.id}</div>
-                <h2 className="text-[15px] font-semibold text-[#18181B] mt-0.5 leading-snug">
+                <div className="text-[11px] font-mono-tabular text-ink-3">{inspectTask.id}</div>
+                <h2 className="text-[15px] font-semibold text-ink mt-0.5 leading-snug">
                   {inspectTask.name}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setInspectTask(null)}
-                className="p-1 text-[#71717A] hover:text-[#18181B] cursor-pointer"
+                className="p-1 text-ink-3 hover:text-ink cursor-pointer"
                 aria-label="关闭侧栏"
               >
                 <X className="w-4 h-4" />
@@ -952,38 +950,37 @@ export function TaskListPage() {
             </div>
 
             <div className="p-5 flex-1 overflow-y-auto space-y-5 text-xs">
-              <dl className="grid grid-cols-2 gap-y-3.5 gap-x-4 pb-4 border-b border-[#F1F3F5]">
+              <dl className="grid grid-cols-2 gap-y-3.5 gap-x-4 pb-4 border-b border-line">
                 <div>
-                  <dt className="text-[#71717A]">状态</dt>
-                  <dd className="mt-1 inline-flex items-center gap-1.5 font-medium text-[#18181B]">
+                  <dt className="text-ink-3">状态</dt>
+                  <dd className="mt-1 inline-flex items-center gap-1.5 font-medium text-ink">
                     <span
-                      className="w-1.5 h-1.5 rounded-[1px]"
-                      style={{ backgroundColor: STATUS_SWATCH_COLOR[inspectTask.status] }}
+                      className={`w-1.5 h-1.5 rounded-[1px] ${STATUS_SWATCH_CLASS[inspectTask.status]}`}
                     />
                     {TASK_STATUS_META[inspectTask.status].label}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#71717A]">当前版本</dt>
-                  <dd className="mt-1 font-mono-tabular text-[#18181B]">
+                  <dt className="text-ink-3">当前版本</dt>
+                  <dd className="mt-1 font-mono-tabular text-ink">
                     {inspectTask.current_version > 0 ? `v${inspectTask.current_version}` : '—'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#71717A]">创建者 / 责任人</dt>
-                  <dd className="mt-1 text-[#18181B]">
+                  <dt className="text-ink-3">创建者 / 责任人</dt>
+                  <dd className="mt-1 text-ink">
                     {inspectTask.owner.username} / {inspectTask.assignee ?? '—'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#71717A]">截止日期</dt>
-                  <dd className="mt-1 font-mono-tabular text-[#18181B]">
+                  <dt className="text-ink-3">截止日期</dt>
+                  <dd className="mt-1 font-mono-tabular text-ink">
                     {inspectTask.deadline ?? '—'}
                   </dd>
                 </div>
                 <div className="col-span-2">
-                  <dt className="text-[#71717A]">影像与范围 (EPSG:4326)</dt>
-                  <dd className="mt-1 font-mono-tabular text-[#18181B]">
+                  <dt className="text-ink-3">影像与范围 (EPSG:4326)</dt>
+                  <dd className="mt-1 font-mono-tabular text-ink">
                     {inspectTask.image_count} 景 · {formatBBoxCompact(inspectTask.bbox)}
                   </dd>
                 </div>
@@ -991,31 +988,31 @@ export function TaskListPage() {
 
               {inspectTask.description && (
                 <div>
-                  <div className="text-[#71717A] mb-1">测区说明</div>
-                  <p className="text-[#3F3F46] leading-relaxed">{inspectTask.description}</p>
+                  <div className="text-ink-3 mb-1">测区说明</div>
+                  <p className="text-ink-2 leading-relaxed">{inspectTask.description}</p>
                 </div>
               )}
 
               {inspectTask.last_review && (
-                <div className="p-3 bg-[#FAFAFB] border border-[#E4E7EC] rounded">
-                  <div className="font-medium text-[#18181B]">
+                <div className="p-3 bg-subtle border border-line rounded">
+                  <div className="font-medium text-ink">
                     最近审核记录（{inspectTask.last_review.by.username}）
                   </div>
-                  <p className="text-[#52525B] mt-1 leading-relaxed">
+                  <p className="text-ink-2 mt-1 leading-relaxed">
                     {inspectTask.last_review.comment ?? '无附加意见'}
                   </p>
-                  <div className="text-[11px] font-mono-tabular text-[#71717A] mt-1.5">
+                  <div className="text-[11px] font-mono-tabular text-ink-3 mt-1.5">
                     {formatDateTimeShort(inspectTask.last_review.at)}
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="px-5 py-3 border-t border-[#E4E7EC] flex items-center justify-between gap-2 bg-[#FAFAFB]">
+            <div className="px-5 py-3 border-t border-line flex items-center justify-between gap-2 bg-subtle">
               <button
                 type="button"
                 onClick={() => setInspectTask(null)}
-                className="h-8 px-3.5 text-xs text-[#3F3F46] bg-white border border-[#D0D5DD] rounded hover:bg-[#F7F8FA] cursor-pointer"
+                className="h-8 px-3.5 text-xs text-ink-2 bg-surface border border-line-strong rounded hover:bg-subtle cursor-pointer"
               >
                 关闭
               </button>
@@ -1023,7 +1020,7 @@ export function TaskListPage() {
                 <button
                   type="button"
                   onClick={() => navigate(`/tasks/${inspectTask.id}/upload`)}
-                  className="h-8 px-3 text-xs font-medium text-[#1B4965] bg-white border border-[#1B4965]/35 hover:bg-[#1B4965]/5 rounded cursor-pointer"
+                  className="h-8 px-3 text-xs font-medium text-accent-ink bg-surface border border-accent/35 hover:bg-accent/5 rounded cursor-pointer"
                 >
                   {t('action_pipeline')}
                 </button>
@@ -1037,7 +1034,7 @@ export function TaskListPage() {
                           : `/tasks/${inspectTask.id}/edit`,
                       )
                     }
-                    className="h-8 px-4 text-xs font-medium text-white bg-[#1B4965] hover:bg-[#153A50] rounded cursor-pointer"
+                    className="h-8 px-4 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover rounded cursor-pointer"
                   >
                     {canEditTaskPolygons(inspectTask, user)
                       ? t('action_edit_map')
@@ -1078,21 +1075,21 @@ export function TaskListPage() {
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-[1200] bg-zinc-950/35 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[1200] bg-overlay flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="bg-white border border-[#E4E7EC] rounded-md shadow-xl w-full max-w-[400px] p-5">
-            <h3 className="text-[15px] font-semibold text-[#18181B]">确认删除调查任务</h3>
-            <p className="text-xs text-[#52525B] mt-2 leading-relaxed">
-              将同步移除“<strong className="text-[#18181B]">{deleteTarget.name}</strong>
+          <div className="bg-surface border border-line rounded-md shadow-[var(--gis-shadow-lg)] w-full max-w-[400px] p-5">
+            <h3 className="text-[15px] font-semibold text-ink">确认删除调查任务</h3>
+            <p className="text-xs text-ink-2 mt-2 leading-relaxed">
+              将同步移除“<strong className="text-ink">{deleteTarget.name}</strong>
               ”下的影像、多边形与版本历史，删除后无法恢复。
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="h-8 px-3.5 text-xs text-[#3F3F46] bg-white border border-[#D0D5DD] rounded hover:bg-[#F7F8FA] cursor-pointer"
+                className="h-8 px-3.5 text-xs text-ink-2 bg-surface border border-line-strong rounded hover:bg-subtle cursor-pointer"
               >
                 取消
               </button>
@@ -1100,7 +1097,7 @@ export function TaskListPage() {
                 type="button"
                 disabled={deleteMutation.isPending}
                 onClick={() => deleteMutation.mutate(deleteTarget.id)}
-                className="h-8 px-3.5 text-xs font-medium text-white bg-rose-700 hover:bg-rose-800 disabled:opacity-50 rounded cursor-pointer"
+                className="h-8 px-3.5 text-xs font-medium bg-danger-soft text-danger border border-danger/30 hover:bg-danger/15 disabled:opacity-50 rounded cursor-pointer"
               >
                 {deleteMutation.isPending ? '正在删除...' : '删除'}
               </button>

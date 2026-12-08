@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       <div className="flex min-h-[60vh] items-center justify-center p-6">
         <div className="w-full max-w-lg rounded-[var(--gis-radius-lg)] border border-[var(--gis-border)] bg-[var(--gis-surface)] p-6 shadow-sm">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden />
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden />
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-[var(--gis-ink)]">这个页面渲染出错了</h2>
               <p className="mt-1 text-xs leading-relaxed text-[var(--gis-ink-secondary)]">
@@ -50,7 +50,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 <button
                   type="button"
                   onClick={this.reset}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[var(--gis-radius-md)] bg-[var(--gis-accent)] px-3 text-xs font-medium text-white hover:bg-[var(--gis-accent-hover)] cursor-pointer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-[var(--gis-radius-md)] bg-[var(--gis-accent)] px-3 text-xs font-medium text-on-accent hover:bg-[var(--gis-accent-hover)] cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden />
                   重试渲染

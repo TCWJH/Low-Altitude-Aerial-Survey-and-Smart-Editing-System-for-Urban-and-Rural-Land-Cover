@@ -2,34 +2,92 @@
 @import "leaflet/dist/leaflet.css";
 @import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 
+/* Semantic color utilities: bg-surface / text-ink / border-line ...
+   `@theme inline` so utilities resolve to the live CSS variable and follow html.dark. */
+@theme inline {
+  --color-canvas: var(--gis-canvas);
+  --color-surface: var(--gis-surface);
+  --color-raised: var(--gis-surface-raised);
+  --color-subtle: var(--gis-surface-subtle);
+  --color-inset: var(--gis-surface-inset);
+  --color-line: var(--gis-border);
+  --color-line-strong: var(--gis-border-strong);
+  --color-ink: var(--gis-ink);
+  --color-ink-2: var(--gis-ink-secondary);
+  --color-ink-3: var(--gis-ink-muted);
+  --color-accent: var(--gis-accent);
+  --color-accent-hover: var(--gis-accent-hover);
+  --color-accent-ink: var(--gis-accent-ink);
+  --color-accent-soft: var(--gis-accent-soft);
+  --color-success: var(--gis-success);
+  --color-success-soft: var(--gis-success-soft);
+  --color-warning: var(--gis-warning);
+  --color-warning-soft: var(--gis-warning-soft);
+  --color-danger: var(--gis-danger);
+  --color-danger-soft: var(--gis-danger-soft);
+  --color-on-accent: var(--gis-on-accent);
+  --color-overlay: var(--gis-overlay);
+}
+
+
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --gis-canvas: #F7F8FA;
+    --gis-canvas: #F6F7F9;
     --gis-surface: #FFFFFF;
-    --gis-surface-subtle: #FAFAFB;
-    --gis-border: #E4E7EC;
-    --gis-border-strong: #D0D5DD;
-    --gis-ink: #18181B;
-    --gis-ink-secondary: #52525B;
-    --gis-ink-muted: #71717A;
+    --gis-surface-raised: #FFFFFF;
+    --gis-surface-subtle: #F2F4F7;
+    --gis-surface-inset: #ECEFF3;
+    --gis-border: #E3E6EB;
+    --gis-border-strong: #CBD2DC;
+    --gis-ink: #14181F;
+    --gis-ink-secondary: #4A5261;
+    --gis-ink-muted: #78818F;
     --gis-accent: #1B4965;
     --gis-accent-hover: #153A50;
+    --gis-accent-ink: #1B4965;
+    --gis-accent-soft: #EAF1F6;
+    --gis-success: #067647;
+    --gis-success-soft: #ECFDF3;
+    --gis-warning: #B54708;
+    --gis-warning-soft: #FFF7E6;
+    --gis-danger: #B42318;
+    --gis-danger-soft: #FEF3F2;
+    --gis-chart-grid: rgba(20, 24, 31, 0.08);
+    --gis-chart-axis: #78818F;
+    --gis-chart-tooltip-bg: #FFFFFF;
+    --gis-on-accent: #FFFFFF;
+    --gis-overlay: rgba(11, 15, 20, 0.45);
   }
 
   html.dark {
     color-scheme: dark;
-    --gis-canvas: #0D1117;
-    --gis-surface: #151B23;
-    --gis-surface-subtle: #1B232E;
-    --gis-border: #26303D;
-    --gis-border-strong: #344152;
-    --gis-ink: #E6EDF3;
-    --gis-ink-secondary: #9BA7B4;
-    --gis-ink-muted: #768390;
+    --gis-canvas: #0B0F14;
+    --gis-surface: #141A21;
+    --gis-surface-raised: #1A222C;
+    --gis-surface-subtle: #1E2733;
+    --gis-surface-inset: #10161D;
+    --gis-border: #273140;
+    --gis-border-strong: #3A4757;
+    --gis-ink: #E8EEF5;
+    --gis-ink-secondary: #A3B0BE;
+    --gis-ink-muted: #7E8B99;
     --gis-accent: #2D6F96;
     --gis-accent-hover: #3A84B0;
+    --gis-accent-ink: #79C0E8;
+    --gis-accent-soft: rgba(76, 155, 199, 0.16);
+    --gis-success: #34D399;
+    --gis-success-soft: rgba(16, 185, 129, 0.14);
+    --gis-warning: #FBBF24;
+    --gis-warning-soft: rgba(245, 158, 11, 0.14);
+    --gis-danger: #FCA5A5;
+    --gis-danger-soft: rgba(239, 68, 68, 0.16);
+    --gis-chart-grid: rgba(232, 238, 245, 0.10);
+    --gis-chart-axis: #7E8B99;
+    --gis-chart-tooltip-bg: #1A222C;
+    --gis-on-accent: #FFFFFF;
+    --gis-overlay: rgba(0, 0, 0, 0.62);
   }
 
   html,
@@ -51,151 +109,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Comprehensive Dark Theme Surface & Ink System (high-contrast scientific observatory palette) */
-html.dark .bg-white,
-html.dark .bg-white\/96,
-html.dark .bg-white\/95,
-html.dark .bg-white\/92 {
-  background-color: #151B23 !important;
-}
-
-html.dark .bg-\[\#F7F8FA\],
-html.dark .bg-\[\#F4F6F8\],
-html.dark .bg-\[\#F4F3EF\],
-html.dark .bg-\[\#F4F3EF\]\/90 {
-  background-color: #0D1117 !important;
-}
-
-html.dark .bg-\[\#FAFAFB\],
-html.dark .bg-\[\#F8FAFC\],
-html.dark .bg-\[\#F4F5F7\],
-html.dark .bg-\[\#F1F3F5\],
-html.dark .bg-\[\#E9EEF3\] {
-  background-color: #1B232E !important;
-}
-
-html.dark .hover\:bg-\[\#FAFAFB\]:hover,
-html.dark .hover\:bg-\[\#F8FAFC\]:hover,
-html.dark .hover\:bg-\[\#F7F8FA\]:hover,
-html.dark .hover\:bg-\[\#F4F5F7\]:hover,
-html.dark .hover\:bg-\[\#F4F3EF\]:hover,
-html.dark .hover\:bg-\[\#F1F5F9\]:hover,
-html.dark .hover\:bg-\[\#EDF1F5\]:hover {
-  background-color: #222C3A !important;
-}
-
-html.dark .border-\[\#E4E7EC\],
-html.dark .border-\[\#DCE2E9\],
-html.dark .border-\[\#EDF1F5\],
-html.dark .border-\[\#F1F3F5\],
-html.dark .border-\[\#DCDAD4\],
-html.dark .border-\[\#E7E5DF\],
-html.dark .border-\[\#ECEAE4\],
-html.dark .border-\[\#E2E8F0\] {
-  border-color: #26303D !important;
-}
-
-html.dark .border-\[\#D0D5DD\],
-html.dark .border-\[\#CBD5E1\] {
-  border-color: #344152 !important;
-}
-
-html.dark .divide-\[\#F1F3F5\] > :not(:last-child),
-html.dark .divide-\[\#EDF1F5\] > :not(:last-child),
-html.dark .divide-\[\#ECEAE4\] > :not(:last-child),
-html.dark .divide-\[\#E4E7EC\] > :not(:last-child),
-html.dark .divide-\[\#DCE2E9\] > :not(:last-child),
-html.dark .divide-\[\#F1F5F9\] > :not(:last-child) {
-  border-color: #26303D !important;
-}
-
-html.dark .text-\[\#18181B\],
-html.dark .text-\[\#111827\],
-html.dark .text-\[\#141413\],
-html.dark .text-\[\#3F3F46\],
-html.dark .text-\[\#334155\] {
-  color: #E6EDF3 !important;
-}
-
-html.dark .text-\[\#52525B\],
-html.dark .text-\[\#52514D\],
-html.dark .text-\[\#475569\],
-html.dark .text-\[\#666560\] {
-  color: #9BA7B4 !important;
-}
-
-html.dark .text-\[\#71717A\],
-html.dark .text-\[\#64748B\],
-html.dark .text-\[\#7A7872\],
-html.dark .text-\[\#8C8A83\],
-html.dark .text-\[\#94A3B8\],
-html.dark .text-\[\#9E9B93\] {
-  color: #7D8B99 !important;
-}
-
-html.dark .text-\[\#1B4965\] {
-  color: #6BB4DE !important;
-}
-
-html.dark .bg-\[\#141413\] {
-  background-color: #2D6F96 !important;
-}
-
-html.dark .bg-\[\#1B4965\] {
-  background-color: #25648A !important;
-}
-
-html.dark .hover\:bg-\[\#153A50\]:hover {
-  background-color: #2F79A6 !important;
-}
-
-html.dark .bg-\[\#E2E8F0\] {
-  background-color: #2B3645 !important;
-}
-
-html.dark .bg-rose-50,
-html.dark .bg-rose-50\/70 {
-  background-color: rgba(190, 18, 60, 0.14) !important;
-}
-
-html.dark .bg-emerald-50,
-html.dark .bg-emerald-50\/70 {
-  background-color: rgba(21, 128, 61, 0.16) !important;
-}
-
-html.dark .bg-amber-50 {
-  background-color: rgba(217, 119, 6, 0.16) !important;
-}
-
-html.dark .border-rose-200,
-html.dark .border-rose-300 {
-  border-color: rgba(244, 63, 94, 0.35) !important;
-}
-
-html.dark .border-emerald-200 {
-  border-color: rgba(52, 211, 153, 0.35) !important;
-}
-
-html.dark .text-rose-700,
-html.dark .text-rose-800,
-html.dark .text-rose-900 {
-  color: #FDA4AF !important;
-}
-
-html.dark .text-emerald-800,
-html.dark .text-emerald-950 {
-  color: #6EE7B7 !important;
-}
-
 html.dark input,
 html.dark select,
 html.dark textarea {
-  color: #E6EDF3;
+  color: var(--gis-ink);
 }
 
 html.dark select option {
-  background-color: #151B23;
-  color: #E6EDF3;
+  background-color: var(--gis-surface);
+  color: var(--gis-ink);
 }
 
 /* Leaflet & Geoman precision workbench adjustments */

@@ -58,10 +58,10 @@ export function AdminSettingsPage() {
   return (
     <div className="max-w-[1360px] mx-auto px-5 lg:px-8 py-5 space-y-5">
       <div>
-        <h1 className="text-[18px] font-semibold tracking-tight text-[#18181B]">
+        <h1 className="text-[18px] font-semibold tracking-tight text-ink">
           {isEn ? 'Accounts & Role Governance' : '账号与角色权限管理'}
         </h1>
-        <p className="text-xs text-[#71717A] mt-0.5">
+        <p className="text-xs text-ink-3 mt-0.5">
           {isEn
             ? 'Assign surveyor, reviewer, and administrator responsibilities across the team (Contract §4.8 GET /users & PATCH /users/{id}).'
             : '维护外业调查员、独立审核员与管理员角色边界及账号启停状态（对接契约 §4.8 GET /users 与 PATCH /users/{id}）。'}
@@ -69,15 +69,15 @@ export function AdminSettingsPage() {
       </div>
 
       {/* Role Responsibility Separation Matrix */}
-      <div className="grid grid-cols-1 md:grid-cols-3 border border-[#E4E7EC] rounded bg-white divide-y md:divide-y-0 md:divide-x divide-[#E4E7EC]">
+      <div className="grid grid-cols-1 md:grid-cols-3 border border-line rounded bg-surface divide-y md:divide-y-0 md:divide-x divide-line">
         <div className="p-4 space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#18181B]">{roleLabel('surveyor')}</span>
-            <span className="font-mono-tabular text-xs text-[#71717A]">
+            <span className="text-xs font-semibold text-ink">{roleLabel('surveyor')}</span>
+            <span className="font-mono-tabular text-xs text-ink-3">
               {roleCounts.surveyor} {isEn ? 'accounts' : '人'}
             </span>
           </div>
-          <p className="text-[11.5px] text-[#52525B] leading-relaxed">
+          <p className="text-[11.5px] text-ink-2 leading-relaxed">
             {isEn
               ? 'Creates survey tasks, batch-imports UAV imagery, runs AI segmentation, edits polygons on satellite basemap, and submits for review.'
               : '负责新建调查任务、批量导入航拍影像、下发模型预测、基于卫星底图修正 7 类多边形并提交审核。'}
@@ -86,12 +86,12 @@ export function AdminSettingsPage() {
 
         <div className="p-4 space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#18181B]">{roleLabel('reviewer')}</span>
-            <span className="font-mono-tabular text-xs text-[#71717A]">
+            <span className="text-xs font-semibold text-ink">{roleLabel('reviewer')}</span>
+            <span className="font-mono-tabular text-xs text-ink-3">
               {roleCounts.reviewer} {isEn ? 'accounts' : '人'}
             </span>
           </div>
-          <p className="text-[11.5px] text-[#52525B] leading-relaxed">
+          <p className="text-[11.5px] text-ink-2 leading-relaxed">
             {isEn
               ? 'Read-only satellite map QC, inspects surveyor modification records and low-confidence parcels, issues Approve / Reject verdicts.'
               : '只读核查卫星底图成果，重点追踪调查员修改记录与低置信度图斑，独立签署通过归档或驳回整改意见。'}
@@ -100,12 +100,12 @@ export function AdminSettingsPage() {
 
         <div className="p-4 space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[#18181B]">{roleLabel('admin')}</span>
-            <span className="font-mono-tabular text-xs text-[#71717A]">
+            <span className="text-xs font-semibold text-ink">{roleLabel('admin')}</span>
+            <span className="font-mono-tabular text-xs text-ink-3">
               {roleCounts.admin} {isEn ? 'accounts' : '人'}
             </span>
           </div>
-          <p className="text-[11.5px] text-[#52525B] leading-relaxed">
+          <p className="text-[11.5px] text-ink-2 leading-relaxed">
             {isEn
               ? 'Receives final approved deliverables with complete custody timestamps, exports archived GIS products, and governs team accounts.'
               : '接收终审归档成品与全链路责任档案（调查员/审核员/修改与审核时间），导出归档成果并管理团队账号权限。'}
@@ -114,14 +114,14 @@ export function AdminSettingsPage() {
       </div>
 
       {/* User Directory Table */}
-      <div className="bg-white border border-[#E4E7EC] rounded overflow-hidden">
-        <div className="px-4 py-3 bg-[#FAFAFB] border-b border-[#E4E7EC] flex items-center justify-between">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#18181B]">
-            <Users className="w-4 h-4 text-[#1B4965]" />
+      <div className="bg-surface border border-line rounded overflow-hidden">
+        <div className="px-4 py-3 bg-subtle border-b border-line flex items-center justify-between">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-ink">
+            <Users className="w-4 h-4 text-accent-ink" />
             <span>{isEn ? 'System Accounts' : '系统成员账号台账'}</span>
           </div>
-          <span className="inline-flex items-center gap-1 text-[11px] text-[#71717A]">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+          <span className="inline-flex items-center gap-1 text-[11px] text-ink-3">
+            <ShieldCheck className="w-3.5 h-3.5 text-success" />
             <span>{isEn ? 'Admin-only access' : '仅管理员可变更角色与启停'}</span>
           </span>
         </div>
@@ -129,7 +129,7 @@ export function AdminSettingsPage() {
         <div className="overflow-x-auto">
           <table className="min-w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="bg-[#FAFAFB] border-b border-[#E4E7EC] text-[11.5px] font-medium text-[#52525B]">
+              <tr className="bg-subtle border-b border-line text-[11.5px] font-medium text-ink-2">
                 <th className="py-2.5 pl-4 pr-3">{isEn ? 'Member' : '成员姓名 / 用户名'}</th>
                 <th className="py-2.5 px-3">{isEn ? 'Role Assignment' : '角色分配'}</th>
                 <th className="py-2.5 px-3">{isEn ? 'Status' : '账号状态'}</th>
@@ -137,21 +137,21 @@ export function AdminSettingsPage() {
                 <th className="py-2.5 pl-3 pr-4 text-right">{isEn ? 'Action' : '操作'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F1F3F5]">
+            <tbody className="divide-y divide-line">
               {users.map((u) => {
                 const isSelf = u.id === currentUser?.id;
                 return (
-                  <tr key={u.id} className="hover:bg-[#FAFAFB]">
+                  <tr key={u.id} className="hover:bg-subtle">
                     <td className="py-3 pl-4 pr-3">
-                      <div className="font-medium text-[#18181B]">
+                      <div className="font-medium text-ink">
                         {u.display_name ?? u.username}
                         {isSelf && (
-                          <span className="ml-2 text-[11px] font-mono-tabular text-[#1B4965]">
+                          <span className="ml-2 text-[11px] font-mono-tabular text-accent-ink">
                             ({isEn ? 'You' : '当前账号'})
                           </span>
                         )}
                       </div>
-                      <div className="font-mono-tabular text-[11px] text-[#71717A]">
+                      <div className="font-mono-tabular text-[11px] text-ink-3">
                         {u.username} · {u.id}
                       </div>
                     </td>
@@ -167,7 +167,7 @@ export function AdminSettingsPage() {
                             role: e.target.value as Role,
                           })
                         }
-                        className="h-7 px-2 text-xs bg-white border border-[#D0D5DD] rounded text-[#18181B] focus:outline-none focus:border-[#1B4965] disabled:opacity-55 cursor-pointer"
+                        className="h-7 px-2 text-xs bg-surface border border-line-strong rounded text-ink focus:outline-none focus:border-accent disabled:opacity-55 cursor-pointer"
                       >
                         {ROLE_OPTIONS.map((r) => (
                           <option key={r} value={r}>
@@ -180,14 +180,14 @@ export function AdminSettingsPage() {
                     <td className="py-3 px-3 whitespace-nowrap">
                       <span
                         className={`text-xs font-medium ${
-                          u.is_active ? 'text-emerald-700' : 'text-rose-700'
+                          u.is_active ? 'text-success' : 'text-danger'
                         }`}
                       >
                         {u.is_active ? (isEn ? 'Active' : '正常启用') : isEn ? 'Disabled' : '已停用'}
                       </span>
                     </td>
 
-                    <td className="py-3 px-3 font-mono-tabular text-[#52525B] whitespace-nowrap">
+                    <td className="py-3 px-3 font-mono-tabular text-ink-2 whitespace-nowrap">
                       {formatDate(u.created_at)}
                     </td>
 
@@ -201,7 +201,7 @@ export function AdminSettingsPage() {
                             is_active: !u.is_active,
                           })
                         }
-                        className="h-7 px-2.5 text-xs border border-[#D0D5DD] rounded text-[#3F3F46] hover:bg-[#F4F5F7] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                        className="h-7 px-2.5 text-xs border border-line-strong rounded text-ink-2 hover:bg-subtle disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                         title={isSelf ? '不能停用当前登录的自身账号' : undefined}
                       >
                         {u.is_active ? (isEn ? 'Disable' : '停用账号') : isEn ? 'Enable' : '重新启用'}

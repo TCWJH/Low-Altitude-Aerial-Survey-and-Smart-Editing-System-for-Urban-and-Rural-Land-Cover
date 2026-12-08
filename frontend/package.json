@@ -10,6 +10,7 @@
     "clean": "rm -rf dist server.js",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check:colors": "node scripts/check-colors.mjs",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

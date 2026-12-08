@@ -5,6 +5,7 @@ import { MapContainer, TileLayer, ImageOverlay, useMap } from 'react-leaflet';
 import type { MultiPolygon, Polygon } from 'geojson';
 import { LAND_COVER_MAP } from '../../constants/landCover';
 import { useUiStore } from '../../stores/uiStore';
+import { chartTheme, isDarkTheme } from '../../utils/chartTheme';
 import type { BBox, ImageItem, PolygonFeature } from '../../types/api';
 import {
   bboxCenterLatLng,
@@ -16,6 +17,23 @@ import {
 
 export type MapToolMode = 'select' | 'draw' | 'move' | 'erase';
 export type BasemapId = 'carto' | 'osm' | 'satellite' | 'offline';
+
+let mapTokensCache: { dark: boolean; ink: string; accent: string; danger: string } | null = null;
+
+function mapTokens() {
+  const dark = isDarkTheme();
+  if (!mapTokensCache || mapTokensCache.dark !== dark) {
+    const theme = chartTheme();
+    const css = getComputedStyle(document.documentElement);
+    mapTokensCache = {
+      dark,
+      ink: theme.ink,
+      accent: theme.accent,
+      danger: css.getPropertyValue('--gis-danger').trim(),
+    };
+  }
+  return mapTokensCache;
+}
 
 export interface MapCommandHandle {
   zoomIn: () => void;
@@ -103,6 +121,8 @@ function OfflineSurveyGridLayer({ active, isDark }: { active: boolean; isDark: b
   useEffect(() => {
     if (!active) return;
 
+    const palette = chartTheme();
+
     const GridLayer = L.GridLayer.extend({
       createTile(coords: L.Coords) {
         const tile = document.createElement('canvas');
@@ -111,10 +131,10 @@ function OfflineSurveyGridLayer({ active, isDark }: { active: boolean; isDark: b
         tile.height = size.y;
         const ctx = tile.getContext('2d');
         if (ctx) {
-          ctx.fillStyle = isDark ? '#0F141C' : '#EEF2F6';
+          ctx.fillStyle = palette.surfaceSubtle;
           ctx.fillRect(0, 0, size.x, size.y);
 
-          ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.22)';
+          ctx.strokeStyle = palette.grid;
           ctx.lineWidth = 1;
           for (let p = 64; p < size.x; p += 64) {
             ctx.beginPath();
@@ -125,10 +145,10 @@ function OfflineSurveyGridLayer({ active, isDark }: { active: boolean; isDark: b
             ctx.stroke();
           }
 
-          ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.26)' : 'rgba(100, 116, 139, 0.35)';
+          ctx.strokeStyle = palette.border;
           ctx.strokeRect(0.5, 0.5, size.x - 1, size.y - 1);
 
-          ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.55)' : 'rgba(100, 116, 139, 0.45)';
+          ctx.fillStyle = palette.inkMuted;
           ctx.font = '10px "IBM Plex Mono", monospace';
           ctx.fillText(`Z${coords.z} · ${coords.x},${coords.y}`, 8, 16);
         }
@@ -165,13 +185,14 @@ function resolvePolygonStyle(
   const meta = LAND_COVER_MAP[feature.properties.class_id];
   const highlighted = state.selected || state.batchSelected;
   const opacity = state.vectorOpacity;
+  const tokens = mapTokens();
   return {
     color: state.eraseHover
-      ? '#BE123C'
+      ? tokens.danger
       : highlighted
-        ? '#0F172A'
+        ? tokens.ink
         : state.lowConfidence
-          ? '#DC2626'
+          ? tokens.danger
           : meta.borderColor,
     weight: highlighted
       ? 2.6
@@ -187,7 +208,7 @@ function resolvePolygonStyle(
       : state.lowConfidence && !highlighted
         ? '5 4'
         : undefined,
-    fillColor: state.eraseHover ? '#E11D48' : meta.color,
+    fillColor: state.eraseHover ? tokens.danger : meta.color,
     fillOpacity: highlighted
       ? Math.min(0.82, opacity + 0.16)
       : state.hovered
@@ -221,10 +242,11 @@ function GeomanVectorController({
   onEraseFeature,
   onInvalidGeometry,
   commandRef,
+  isDark,
 }: Omit<
   GisMapCanvasProps,
   'images' | 'imagePreviews' | 'basemap' | 'showOrtho' | 'orthoOpacity' | 'onBasemapFallback'
->) {
+> & { isDark: boolean }) {
   const map = useMap();
   const groupRef = useRef<L.FeatureGroup | null>(null);
   const layersByIdRef = useRef<Map<string, L.Polygon>>(new Map());
@@ -389,19 +411,20 @@ function GeomanVectorController({
     map.on('pm:create', handlePmCreate as L.LeafletEventHandlerFn);
 
     if (canEdit && toolMode === 'draw') {
+      const accent = mapTokens().accent;
       map.pm.enableDraw('Polygon', {
         snappable: true,
         snapDistance: 12,
         allowSelfIntersection: false,
         finishOn: 'dblclick',
         pathOptions: {
-          color: '#1B4965',
+          color: accent,
           weight: 2,
-          fillColor: '#1B4965',
+          fillColor: accent,
           fillOpacity: 0.18,
         },
-        templineStyle: { color: '#1B4965', weight: 2, radius: 4 },
-        hintlineStyle: { color: '#1B4965', weight: 1.5, dashArray: [5, 5] },
+        templineStyle: { color: accent, weight: 2, radius: 4 },
+        hintlineStyle: { color: accent, weight: 1.5, dashArray: [5, 5] },
       });
     } else if (map.pm.globalDrawModeEnabled()) {
       map.pm.disableDraw();
@@ -499,7 +522,7 @@ function GeomanVectorController({
       layer.on('pm:edit', () => bindGeometryCommit('调整多边形顶点边界'));
       layer.on('pm:dragend', () => bindGeometryCommit('平移多边形位置'));
     }
-  }, [features]);
+  }, [features, isDark]);
 
   // 只更新样式：选中、勾选、悬停、透明度、低置信度高亮都不需要重建图层
   useEffect(() => {
@@ -529,6 +552,7 @@ function GeomanVectorController({
     canEdit,
     vectorOpacity,
     highlightLowConfidence,
+    isDark,
   ]);
 
   // 顶点编辑只挂在"单选"的那一个图层上；切换选择时先把其他图层的编辑态关掉，
@@ -648,6 +672,7 @@ export function GisMapCanvas(props: GisMapCanvasProps) {
         onEraseFeature={props.onEraseFeature}
         onInvalidGeometry={props.onInvalidGeometry}
         commandRef={props.commandRef}
+        isDark={isDark}
       />
     </MapContainer>
   );

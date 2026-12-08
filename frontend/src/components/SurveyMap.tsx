@@ -9,6 +9,10 @@ import { useI18n } from '../i18n/translations';
 import type { BBox, ImageItem, Task } from '../types/api';
 import { bboxToLeafletBounds } from '../utils/geo';
 
+function token(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
 function Scene({ image, onPreviewError }: { image: ImageItem; onPreviewError?: () => void }) {
   const [preview, setPreview] = useState<{ image: ImageItem; url: string }>();
   const url = preview?.image === image ? preview.url : '';
@@ -25,7 +29,7 @@ function Scene({ image, onPreviewError }: { image: ImageItem; onPreviewError?: (
   return <>
     {url && <ImageOverlay url={url} bounds={bboxToLeafletBounds(image.bbox)} opacity={0.85}
       eventHandlers={onPreviewError ? { error: onPreviewError } : undefined} />}
-    <Rectangle bounds={bboxToLeafletBounds(image.bbox)} interactive={false} pathOptions={{ color: '#64748b', weight: 1, dashArray: '5 5', fill: false }} />
+    <Rectangle bounds={bboxToLeafletBounds(image.bbox)} interactive={false} pathOptions={{ color: token('--gis-ink-muted'), weight: 1, dashArray: '5 5', fill: false }} />
   </>;
 }
 
@@ -55,9 +59,9 @@ export function SurveyMap({ task, children, onPoint, focus, focusPoint, scene }:
   const sceneId = scene?.id;
   const handlePreviewError = useCallback(() => setFailedScene(sceneId), [sceneId]);
   const bounds: BBox | undefined = scene?.bbox ?? task.bbox ?? images.data?.items[0]?.bbox;
-  if (!bounds) return <p className="p-4 text-sm text-slate-600">{english ? 'No georeferenced imagery is available.' : '尚无可定位的影像。'}</p>;
+  if (!bounds) return <p className="p-4 text-sm text-ink-2">{english ? 'No georeferenced imagery is available.' : '尚无可定位的影像。'}</p>;
   return <div>
-    {(images.isError || (scene && failedScene === scene.id)) && <p className="py-2 text-sm text-red-700" role="alert">
+    {(images.isError || (scene && failedScene === scene.id)) && <p className="py-2 text-sm text-danger" role="alert">
       {english ? 'The imagery preview could not load. Refresh to retry.' : '影像底图加载失败，可刷新重试。'}
     </p>}
     <div className="relative">
@@ -66,7 +70,7 @@ export function SurveyMap({ task, children, onPoint, focus, focusPoint, scene }:
       </button>
     <MapContainer key={sceneId} ref={mapRef} bounds={bboxToLeafletBounds(bounds)} boundsOptions={{ padding: [14,14], animate:false }} maxZoom={23}
       zoomSnap={0.25} zoomAnimation={false} fadeAnimation={false} markerZoomAnimation={false}
-      doubleClickZoom={!onPoint} className="survey-imagery-map relative z-0 h-[410px] w-full rounded border border-slate-200"
+      doubleClickZoom={!onPoint} className="survey-imagery-map relative z-0 h-[410px] w-full rounded border border-line"
       style={{ cursor: onPoint ? 'crosshair' : undefined }}>
       {scene ? <Scene key={scene.id} image={scene} onPreviewError={handlePreviewError} />
         : images.data?.items.map((image) => <Scene key={image.id} image={image} />)}

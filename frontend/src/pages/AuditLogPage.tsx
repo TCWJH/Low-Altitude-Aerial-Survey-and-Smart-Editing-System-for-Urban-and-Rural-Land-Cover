@@ -10,10 +10,10 @@ function formatDateTime(iso: string | null | undefined): string {
 }
 
 function statusTone(status: number | null): string {
-  if (status === null) return 'text-slate-500';
-  if (status >= 500) return 'text-rose-600';
-  if (status >= 400) return 'text-amber-600';
-  return 'text-emerald-600';
+  if (status === null) return 'text-ink-3';
+  if (status >= 500) return 'text-danger';
+  if (status >= 400) return 'text-warning';
+  return 'text-success';
 }
 
 /**
@@ -44,7 +44,7 @@ export function AuditLogPage() {
 
   if (user?.role !== 'admin') {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-slate-500">
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-sm text-ink-3">
         审计日志仅管理员可见。
       </div>
     );
@@ -57,12 +57,12 @@ export function AuditLogPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-6">
       <header className="mb-4">
-        <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-800">
-          <History className="h-5 w-5 text-slate-500" />
+        <h1 className="flex items-center gap-2 text-xl font-semibold text-ink">
+          <History className="h-5 w-5 text-ink-3" />
           审计日志
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          记录所有写操作与失败请求。按动作前缀（如 <code className="rounded bg-slate-100 px-1">tasks.</code>）或账号过滤。
+        <p className="mt-1 text-sm text-ink-3">
+          记录所有写操作与失败请求。按动作前缀（如 <code className="rounded bg-inset px-1">tasks.</code>）或账号过滤。
         </p>
       </header>
 
@@ -78,17 +78,17 @@ export function AuditLogPage() {
           value={action}
           onChange={(event) => setAction(event.target.value)}
           placeholder="动作前缀，如 tasks.create / polygons."
-          className="w-64 rounded-lg border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-sky-400"
+          className="w-64 rounded-lg border border-line px-3 py-1.5 text-sm outline-none focus:border-accent"
         />
         <input
           value={actor}
           onChange={(event) => setActor(event.target.value)}
           placeholder="账号，如 surveyor1"
-          className="w-48 rounded-lg border border-slate-200 px-3 py-1.5 text-sm outline-none focus:border-sky-400"
+          className="w-48 rounded-lg border border-line px-3 py-1.5 text-sm outline-none focus:border-accent"
         />
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white hover:bg-slate-900"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm text-on-accent hover:bg-accent-hover"
         >
           <Search className="h-4 w-4" />
           查询
@@ -102,22 +102,22 @@ export function AuditLogPage() {
               setApplied({});
               setPage(1);
             }}
-            className="text-sm text-slate-500 underline"
+            className="text-sm text-ink-3 underline"
           >
             清除过滤
           </button>
         )}
-        <span className="ml-auto text-xs text-slate-400">共 {total} 条</span>
+        <span className="ml-auto text-xs text-ink-3">共 {total} 条</span>
       </form>
 
       {logs.isLoading ? (
-        <p className="py-16 text-center text-sm text-slate-500">加载中…</p>
+        <p className="py-16 text-center text-sm text-ink-3">加载中…</p>
       ) : items.length === 0 ? (
-        <p className="py-16 text-center text-sm text-slate-500">没有匹配的审计记录</p>
+        <p className="py-16 text-center text-sm text-ink-3">没有匹配的审计记录</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+            <thead className="bg-subtle text-left text-xs uppercase text-ink-3">
               <tr>
                 <th className="px-4 py-2.5 font-medium">时间</th>
                 <th className="px-4 py-2.5 font-medium">账号</th>
@@ -130,25 +130,25 @@ export function AuditLogPage() {
             </thead>
             <tbody>
               {items.map((log) => (
-                <tr key={log.id} className="border-t border-slate-100 align-top">
-                  <td className="whitespace-nowrap px-4 py-2.5 text-slate-600">{formatDateTime(log.at)}</td>
-                  <td className="px-4 py-2.5 text-slate-700">{log.actor_username ?? '—'}</td>
-                  <td className="px-4 py-2.5 font-mono text-xs text-slate-700">{log.action}</td>
-                  <td className="px-4 py-2.5 text-xs text-slate-500">
+                <tr key={log.id} className="border-t border-line align-top">
+                  <td className="whitespace-nowrap px-4 py-2.5 text-ink-2">{formatDateTime(log.at)}</td>
+                  <td className="px-4 py-2.5 text-ink-2">{log.actor_username ?? '—'}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs text-ink-2">{log.action}</td>
+                  <td className="px-4 py-2.5 text-xs text-ink-3">
                     {log.target_type ?? '—'}
                     {log.target_id ? <div className="font-mono text-[11px]">{log.target_id.slice(0, 8)}…</div> : null}
                   </td>
                   <td className={`px-4 py-2.5 font-mono text-xs ${statusTone(log.status)}`}>{log.status ?? '—'}</td>
-                  <td className="px-4 py-2.5 text-xs text-slate-500">{log.ip ?? '—'}</td>
+                  <td className="px-4 py-2.5 text-xs text-ink-3">{log.ip ?? '—'}</td>
                   <td className="max-w-[22rem] px-4 py-2.5">
                     <span
-                      className="block truncate font-mono text-[11px] text-slate-500"
+                      className="block truncate font-mono text-[11px] text-ink-3"
                       title={log.detail ? JSON.stringify(log.detail) : ''}
                     >
                       {log.detail ? JSON.stringify(log.detail) : '—'}
                     </span>
                     {log.request_id ? (
-                      <span className="text-[11px] text-slate-400">req {log.request_id.slice(0, 8)}…</span>
+                      <span className="text-[11px] text-ink-3">req {log.request_id.slice(0, 8)}…</span>
                     ) : null}
                   </td>
                 </tr>
@@ -159,7 +159,7 @@ export function AuditLogPage() {
       )}
 
       {totalPages > 1 && (
-        <div className="mt-4 flex items-center justify-between text-sm text-slate-500">
+        <div className="mt-4 flex items-center justify-between text-sm text-ink-3">
           <span>
             第 {page}/{totalPages} 页
           </span>
@@ -168,7 +168,7 @@ export function AuditLogPage() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-40"
+              className="rounded-lg border border-line px-3 py-1 disabled:opacity-40"
             >
               上一页
             </button>
@@ -176,7 +176,7 @@ export function AuditLogPage() {
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-slate-200 px-3 py-1 disabled:opacity-40"
+              className="rounded-lg border border-line px-3 py-1 disabled:opacity-40"
             >
               下一页
             </button>

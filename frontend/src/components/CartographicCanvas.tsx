@@ -95,6 +95,22 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+let cartoPaletteCache: { theme: ThemeMode; base: string; markerFill: string; markerStroke: string } | null = null;
+
+function cartoPalette(theme: ThemeMode) {
+  if (!cartoPaletteCache || cartoPaletteCache.theme !== theme) {
+    const css = getComputedStyle(document.documentElement);
+    const read = (name: string) => css.getPropertyValue(name).trim();
+    cartoPaletteCache = {
+      theme,
+      base: read('--gis-canvas'),
+      markerFill: read('--gis-surface'),
+      markerStroke: read('--gis-ink'),
+    };
+  }
+  return cartoPaletteCache;
+}
+
 export function CartographicCanvas({
   activeClassId,
   onHoverClassChange,
@@ -179,6 +195,7 @@ export function CartographicCanvas({
     const draw = (now: number) => {
       const t = prefersReduced ? 0 : (now - startTime) * 0.00035;
       const isDark = themeRef.current === 'dark';
+      const palette = cartoPalette(themeRef.current);
 
       const lerp = prefersReduced ? 1 : 0.14;
       pointer.x += (pointer.targetX - pointer.x) * lerp;
@@ -190,7 +207,7 @@ export function CartographicCanvas({
       ctx.scale(dpr, dpr);
 
       // Base drafting surface (light warm mineral vs dark slate cartographic plate)
-      ctx.fillStyle = isDark ? '#0F141C' : '#F4F3EF';
+      ctx.fillStyle = palette.base;
       ctx.fillRect(0, 0, width, height);
 
       const px = pointer.inside && !prefersReduced ? ((pointer.x / Math.max(1, width)) - 0.5) * -10 : 0;
@@ -322,8 +339,8 @@ export function CartographicCanvas({
         ctx.setLineDash([]);
 
         if (g > 0.55) {
-          ctx.fillStyle = isDark ? '#0F141C' : '#FFFFFF';
-          ctx.strokeStyle = isDark ? '#F1F5F9' : '#141413';
+          ctx.fillStyle = palette.markerFill;
+          ctx.strokeStyle = palette.markerStroke;
           ctx.lineWidth = 1.1;
           for (const [ux, uy] of parcel.pts) {
             const sx = padX + ux * fieldW + px;
@@ -377,7 +394,7 @@ export function CartographicCanvas({
           const meta = LAND_COVER_MAP[hoveredParcel.classId];
           ctx.fillStyle = meta.color;
           ctx.fillRect(tagX, tagY + 7, 7, 7);
-          ctx.strokeStyle = isDark ? '#F1F5F9' : meta.borderColor;
+          ctx.strokeStyle = isDark ? palette.markerStroke : meta.borderColor;
           ctx.lineWidth = 0.8;
           ctx.strokeRect(tagX, tagY + 7, 7, 7);
 

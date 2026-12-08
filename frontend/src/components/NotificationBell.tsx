@@ -79,13 +79,13 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={handleOpenToggle}
-        className="relative inline-flex items-center justify-center w-8 h-8 rounded hover:bg-[#F1F3F5] text-[#52525B] hover:text-[#18181B] transition-colors cursor-pointer"
+        className="relative inline-flex items-center justify-center w-8 h-8 rounded hover:bg-subtle text-ink-2 hover:text-ink transition-colors cursor-pointer"
         title="通知"
         aria-label="通知"
       >
         <Bell className="w-4 h-4" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-0.5 inline-flex items-center justify-center rounded-full bg-rose-600 text-white text-[9.5px] font-medium leading-none">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-0.5 inline-flex items-center justify-center rounded-full bg-danger text-on-accent text-[9.5px] font-medium leading-none">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -94,9 +94,9 @@ export function NotificationBell() {
       {open && (
         <>
           <div className="fixed inset-0 z-[1390]" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className="absolute right-0 top-10 z-[1400] w-[320px] bg-white border border-[#E4E7EC] rounded-md shadow-xl overflow-hidden">
-            <div className="px-3.5 py-2.5 border-b border-[#E4E7EC] flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#18181B]">通知</span>
+          <div className="absolute right-0 top-10 z-[1400] w-[320px] bg-surface border border-line rounded-md shadow-[var(--gis-shadow-[var(--gis-shadow-lg)])] overflow-hidden">
+            <div className="px-3.5 py-2.5 border-b border-line flex items-center justify-between">
+              <span className="text-xs font-semibold text-ink">通知</span>
               {unread > 0 && (
                 <button
                   type="button"
@@ -105,7 +105,7 @@ export function NotificationBell() {
                       queryClient.invalidateQueries({ queryKey: ['notifications', user.id] });
                     });
                   }}
-                  className="text-[11px] text-[#1B4965] hover:underline cursor-pointer"
+                  className="text-[11px] text-accent-ink hover:underline cursor-pointer"
                 >
                   全部已读
                 </button>
@@ -113,29 +113,29 @@ export function NotificationBell() {
             </div>
             <div className="max-h-[320px] overflow-y-auto">
               {items.length === 0 ? (
-                <div className="px-3.5 py-8 text-center text-xs text-[#A1A1AA]">暂无通知</div>
+                <div className="px-3.5 py-8 text-center text-xs text-ink-3">暂无通知</div>
               ) : (
                 items.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => handleItemClick(item)}
-                    className={`w-full text-left px-3.5 py-2.5 border-b border-[#F1F3F5] hover:bg-[#F7F8FA] transition-colors cursor-pointer ${
-                      item.read ? '' : 'bg-[#F0F7FB]'
+                    className={`w-full text-left px-3.5 py-2.5 border-b border-line hover:bg-subtle transition-colors cursor-pointer ${
+                      item.read ? '' : 'bg-accent-soft'
                     }`}
                   >
                     <div className="flex items-start gap-2">
                       <span
                         className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${
-                          item.read ? 'bg-transparent' : 'bg-[#1B4965]'
+                          item.read ? 'bg-transparent' : 'bg-accent'
                         }`}
                         aria-hidden="true"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs text-[#3F3F46] leading-relaxed break-words">
+                        <div className="text-xs text-ink-2 leading-relaxed break-words">
                           {item.message}
                         </div>
-                        <div className="mt-0.5 text-[10.5px] font-mono-tabular text-[#A1A1AA]">
+                        <div className="mt-0.5 text-[10.5px] font-mono-tabular text-ink-3">
                           {formatTime(item.created_at)}
                         </div>
                       </div>

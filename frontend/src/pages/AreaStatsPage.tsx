@@ -30,6 +30,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useToastStore } from '../stores/toastStore';
 import { useUiStore } from '../stores/uiStore';
 import { ApiError, type ExportCrs, type ExportFormat, type Stats, type Task } from '../types/api';
+import { chartTheme, watchTheme } from '../utils/chartTheme';
 
 type ViewMode = 'single' | 'compare';
 type AreaUnit = 'mu' | 'm2';
@@ -177,137 +178,146 @@ export function AreaStatsPage() {
   useEffect(() => {
     if (viewMode !== 'single' || !activeStats) return;
 
-    const textColor = theme === 'dark' ? '#CBD5E1' : '#334155';
-    const mutedColor = theme === 'dark' ? '#94A3B8' : '#64748B';
-    const splitLineColor = theme === 'dark' ? '#243042' : '#EEF1F4';
-    const tooltipBg = theme === 'dark' ? '#161D29' : '#FFFFFF';
-    const tooltipBorder = theme === 'dark' ? '#2A3648' : '#E2E8F0';
     const unitLabel = unit === 'mu' ? t('unit_mu') : t('unit_m2');
 
-    if (barChartElRef.current) {
-      if (!barChartRef.current) {
-        barChartRef.current = echarts.init(barChartElRef.current);
-      }
-      const chart = barChartRef.current;
-      const items = activeStats.items;
-      chart.setOption({
-        animationDuration: 300,
-        tooltip: {
-          trigger: 'axis',
-          axisPointer: { type: 'shadow' },
-          backgroundColor: tooltipBg,
-          borderColor: tooltipBorder,
-          textStyle: { color: textColor, fontSize: 12 },
-          formatter: (params: unknown) => {
-            const list = Array.isArray(params) ? params : [params];
-            const idx = (list[0] as { dataIndex?: number })?.dataIndex ?? 0;
-            const row = items[idx];
-            if (!row) return '';
-            const meta = LAND_COVER_MAP[row.class_id];
-            return [
-              `<div style="font-weight:600;margin-bottom:4px;"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${meta.color};margin-right:6px;"></span>${classLabel(row.class_id)}</div>`,
-              `<div>${t('col_area_mu')}: <b>${formatAreaMu(row.area_mu)}</b></div>`,
-              `<div>${t('col_area_m2')}: <b>${formatAreaM2(row.area_m2)}</b></div>`,
-              `<div>${t('col_count')}: <b>${row.polygon_count}</b> · ${formatPercent(row.ratio)}</div>`,
-            ].join('');
-          },
-        },
-        grid: { left: 56, right: 24, top: 20, bottom: 32 },
-        xAxis: {
-          type: 'category',
-          data: items.map((i) => classLabel(i.class_id)),
-          axisLine: { lineStyle: { color: splitLineColor } },
-          axisTick: { show: false },
-          axisLabel: { color: textColor, fontSize: 11.5 },
-        },
-        yAxis: {
-          type: 'value',
-          name: unitLabel,
-          nameTextStyle: { color: mutedColor, fontSize: 11, padding: [0, 0, 0, -10] },
-          axisLabel: { color: mutedColor, fontSize: 11 },
-          splitLine: { lineStyle: { color: splitLineColor } },
-        },
-        series: [
-          {
-            type: 'bar',
-            barMaxWidth: 34,
-            data: items.map((i) => ({
-              value: unit === 'mu' ? i.area_mu : i.area_m2,
-              itemStyle: {
-                color: LAND_COVER_MAP[i.class_id].color,
-                borderRadius: [3, 3, 0, 0],
-              },
-            })),
-            label: {
-              show: true,
-              position: 'top',
-              color: mutedColor,
-              fontSize: 10.5,
-              formatter: (p: { dataIndex: number }) => {
-                const ratio = items[p.dataIndex]?.ratio ?? 0;
-                return ratio >= 0.01 ? `${(ratio * 100).toFixed(1)}%` : '';
-              },
-            },
-          },
-        ],
-      });
-    }
+    const render = () => {
+      const ct = chartTheme();
+      const textColor = ct.ink;
+      const mutedColor = ct.inkMuted;
+      const splitLineColor = ct.grid;
+      const axisLineColor = ct.border;
+      const tooltipBg = ct.tooltipBg;
+      const tooltipBorder = ct.border;
+      const pieBorderColor = ct.surface;
 
-    if (pieChartElRef.current) {
-      if (!pieChartRef.current) {
-        pieChartRef.current = echarts.init(pieChartElRef.current);
+      if (barChartElRef.current) {
+        if (!barChartRef.current) {
+          barChartRef.current = echarts.init(barChartElRef.current);
+        }
+        const chart = barChartRef.current;
+        const items = activeStats.items;
+        chart.setOption({
+          animationDuration: 300,
+          tooltip: {
+            trigger: 'axis',
+            axisPointer: { type: 'shadow' },
+            backgroundColor: tooltipBg,
+            borderColor: tooltipBorder,
+            textStyle: { color: textColor, fontSize: 12 },
+            formatter: (params: unknown) => {
+              const list = Array.isArray(params) ? params : [params];
+              const idx = (list[0] as { dataIndex?: number })?.dataIndex ?? 0;
+              const row = items[idx];
+              if (!row) return '';
+              const meta = LAND_COVER_MAP[row.class_id];
+              return [
+                `<div style="font-weight:600;margin-bottom:4px;"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${meta.color};margin-right:6px;"></span>${classLabel(row.class_id)}</div>`,
+                `<div>${t('col_area_mu')}: <b>${formatAreaMu(row.area_mu)}</b></div>`,
+                `<div>${t('col_area_m2')}: <b>${formatAreaM2(row.area_m2)}</b></div>`,
+                `<div>${t('col_count')}: <b>${row.polygon_count}</b> · ${formatPercent(row.ratio)}</div>`,
+              ].join('');
+            },
+          },
+          grid: { left: 56, right: 24, top: 20, bottom: 32 },
+          xAxis: {
+            type: 'category',
+            data: items.map((i) => classLabel(i.class_id)),
+            axisLine: { lineStyle: { color: axisLineColor } },
+            axisTick: { show: false },
+            axisLabel: { color: textColor, fontSize: 11.5 },
+          },
+          yAxis: {
+            type: 'value',
+            name: unitLabel,
+            nameTextStyle: { color: mutedColor, fontSize: 11, padding: [0, 0, 0, -10] },
+            axisLabel: { color: mutedColor, fontSize: 11 },
+            splitLine: { lineStyle: { color: splitLineColor } },
+          },
+          series: [
+            {
+              type: 'bar',
+              barMaxWidth: 34,
+              data: items.map((i) => ({
+                value: unit === 'mu' ? i.area_mu : i.area_m2,
+                itemStyle: {
+                  color: LAND_COVER_MAP[i.class_id].color,
+                  borderRadius: [3, 3, 0, 0],
+                },
+              })),
+              label: {
+                show: true,
+                position: 'top',
+                color: mutedColor,
+                fontSize: 10.5,
+                formatter: (p: { dataIndex: number }) => {
+                  const ratio = items[p.dataIndex]?.ratio ?? 0;
+                  return ratio >= 0.01 ? `${(ratio * 100).toFixed(1)}%` : '';
+                },
+              },
+            },
+          ],
+        });
       }
-      const chart = pieChartRef.current;
-      const nonZero = activeStats.items.filter((i) => i.area_m2 > 0);
-      chart.setOption({
-        animationDuration: 300,
-        tooltip: {
-          trigger: 'item',
-          backgroundColor: tooltipBg,
-          borderColor: tooltipBorder,
-          textStyle: { color: textColor, fontSize: 12 },
-          formatter: (p: { data?: { classId: number; areaMu: number; areaM2: number; ratio: number } }) => {
-            const d = p.data;
-            if (!d) return '';
-            const cid = d.classId as Stats['items'][number]['class_id'];
-            return `<div style="font-weight:600;margin-bottom:4px;">${classLabel(cid)}</div><div>${formatAreaMu(d.areaMu)} ${t('unit_mu')} (${formatPercent(d.ratio)})</div>`;
-          },
-        },
-        legend: {
-          bottom: 4,
-          itemWidth: 10,
-          itemHeight: 10,
-          textStyle: { color: mutedColor, fontSize: 11 },
-        },
-        series: [
-          {
-            type: 'pie',
-            radius: ['46%', '70%'],
-            center: ['50%', '43%'],
-            avoidLabelOverlap: true,
-            itemStyle: {
-              borderColor: theme === 'dark' ? '#141B25' : '#FFFFFF',
-              borderWidth: 2,
+
+      if (pieChartElRef.current) {
+        if (!pieChartRef.current) {
+          pieChartRef.current = echarts.init(pieChartElRef.current);
+        }
+        const chart = pieChartRef.current;
+        const nonZero = activeStats.items.filter((i) => i.area_m2 > 0);
+        chart.setOption({
+          animationDuration: 300,
+          tooltip: {
+            trigger: 'item',
+            backgroundColor: tooltipBg,
+            borderColor: tooltipBorder,
+            textStyle: { color: textColor, fontSize: 12 },
+            formatter: (p: { data?: { classId: number; areaMu: number; areaM2: number; ratio: number } }) => {
+              const d = p.data;
+              if (!d) return '';
+              const cid = d.classId as Stats['items'][number]['class_id'];
+              return `<div style="font-weight:600;margin-bottom:4px;">${classLabel(cid)}</div><div>${formatAreaMu(d.areaMu)} ${t('unit_mu')} (${formatPercent(d.ratio)})</div>`;
             },
-            label: {
-              show: true,
-              color: textColor,
-              fontSize: 11,
-              formatter: '{b} {d}%',
-            },
-            data: nonZero.map((i) => ({
-              name: classLabel(i.class_id),
-              value: i.area_m2,
-              classId: i.class_id,
-              areaMu: i.area_mu,
-              areaM2: i.area_m2,
-              ratio: i.ratio,
-              itemStyle: { color: LAND_COVER_MAP[i.class_id].color },
-            })),
           },
-        ],
-      });
-    }
+          legend: {
+            bottom: 4,
+            itemWidth: 10,
+            itemHeight: 10,
+            textStyle: { color: mutedColor, fontSize: 11 },
+          },
+          series: [
+            {
+              type: 'pie',
+              radius: ['46%', '70%'],
+              center: ['50%', '43%'],
+              avoidLabelOverlap: true,
+              itemStyle: {
+                borderColor: pieBorderColor,
+                borderWidth: 2,
+              },
+              label: {
+                show: true,
+                color: textColor,
+                fontSize: 11,
+                formatter: '{b} {d}%',
+              },
+              data: nonZero.map((i) => ({
+                name: classLabel(i.class_id),
+                value: i.area_m2,
+                classId: i.class_id,
+                areaMu: i.area_mu,
+                areaM2: i.area_m2,
+                ratio: i.ratio,
+                itemStyle: { color: LAND_COVER_MAP[i.class_id].color },
+              })),
+            },
+          ],
+        });
+      }
+    };
+
+    render();
+    const unsubscribe = watchTheme(render);
 
     const handleResize = () => {
       barChartRef.current?.resize();
@@ -315,6 +325,7 @@ export function AreaStatsPage() {
     };
     window.addEventListener('resize', handleResize);
     return () => {
+      unsubscribe();
       window.removeEventListener('resize', handleResize);
     };
   }, [activeStats, classLabel, lang, t, theme, unit, viewMode]);
@@ -323,64 +334,73 @@ export function AreaStatsPage() {
   useEffect(() => {
     if (viewMode !== 'compare' || compareRows.length === 0 || !compareChartElRef.current) return;
 
-    if (!compareChartRef.current) {
-      compareChartRef.current = echarts.init(compareChartElRef.current);
-    }
-    const chart = compareChartRef.current;
-    const textColor = theme === 'dark' ? '#CBD5E1' : '#334155';
-    const mutedColor = theme === 'dark' ? '#94A3B8' : '#64748B';
-    const splitLineColor = theme === 'dark' ? '#243042' : '#EEF1F4';
-    const tooltipBg = theme === 'dark' ? '#161D29' : '#FFFFFF';
-    const tooltipBorder = theme === 'dark' ? '#2A3648' : '#E2E8F0';
+    const render = () => {
+      if (!compareChartElRef.current) return;
+      if (!compareChartRef.current) {
+        compareChartRef.current = echarts.init(compareChartElRef.current);
+      }
+      const chart = compareChartRef.current;
+      const ct = chartTheme();
+      const textColor = ct.ink;
+      const mutedColor = ct.inkMuted;
+      const splitLineColor = ct.grid;
+      const axisLineColor = ct.border;
+      const tooltipBg = ct.tooltipBg;
+      const tooltipBorder = ct.border;
 
-    chart.setOption({
-      animationDuration: 300,
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        backgroundColor: tooltipBg,
-        borderColor: tooltipBorder,
-        textStyle: { color: textColor, fontSize: 12 },
-      },
-      legend: {
-        top: 0,
-        itemWidth: 10,
-        itemHeight: 10,
-        textStyle: { color: mutedColor, fontSize: 11 },
-      },
-      grid: { left: 56, right: 20, top: 36, bottom: 42 },
-      xAxis: {
-        type: 'category',
-        data: compareRows.map((r) =>
-          r.task.name.length > 14 ? `${r.task.name.slice(0, 14)}…` : r.task.name,
-        ),
-        axisLine: { lineStyle: { color: splitLineColor } },
-        axisLabel: { color: textColor, fontSize: 11 },
-      },
-      yAxis: {
-        type: 'value',
-        name: unit === 'mu' ? t('unit_mu') : t('unit_m2'),
-        nameTextStyle: { color: mutedColor, fontSize: 11 },
-        axisLabel: { color: mutedColor, fontSize: 11 },
-        splitLine: { lineStyle: { color: splitLineColor } },
-      },
-      series: ALL_CLASS_IDS.map((cid) => ({
-        name: classLabel(cid),
-        type: 'bar',
-        stack: 'total',
-        barMaxWidth: 44,
-        itemStyle: { color: LAND_COVER_MAP[cid].color },
-        data: compareRows.map((r) => {
-          const item = r.stats.items.find((i) => i.class_id === cid);
-          if (!item) return 0;
-          return unit === 'mu' ? Number(item.area_mu.toFixed(2)) : Number(item.area_m2.toFixed(1));
-        }),
-      })),
-    });
+      chart.setOption({
+        animationDuration: 300,
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: { type: 'shadow' },
+          backgroundColor: tooltipBg,
+          borderColor: tooltipBorder,
+          textStyle: { color: textColor, fontSize: 12 },
+        },
+        legend: {
+          top: 0,
+          itemWidth: 10,
+          itemHeight: 10,
+          textStyle: { color: mutedColor, fontSize: 11 },
+        },
+        grid: { left: 56, right: 20, top: 36, bottom: 42 },
+        xAxis: {
+          type: 'category',
+          data: compareRows.map((r) =>
+            r.task.name.length > 14 ? `${r.task.name.slice(0, 14)}…` : r.task.name,
+          ),
+          axisLine: { lineStyle: { color: axisLineColor } },
+          axisLabel: { color: textColor, fontSize: 11 },
+        },
+        yAxis: {
+          type: 'value',
+          name: unit === 'mu' ? t('unit_mu') : t('unit_m2'),
+          nameTextStyle: { color: mutedColor, fontSize: 11 },
+          axisLabel: { color: mutedColor, fontSize: 11 },
+          splitLine: { lineStyle: { color: splitLineColor } },
+        },
+        series: ALL_CLASS_IDS.map((cid) => ({
+          name: classLabel(cid),
+          type: 'bar',
+          stack: 'total',
+          barMaxWidth: 44,
+          itemStyle: { color: LAND_COVER_MAP[cid].color },
+          data: compareRows.map((r) => {
+            const item = r.stats.items.find((i) => i.class_id === cid);
+            if (!item) return 0;
+            return unit === 'mu' ? Number(item.area_mu.toFixed(2)) : Number(item.area_m2.toFixed(1));
+          }),
+        })),
+      });
+    };
+
+    render();
+    const unsubscribe = watchTheme(render);
 
     const onResize = () => compareChartRef.current?.resize();
     window.addEventListener('resize', onResize);
     return () => {
+      unsubscribe();
       window.removeEventListener('resize', onResize);
     };
   }, [classLabel, compareRows, lang, t, theme, unit, viewMode]);
@@ -503,7 +523,7 @@ export function AreaStatsPage() {
     const dataUrl = instance.getDataURL({
       type: 'png',
       pixelRatio: 2,
-      backgroundColor: theme === 'dark' ? '#141B25' : '#FFFFFF',
+      backgroundColor: chartTheme().surface,
     });
     const base =
       target === 'compare'
@@ -559,25 +579,25 @@ export function AreaStatsPage() {
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 lg:px-6">
       {/* Header row */}
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-slate-900">
+          <h1 className="text-[20px] font-semibold tracking-tight text-ink">
             {t('stats_title')}
           </h1>
-          <p className="mt-1 text-[12.5px] text-slate-500">{t('stats_subtitle')}</p>
+          <p className="mt-1 text-[12.5px] text-ink-3">{t('stats_subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* View mode switch */}
           {analyzableTasks.length > 1 && (
-            <div className="flex items-center rounded border border-slate-200 bg-white p-0.5 text-[12px]">
+            <div className="flex items-center rounded border border-line bg-surface p-0.5 text-[12px]">
               <button
                 type="button"
                 onClick={() => setViewMode('single')}
                 className={`flex items-center gap-1.5 rounded px-2.5 py-1 font-medium transition-colors ${
                   viewMode === 'single'
-                    ? 'bg-[#0F4C81] text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-accent text-on-accent'
+                    : 'text-ink-2 hover:text-ink'
                 }`}
               >
                 <BarChart3 className="h-3.5 w-3.5" />
@@ -588,8 +608,8 @@ export function AreaStatsPage() {
                 onClick={() => setViewMode('compare')}
                 className={`flex items-center gap-1.5 rounded px-2.5 py-1 font-medium transition-colors ${
                   viewMode === 'compare'
-                    ? 'bg-[#0F4C81] text-white'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-accent text-on-accent'
+                    : 'text-ink-2 hover:text-ink'
                 }`}
               >
                 <FileStack className="h-3.5 w-3.5" />
@@ -599,12 +619,12 @@ export function AreaStatsPage() {
           )}
 
           {/* Unit switch */}
-          <div className="flex items-center rounded border border-slate-200 bg-white p-0.5 text-[12px]">
+          <div className="flex items-center rounded border border-line bg-surface p-0.5 text-[12px]">
             <button
               type="button"
               onClick={() => setUnit('mu')}
               className={`rounded px-2.5 py-1 font-medium transition-colors ${
-                unit === 'mu' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                unit === 'mu' ? 'bg-accent text-on-accent' : 'text-ink-2 hover:text-ink'
               }`}
             >
               {t('unit_mu')}
@@ -613,7 +633,7 @@ export function AreaStatsPage() {
               type="button"
               onClick={() => setUnit('m2')}
               className={`rounded px-2.5 py-1 font-medium transition-colors ${
-                unit === 'm2' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                unit === 'm2' ? 'bg-accent text-on-accent' : 'text-ink-2 hover:text-ink'
               }`}
             >
               {t('unit_m2')}
@@ -624,10 +644,10 @@ export function AreaStatsPage() {
 
       {/* Empty state if user has no segmented tasks */}
       {!tasksQuery.isLoading && analyzableTasks.length === 0 && (USE_MOCK || !routeTaskId) && (
-        <div className="rounded border border-slate-200 bg-white px-6 py-14 text-center">
-          <PieChart className="mx-auto mb-3 h-8 w-8 text-slate-400" />
-          <p className="text-[15px] font-medium text-slate-800">{t('no_stats_tasks')}</p>
-          <p className="mt-1.5 text-[12.5px] text-slate-500">{t('no_stats_tasks_hint')}</p>
+        <div className="rounded border border-line bg-surface px-6 py-14 text-center">
+          <PieChart className="mx-auto mb-3 h-8 w-8 text-ink-3" />
+          <p className="text-[15px] font-medium text-ink">{t('no_stats_tasks')}</p>
+          <p className="mt-1.5 text-[12.5px] text-ink-3">{t('no_stats_tasks_hint')}</p>
           <button
             type="button"
             onClick={() =>
@@ -639,7 +659,7 @@ export function AreaStatsPage() {
                     : '/tasks',
               )
             }
-            className="mt-5 inline-flex items-center gap-1.5 rounded bg-[#0F4C81] px-4 py-2 text-[12.5px] font-medium text-white hover:bg-[#0B3B66]"
+            className="mt-5 inline-flex items-center gap-1.5 rounded bg-accent px-4 py-2 text-[12.5px] font-medium text-on-accent hover:bg-accent-hover"
           >
             {user?.role === 'admin'
               ? t('nav_archive')
@@ -654,11 +674,11 @@ export function AreaStatsPage() {
       {viewMode === 'single' && useLandCoverTask && activeTask && (
         <div className="space-y-5">
           {/* Task selector bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-slate-200 bg-white px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-line bg-surface px-4 py-3">
             <div className="flex flex-wrap items-center gap-3">
               <label
                 htmlFor="stats-task-select"
-                className="text-[12px] font-medium text-slate-500"
+                className="text-[12px] font-medium text-ink-3"
               >
                 {t('select_task_label')}
               </label>
@@ -666,7 +686,7 @@ export function AreaStatsPage() {
                 id="stats-task-select"
                 value={activeTask.id}
                 onChange={(e) => handleSelectTask(e.target.value)}
-                className="h-8 min-w-[260px] max-w-[440px] rounded border border-slate-200 bg-slate-50 px-2.5 text-[13px] font-medium leading-normal text-slate-800 focus:border-[#0F4C81] focus:outline-none"
+                className="h-8 min-w-[260px] max-w-[440px] rounded border border-line bg-subtle px-2.5 text-[13px] font-medium leading-normal text-ink focus:border-accent focus:outline-none"
               >
                 {analyzableTasks.map((task) => (
                   <option key={task.id} value={task.id}>
@@ -681,7 +701,7 @@ export function AreaStatsPage() {
                 <span>{TASK_STATUS_META[activeTask.status].glyph}</span>
                 <span>{statusLabel(activeTask.status)}</span>
               </span>
-              <span className="font-mono text-[11.5px] text-slate-500">
+              <span className="font-mono text-[11.5px] text-ink-3">
                 v{activeTask.current_version} · {activeTask.image_count} {t('scenes_unit')}
               </span>
             </div>
@@ -689,9 +709,9 @@ export function AreaStatsPage() {
             <button
               type="button"
               onClick={() => handleOpenInMap(activeTask)}
-              className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded border border-line bg-surface px-3 text-[12px] font-medium text-ink-2 hover:border-line-strong hover:bg-subtle"
             >
-              <MapIcon className="h-3.5 w-3.5 text-[#0F4C81]" />
+              <MapIcon className="h-3.5 w-3.5 text-accent-ink" />
               {t('open_in_map')}
             </button>
           </div>
@@ -699,13 +719,13 @@ export function AreaStatsPage() {
           <SurveyToolsNav task={activeTask} />
 
           {/* 4-column hairline KPI strip */}
-          <div className="grid grid-cols-2 divide-y divide-slate-200 rounded border border-slate-200 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <div className="grid grid-cols-2 divide-y divide-line rounded border border-line bg-surface sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             <div className="px-4 py-3.5">
-              <div className="text-[11.5px] text-slate-500">{t('total_area_mu')}</div>
-              <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums text-slate-900">
+              <div className="text-[11.5px] text-ink-3">{t('total_area_mu')}</div>
+              <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums text-ink">
                 {activeStats ? formatAreaMu(activeStats.total_area_mu) : '—'}
               </div>
-              <div className="mt-0.5 text-[11px] text-slate-400">
+              <div className="mt-0.5 text-[11px] text-ink-3">
                 {USE_MOCK
                   ? lang === 'en'
                     ? 'Demo area (Mock API)'
@@ -717,21 +737,21 @@ export function AreaStatsPage() {
             </div>
 
             <div className="px-4 py-3.5">
-              <div className="text-[11.5px] text-slate-500">{t('total_area_m2')}</div>
-              <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums text-slate-900">
+              <div className="text-[11.5px] text-ink-3">{t('total_area_m2')}</div>
+              <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums text-ink">
                 {activeStats ? formatAreaM2(activeStats.total_area_m2) : '—'}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-400">
+              <div className="mt-0.5 font-mono text-[11px] text-ink-3">
                 1 亩 ≈ 666.67 m²
               </div>
             </div>
 
             <div className="px-4 py-3.5">
-              <div className="text-[11.5px] text-slate-500">{t('total_polygons')}</div>
-              <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums text-slate-900">
+              <div className="text-[11.5px] text-ink-3">{t('total_polygons')}</div>
+              <div className="mt-1 font-mono text-[22px] font-semibold tabular-nums text-ink">
                 {activeStats ? summaryMetrics.totalPolygons : '—'}
               </div>
-              <div className="mt-0.5 text-[11px] text-slate-400">
+              <div className="mt-0.5 text-[11px] text-ink-3">
                 {lang === 'en'
                   ? `Snapshot v${activeTask.current_version}`
                   : `当前版本 v${activeTask.current_version} 全量矢量`}
@@ -739,18 +759,18 @@ export function AreaStatsPage() {
             </div>
 
             <div className="px-4 py-3.5">
-              <div className="text-[11.5px] text-slate-500">{t('dominant_class')}</div>
-              <div className="mt-1 flex items-center gap-2 text-[19px] font-semibold text-slate-900">
+              <div className="text-[11.5px] text-ink-3">{t('dominant_class')}</div>
+              <div className="mt-1 flex items-center gap-2 text-[19px] font-semibold text-ink">
                 {summaryMetrics.dominantItem ? (
                   <>
                     <span
-                      className="inline-block h-3.5 w-3.5 shrink-0 rounded-[2px] border border-black/15"
+                      className="inline-block h-3.5 w-3.5 shrink-0 rounded-[2px] border border-line-strong"
                       style={{
                         backgroundColor: LAND_COVER_MAP[summaryMetrics.dominantItem.class_id].color,
                       }}
                     />
                     <span>{classLabel(summaryMetrics.dominantItem.class_id)}</span>
-                    <span className="font-mono text-[13px] font-normal text-slate-500">
+                    <span className="font-mono text-[13px] font-normal text-ink-3">
                       {formatPercent(summaryMetrics.dominantItem.ratio)}
                     </span>
                   </>
@@ -758,7 +778,7 @@ export function AreaStatsPage() {
                   '—'
                 )}
               </div>
-              <div className="mt-0.5 text-[11px] text-slate-400">
+              <div className="mt-0.5 text-[11px] text-ink-3">
                 {summaryMetrics.dominantItem
                   ? `${formatAreaMu(summaryMetrics.dominantItem.area_mu)} ${t('unit_mu')}`
                   : '—'}
@@ -768,13 +788,13 @@ export function AreaStatsPage() {
 
           {/* Charts row */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            <section className="rounded border border-slate-200 bg-white p-4 lg:col-span-7">
+            <section className="rounded border border-line bg-surface p-4 lg:col-span-7">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-[14px] font-semibold text-slate-900">
+                  <h2 className="text-[14px] font-semibold text-ink">
                     {t('chart_bar_title')}
                   </h2>
-                  <p className="text-[11.5px] text-slate-500">
+                  <p className="text-[11.5px] text-ink-3">
                     {lang === 'en'
                       ? `Unit: ${unit === 'mu' ? 'Mu' : 'm²'} · Version v${activeTask.current_version}`
                       : `单位：${unit === 'mu' ? '亩' : '平方米'} · 版本 v${activeTask.current_version}`}
@@ -783,31 +803,31 @@ export function AreaStatsPage() {
                 <button
                   type="button"
                   onClick={() => handleExportChartPng('bar')}
-                  className="inline-flex h-7 items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex h-7 items-center gap-1.5 rounded border border-line bg-surface px-2.5 text-[11.5px] font-medium text-ink-2 hover:bg-subtle"
                 >
-                  <ImageDown className="h-3.5 w-3.5 text-slate-500" />
+                  <ImageDown className="h-3.5 w-3.5 text-ink-3" />
                   {t('export_png')}
                 </button>
               </div>
               <div ref={barChartElRef} className="h-[290px] w-full" />
             </section>
 
-            <section className="rounded border border-slate-200 bg-white p-4 lg:col-span-5">
+            <section className="rounded border border-line bg-surface p-4 lg:col-span-5">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-[14px] font-semibold text-slate-900">
+                  <h2 className="text-[14px] font-semibold text-ink">
                     {t('chart_pie_title')}
                   </h2>
-                  <p className="text-[11.5px] text-slate-500">
+                  <p className="text-[11.5px] text-ink-3">
                     {lang === 'en' ? 'Share by land-cover class (1..7)' : '7 类地表覆盖面积构成比例'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleExportChartPng('pie')}
-                  className="inline-flex h-7 items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex h-7 items-center gap-1.5 rounded border border-line bg-surface px-2.5 text-[11.5px] font-medium text-ink-2 hover:bg-subtle"
                 >
-                  <ImageDown className="h-3.5 w-3.5 text-slate-500" />
+                  <ImageDown className="h-3.5 w-3.5 text-ink-3" />
                   {t('export_png')}
                 </button>
               </div>
@@ -818,11 +838,11 @@ export function AreaStatsPage() {
           {/* Bottom row: 7-class table + One-click Export Console */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             {/* Table */}
-            <section className="overflow-hidden rounded border border-slate-200 bg-white lg:col-span-7">
-              <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+            <section className="overflow-hidden rounded border border-line bg-surface lg:col-span-7">
+              <div className="flex items-center justify-between border-b border-line px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-[#0F4C81]" />
-                  <h2 className="text-[14px] font-semibold text-slate-900">
+                  <Layers className="h-4 w-4 text-accent-ink" />
+                  <h2 className="text-[14px] font-semibold text-ink">
                     {lang === 'en' ? '7-Class Area Ledger' : '7 类地表覆盖面积明细表'}
                   </h2>
                 </div>
@@ -830,9 +850,9 @@ export function AreaStatsPage() {
                   type="button"
                   onClick={handleExportCsv}
                   disabled={!activeStats}
-                  className="inline-flex h-7 items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  className="inline-flex h-7 items-center gap-1.5 rounded border border-line bg-surface px-2.5 text-[11.5px] font-medium text-ink-2 hover:bg-subtle disabled:opacity-50"
                 >
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-success" />
                   {t('export_csv')}
                 </button>
               </div>
@@ -840,7 +860,7 @@ export function AreaStatsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[12.5px]">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 text-[11.5px] text-slate-500">
+                    <tr className="border-b border-line bg-subtle text-[11.5px] text-ink-3">
                       <th className="px-4 py-2.5 font-medium">{t('col_class')}</th>
                       <th className="px-3 py-2.5 text-right font-medium">{t('col_count')}</th>
                       <th className="px-3 py-2.5 text-right font-medium">{t('col_area_mu')}</th>
@@ -848,37 +868,37 @@ export function AreaStatsPage() {
                       <th className="px-4 py-2.5 font-medium">{t('col_ratio')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {(activeStats?.items ?? []).map((item) => {
                       const meta = LAND_COVER_MAP[item.class_id];
                       return (
-                        <tr key={item.class_id} className="hover:bg-slate-50/70">
+                        <tr key={item.class_id} className="hover:bg-subtle/70">
                           <td className="px-4 py-2.5">
                             <div className="flex items-center gap-2">
                               <span
-                                className="inline-block h-3 w-3 shrink-0 rounded-[2px] border border-black/15"
+                                className="inline-block h-3 w-3 shrink-0 rounded-[2px] border border-line-strong"
                                 style={{ backgroundColor: meta.color }}
                               />
-                              <span className="font-medium text-slate-800">
+                              <span className="font-medium text-ink">
                                 {classLabel(item.class_id)}
                               </span>
-                              <span className="font-mono text-[10.5px] text-slate-400">
+                              <span className="font-mono text-[10.5px] text-ink-3">
                                 #{item.class_id}
                               </span>
                             </div>
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-700">
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink-2">
                             {item.polygon_count}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-800">
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink">
                             {formatAreaMu(item.area_mu)}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-slate-600">
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink-2">
                             {formatAreaM2(item.area_m2)}
                           </td>
                           <td className="px-4 py-2.5">
                             <div className="flex items-center gap-2">
-                              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
+                              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-inset">
                                 <div
                                   className="h-full rounded-full"
                                   style={{
@@ -887,7 +907,7 @@ export function AreaStatsPage() {
                                   }}
                                 />
                               </div>
-                              <span className="w-11 text-right font-mono text-[11.5px] tabular-nums text-slate-600">
+                              <span className="w-11 text-right font-mono text-[11.5px] tabular-nums text-ink-2">
                                 {formatPercent(item.ratio)}
                               </span>
                             </div>
@@ -898,7 +918,7 @@ export function AreaStatsPage() {
                   </tbody>
                   {activeStats && (
                     <tfoot>
-                      <tr className="border-t border-slate-200 bg-slate-50 font-semibold text-slate-900">
+                      <tr className="border-t border-line bg-subtle font-semibold text-ink">
                         <td className="px-4 py-2.5">{lang === 'en' ? 'Total' : '合计'}</td>
                         <td className="px-3 py-2.5 text-right font-mono tabular-nums">
                           {summaryMetrics.totalPolygons}
@@ -920,23 +940,23 @@ export function AreaStatsPage() {
             </section>
 
             {/* One-Click Export Panel (explicitly showing frontend vs backend responsibilities) */}
-            <section className="rounded border border-slate-200 bg-white p-4 lg:col-span-5">
-              <div className="mb-3 flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <section className="rounded border border-line bg-surface p-4 lg:col-span-5">
+              <div className="mb-3 flex items-center justify-between border-b border-line pb-2.5">
                 <div className="flex items-center gap-2">
-                  <Download className="h-4 w-4 text-[#0F4C81]" />
-                  <h2 className="text-[14px] font-semibold text-slate-900">
+                  <Download className="h-4 w-4 text-accent-ink" />
+                  <h2 className="text-[14px] font-semibold text-ink">
                     {t('export_section_title')}
                   </h2>
                 </div>
-                <span className="font-mono text-[11px] text-slate-400">
+                <span className="font-mono text-[11px] text-ink-3">
                   v{activeTask.current_version}
                 </span>
               </div>
 
               {/* Part 1: Frontend-native exports */}
               <div className="mb-4">
-                <div className="mb-2 flex items-center gap-1.5 text-[11.5px] font-medium text-slate-600">
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                <div className="mb-2 flex items-center gap-1.5 text-[11.5px] font-medium text-ink-2">
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-success" />
                   <span>{t('export_frontend_label')}</span>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -944,46 +964,46 @@ export function AreaStatsPage() {
                     type="button"
                     onClick={handleExportCsv}
                     disabled={!activeStats}
-                    className="flex items-center justify-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[12px] font-medium text-slate-800 hover:border-[#0F4C81] hover:bg-white disabled:opacity-50"
+                    className="flex items-center justify-center gap-1.5 rounded border border-line bg-subtle px-3 py-2 text-[12px] font-medium text-ink hover:border-accent hover:bg-raised disabled:opacity-50"
                   >
-                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-success" />
                     <span>CSV</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleExportChartPng('bar')}
                     disabled={!activeStats}
-                    className="flex items-center justify-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[12px] font-medium text-slate-800 hover:border-[#0F4C81] hover:bg-white disabled:opacity-50"
+                    className="flex items-center justify-center gap-1.5 rounded border border-line bg-subtle px-3 py-2 text-[12px] font-medium text-ink hover:border-accent hover:bg-raised disabled:opacity-50"
                   >
-                    <ImageDown className="h-3.5 w-3.5 text-[#0F4C81]" />
+                    <ImageDown className="h-3.5 w-3.5 text-accent-ink" />
                     <span>{lang === 'en' ? 'Bar PNG' : '柱状图 PNG'}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleExportChartPng('pie')}
                     disabled={!activeStats}
-                    className="flex items-center justify-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[12px] font-medium text-slate-800 hover:border-[#0F4C81] hover:bg-white disabled:opacity-50"
+                    className="flex items-center justify-center gap-1.5 rounded border border-line bg-subtle px-3 py-2 text-[12px] font-medium text-ink hover:border-accent hover:bg-raised disabled:opacity-50"
                   >
-                    <ImageDown className="h-3.5 w-3.5 text-[#0F4C81]" />
+                    <ImageDown className="h-3.5 w-3.5 text-accent-ink" />
                     <span>{lang === 'en' ? 'Donut PNG' : '占比图 PNG'}</span>
                   </button>
                 </div>
               </div>
 
               {/* Part 2: Backend GIS Vector Deliverables */}
-              <div className="border-t border-slate-100 pt-3.5">
-                <div className="mb-2.5 flex items-center gap-1.5 text-[11.5px] font-medium text-slate-600">
-                  <Server className="h-3.5 w-3.5 text-[#0F4C81]" />
+              <div className="border-t border-line pt-3.5">
+                <div className="mb-2.5 flex items-center gap-1.5 text-[11.5px] font-medium text-ink-2">
+                  <Server className="h-3.5 w-3.5 text-accent-ink" />
                   <span>{t('export_backend_label')}</span>
                 </div>
 
                 {/* CRS selector */}
-                <div className="mb-3 flex items-center justify-between gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2">
+                <div className="mb-3 flex items-center justify-between gap-2 rounded border border-line bg-subtle px-3 py-2">
                   <label
                     htmlFor="export-crs-select"
-                    className="flex items-center gap-1.5 text-[12px] text-slate-600"
+                    className="flex items-center gap-1.5 text-[12px] text-ink-2"
                   >
-                    <Globe className="h-3.5 w-3.5 text-slate-400" />
+                    <Globe className="h-3.5 w-3.5 text-ink-3" />
                     <span>
                       {USE_MOCK ? t('export_crs') : lang === 'en' ? 'Shapefile CRS' : 'Shapefile 坐标系'}
                     </span>
@@ -992,7 +1012,7 @@ export function AreaStatsPage() {
                     id="export-crs-select"
                     value={exportCrs}
                     onChange={(e) => setExportCrs(e.target.value as ExportCrs)}
-                    className="h-7 rounded border border-slate-200 bg-white px-2 font-mono text-[11.5px] leading-normal text-slate-800 focus:border-[#0F4C81] focus:outline-none"
+                    className="h-7 rounded border border-line bg-surface px-2 font-mono text-[11.5px] leading-normal text-ink focus:border-accent focus:outline-none"
                   >
                     <option value="EPSG:4326">EPSG:4326 (WGS84)</option>
                     <option value="EPSG:4526">EPSG:4526 (CGCS2000 3°)</option>
@@ -1004,7 +1024,7 @@ export function AreaStatsPage() {
                     type="button"
                     disabled={exportingFormat !== null}
                     onClick={() => handleExportVector('geojson')}
-                    className="flex w-full items-center justify-between rounded bg-[#0F4C81] px-3.5 py-2.5 text-[12.5px] font-medium text-white hover:bg-[#0B3B66] disabled:opacity-60"
+                    className="flex w-full items-center justify-between rounded bg-accent px-3.5 py-2.5 text-[12.5px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
                   >
                     <span className="flex items-center gap-2">
                       <FileCode2 className="h-4 w-4" />
@@ -1017,13 +1037,13 @@ export function AreaStatsPage() {
                     type="button"
                     disabled={exportingFormat !== null || kmlCrsInvalid}
                     onClick={() => handleExportVector('kml')}
-                    className="flex w-full items-center justify-between rounded border border-slate-200 bg-white px-3.5 py-2 text-[12.5px] font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex w-full items-center justify-between rounded border border-line bg-surface px-3.5 py-2 text-[12.5px] font-medium text-ink hover:bg-subtle disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <span className="flex items-center gap-2">
-                      <Globe className="h-4 w-4 text-[#0F4C81]" />
+                      <Globe className="h-4 w-4 text-accent-ink" />
                       <span>{t('export_kml')}</span>
                     </span>
-                    <span className="font-mono text-[11px] text-slate-500">
+                    <span className="font-mono text-[11px] text-ink-3">
                       {kmlCrsInvalid
                         ? lang === 'en'
                           ? 'EPSG:4326 only (422)'
@@ -1036,13 +1056,13 @@ export function AreaStatsPage() {
                     type="button"
                     disabled={exportingFormat !== null}
                     onClick={() => handleExportVector('shapefile')}
-                    className="flex w-full items-center justify-between rounded border border-slate-200 bg-white px-3.5 py-2 text-[12.5px] font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+                    className="flex w-full items-center justify-between rounded border border-line bg-surface px-3.5 py-2 text-[12.5px] font-medium text-ink hover:bg-subtle disabled:opacity-60"
                   >
                     <span className="flex items-center gap-2">
-                      <Download className="h-4 w-4 text-slate-500" />
+                      <Download className="h-4 w-4 text-ink-3" />
                       <span>{t('export_shapefile')}</span>
                     </span>
-                    <span className="font-mono text-[11px] text-slate-500">
+                    <span className="font-mono text-[11px] text-ink-3">
                       {USE_MOCK
                         ? lang === 'en'
                           ? 'Backend GDAL'
@@ -1052,8 +1072,8 @@ export function AreaStatsPage() {
                   </button>
                 </div>
 
-                <div className="mt-3 flex items-start gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
-                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <div className="mt-3 flex items-start gap-2 rounded border border-line bg-subtle px-3 py-2 text-[11px] leading-relaxed text-ink-3">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-3" />
                   <div>
                     {!USE_MOCK ? (
                       lang === 'en'
@@ -1087,7 +1107,7 @@ export function AreaStatsPage() {
 
       {!USE_MOCK && viewMode === 'single' && (
         buildingTask ? <BuildingStatsPanel task={buildingTask} />
-          : routeTaskId && <p role={requestedTask.isError ? 'alert' : 'status'} className="text-sm text-slate-700">
+          : routeTaskId && <p role={requestedTask.isError ? 'alert' : 'status'} className="text-sm text-ink-2">
             {requestedTask.error?.message ?? (lang === 'en' ? 'Loading the selected task…' : '正在读取所选任务…')}
           </p>
       )}
@@ -1095,15 +1115,15 @@ export function AreaStatsPage() {
       {/* Cross-area comparison view */}
       {viewMode === 'compare' && analyzableTasks.length > 0 && (
         <div className="space-y-5">
-          <section className="rounded border border-slate-200 bg-white p-4">
+          <section className="rounded border border-line bg-surface p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-[14px] font-semibold text-slate-900">
+                <h2 className="text-[14px] font-semibold text-ink">
                   {lang === 'en'
                     ? 'Cross-Area Land Cover Comparison'
                     : '可见测区 7 类地表覆盖对比'}
                 </h2>
-                <p className="text-[11.5px] text-slate-500">
+                <p className="text-[11.5px] text-ink-3">
                   {lang === 'en'
                     ? `Aggregating ${compareRows.length} segmented tasks accessible to your role`
                     : `汇总当前角色可见的 ${compareRows.length} 个已分割测区（待审核 / 已完成）`}
@@ -1113,17 +1133,17 @@ export function AreaStatsPage() {
                 <button
                   type="button"
                   onClick={handleExportCompareCsv}
-                  className="inline-flex h-7 items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex h-7 items-center gap-1.5 rounded border border-line bg-surface px-2.5 text-[11.5px] font-medium text-ink-2 hover:bg-subtle"
                 >
-                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-success" />
                   {lang === 'en' ? 'Summary CSV' : '导出汇总 CSV'}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleExportChartPng('compare')}
-                  className="inline-flex h-7 items-center gap-1.5 rounded border border-slate-200 bg-white px-2.5 text-[11.5px] font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex h-7 items-center gap-1.5 rounded border border-line bg-surface px-2.5 text-[11.5px] font-medium text-ink-2 hover:bg-subtle"
                 >
-                  <ImageDown className="h-3.5 w-3.5 text-slate-500" />
+                  <ImageDown className="h-3.5 w-3.5 text-ink-3" />
                   {t('export_png')}
                 </button>
               </div>
@@ -1131,11 +1151,11 @@ export function AreaStatsPage() {
             <div ref={compareChartElRef} className="h-[320px] w-full" />
           </section>
 
-          <section className="overflow-hidden rounded border border-slate-200 bg-white">
+          <section className="overflow-hidden rounded border border-line bg-surface">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-[12.5px]">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-[11.5px] text-slate-500">
+                  <tr className="border-b border-line bg-subtle text-[11.5px] text-ink-3">
                     <th className="px-4 py-2.5 font-medium">{t('col_task')}</th>
                     <th className="px-3 py-2.5 font-medium">{t('col_status')}</th>
                     <th className="px-3 py-2.5 text-right font-medium">{t('col_version')}</th>
@@ -1144,12 +1164,12 @@ export function AreaStatsPage() {
                     <th className="px-4 py-2.5 text-right font-medium">{t('col_action')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line">
                   {compareRows.map(({ task, stats }) => {
                     const dom = [...stats.items].sort((a, b) => b.area_m2 - a.area_m2)[0];
                     return (
-                      <tr key={task.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3 font-medium text-slate-900">{task.name}</td>
+                      <tr key={task.id} className="hover:bg-subtle/70">
+                        <td className="px-4 py-3 font-medium text-ink">{task.name}</td>
                         <td className="px-3 py-3">
                           <span
                             className={`inline-flex items-center gap-1 text-[12px] font-medium ${TASK_STATUS_META[task.status].textClass}`}
@@ -1158,15 +1178,15 @@ export function AreaStatsPage() {
                             <span>{statusLabel(task.status)}</span>
                           </span>
                         </td>
-                        <td className="px-3 py-3 text-right font-mono text-slate-600">
+                        <td className="px-3 py-3 text-right font-mono text-ink-2">
                           v{stats.version}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono font-medium tabular-nums text-slate-900">
+                        <td className="px-3 py-3 text-right font-mono font-medium tabular-nums text-ink">
                           {formatAreaMu(stats.total_area_mu)}
                         </td>
                         <td className="px-3 py-3">
                           {dom ? (
-                            <span className="inline-flex items-center gap-1.5 text-[12px] text-slate-700">
+                            <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-2">
                               <span
                                 className="inline-block h-2.5 w-2.5 rounded-[2px]"
                                 style={{ backgroundColor: LAND_COVER_MAP[dom.class_id].color }}
@@ -1185,14 +1205,14 @@ export function AreaStatsPage() {
                                 handleSelectTask(task.id);
                                 setViewMode('single');
                               }}
-                              className="rounded border border-slate-200 px-2.5 py-1 text-[11.5px] font-medium text-slate-700 hover:bg-slate-100"
+                              className="rounded border border-line px-2.5 py-1 text-[11.5px] font-medium text-ink-2 hover:bg-inset"
                             >
                               {lang === 'en' ? 'Details & Export' : '明细与导出'}
                             </button>
                             <button
                               type="button"
                               onClick={() => handleOpenInMap(task)}
-                              className="rounded bg-[#0F4C81] px-2.5 py-1 text-[11.5px] font-medium text-white hover:bg-[#0B3B66]"
+                              className="rounded bg-accent px-2.5 py-1 text-[11.5px] font-medium text-on-accent hover:bg-accent-hover"
                             >
                               {t('open_in_map')}
                             </button>

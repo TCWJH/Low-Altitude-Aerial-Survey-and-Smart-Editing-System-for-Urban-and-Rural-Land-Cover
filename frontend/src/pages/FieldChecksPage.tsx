@@ -13,12 +13,16 @@ import { makeBuildingFieldDraft } from '../utils/buildingFieldDraft';
 import { csvCell, saveFieldFile, useFieldTasks } from './useFieldTasks';
 import './surveyWorkspace.css';
 
-const panel = 'survey-panel rounded border border-slate-200 bg-white p-4 md:p-5';
-const input = 'min-h-9 w-full rounded border border-slate-300 bg-transparent px-2 text-sm';
-const button = 'inline-flex min-h-8 items-center gap-1.5 rounded border border-slate-300 px-2.5 text-sm disabled:opacity-50';
-const primary = button + ' border-[#1B4965] bg-[#1B4965] text-white';
+// Leaflet 的 SVG 图层只认具体色值，SVG 属性不支持 var()，所以运行时读取 token。
+const gisColor = (name: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+const panel = 'survey-panel rounded border border-line bg-surface p-4 md:p-5';
+const input = 'min-h-9 w-full rounded border border-line-strong bg-transparent px-2 text-sm';
+const button = 'inline-flex min-h-8 items-center gap-1.5 rounded border border-line-strong px-2.5 text-sm disabled:opacity-50';
+const primary = button + ' border-accent bg-accent text-on-accent';
 const statusNames: Record<FieldStatus, string> = { pending: '待核查', confirmed: '已证实', dismissed: '未见异常' };
-const statusColors: Record<FieldStatus, string> = { pending: '#e8881b', confirmed: '#12826e', dismissed: '#62748a' };
+const statusTokens: Record<FieldStatus, string> = { pending: '--gis-warning', confirmed: '--gis-success', dismissed: '--gis-ink-muted' };
 const categories: Record<FieldCategory, string> = { land_change: '地表变化', farmland: '耕地巡查', water: '水域巡查', built_up: '建设用地', other: '其他' };
 type StatusFilter = FieldStatus | 'all' | 'overdue';
 
@@ -53,15 +57,15 @@ function DispatchFields({ assignee, onAssignee, due, onDue, priorName }: {
     <label className="grid min-w-0 gap-1 text-sm">巡查截止日
       <input type="date" className={input} value={due} onChange={(e) => onDue(e.target.value)} max="9999-12-31" />
     </label>
-    {surveyors.error && <p className="text-xs text-red-700 sm:col-span-2" role="alert">无法读取调查员：{surveyors.error.message}</p>}
+    {surveyors.error && <p className="text-xs text-danger sm:col-span-2" role="alert">无法读取调查员：{surveyors.error.message}</p>}
   </div>;
 }
 
 function DispatchLine({ item }: { item: FieldCheck }) {
-  return <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
+  return <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-2">
     <span>{item.assignee_name ?? '未分派'}</span>
     {item.due_date && <span>截止 <time dateTime={item.due_date}>{item.due_date}</time></span>}
-    {item.overdue && <span className="font-medium text-red-700">已逾期</span>}
+    {item.overdue && <span className="font-medium text-danger">已逾期</span>}
   </span>;
 }
 
@@ -100,18 +104,18 @@ function CheckDetails({ item, manage = false }: { item: FieldCheck; manage?: boo
     onError: handleWriteError,
   });
   const writing = save.isPending || dispatch.isPending;
-  return <section className="space-y-2 rounded border border-slate-200 p-3">
+  return <section className="space-y-2 rounded border border-line p-3">
     <h3 className="font-semibold">{item.title}</h3>
-    <p className="text-sm text-slate-600">{categories[item.category]} · 来源 v{item.task_version} · {item.priority === 'high' ? '优先核查' : '常规'}</p>
+    <p className="text-sm text-ink-2">{categories[item.category]} · 来源 v{item.task_version} · {item.priority === 'high' ? '优先核查' : '常规'}</p>
     <p className="font-mono text-xs">{item.point[0].toFixed(7)}, {item.point[1].toFixed(7)}</p>
     <DispatchLine item={item}/>
     {item.detail && <p className="whitespace-pre-wrap break-words text-sm">{item.detail}</p>}
-    {manage && <form className="space-y-2 border-t border-slate-200 pt-2" onSubmit={(e) => { e.preventDefault(); dispatch.mutate(); }}>
+    {manage && <form className="space-y-2 border-t border-line pt-2" onSubmit={(e) => { e.preventDefault(); dispatch.mutate(); }}>
       <DispatchFields assignee={assignee} onAssignee={setAssignee} due={due} onDue={setDue} priorName={item.assignee_name} />
       <button className={button} disabled={writing || (assignee === (item.assignee_id ?? '') && due === (item.due_date ?? ''))}>
         保存分派
       </button>
-      {dispatch.error && <p role="alert" className="text-sm text-red-700">{dispatch.error.message}</p>}
+      {dispatch.error && <p role="alert" className="text-sm text-danger">{dispatch.error.message}</p>}
     </form>}
     <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <label className="grid gap-1 text-sm">巡查状态
@@ -125,8 +129,8 @@ function CheckDetails({ item, manage = false }: { item: FieldCheck; manage?: boo
       </label>
       <button className={primary} disabled={writing || (status === item.status && note === (item.conclusion ?? ''))}>保存现场结论</button>
     </form>
-    {save.error && <p role="alert" className="text-sm text-red-700">{save.error.message}</p>}
-    <details className="text-xs text-slate-600">
+    {save.error && <p role="alert" className="text-sm text-danger">{save.error.message}</p>}
+    <details className="text-xs text-ink-2">
       <summary className="cursor-pointer">处理记录（{history.data?.length ?? '…'}）</summary>
       {history.error && <p role="alert">{history.error.message}</p>}
       <ol className="mt-2 space-y-2">
@@ -198,14 +202,14 @@ function CheckWorkspace({ task, initialCheck, initialDraft, onDraftClosed }: {
       <SurveyMap task={task} focusPoint={selected?.point ?? (choosing ? initialDraft?.point : undefined)} onPoint={choosing ? setPoint : undefined}>
         {list.map((item) => <CircleMarker key={item.id} center={[item.point[1], item.point[0]]}
           radius={item.id === active ? 10 : 7} bubblingMouseEvents={false}
-          pathOptions={{ color: 'white', weight: 2, fillColor: item.overdue ? '#be123c' : statusColors[item.status], fillOpacity: 1 }}
+          pathOptions={{ color: gisColor('--gis-on-accent'), weight: 2, fillColor: gisColor(item.overdue ? '--gis-danger' : statusTokens[item.status]), fillOpacity: 1 }}
           eventHandlers={{ click: () => { setActive(item.id); setChoosing(false); setPoint(null); } }}>
           <Tooltip>{item.title} · {item.overdue ? '已逾期' : statusNames[item.status]}</Tooltip>
         </CircleMarker>)}
         {point && <CircleMarker center={[point[1], point[0]]} radius={8} interactive={false}
-          pathOptions={{ color: '#fff', weight: 2, fillColor: '#225c7e', fillOpacity: 1 }} />}
+          pathOptions={{ color: gisColor('--gis-on-accent'), weight: 2, fillColor: gisColor('--gis-accent'), fillOpacity: 1 }} />}
       </SurveyMap>
-      {choosing && <form className="grid gap-2 rounded border border-slate-200 p-3 sm:grid-cols-2" onSubmit={(e) => {
+      {choosing && <form className="grid gap-2 rounded border border-line p-3 sm:grid-cols-2" onSubmit={(e) => {
         e.preventDefault();
         if (point && title.trim() && !create.isPending) create.mutate({ title, point, category, detail, priority,
           assignee_id: assignee || null, due_date: due || null });
@@ -230,7 +234,7 @@ function CheckWorkspace({ task, initialCheck, initialDraft, onDraftClosed }: {
         </label>
         <div className="sm:col-span-2"><DispatchFields assignee={assignee} onAssignee={setAssignee} due={due} onDue={setDue}/></div>
         <div><button className={primary} disabled={!point || !title.trim() || create.isPending}>保存巡查点</button></div>
-        {create.error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{create.error.message}</p>}
+        {create.error && <p role="alert" className="text-sm text-danger sm:col-span-2">{create.error.message}</p>}
       </form>}
     </section>
     <section className={panel + ' space-y-3'}>
@@ -240,13 +244,13 @@ function CheckWorkspace({ task, initialCheck, initialDraft, onDraftClosed }: {
       </div>
       <StatusSelect filter={filter} onChange={(value) => { setFilter(value); setActive(''); }} />
       {items.isLoading && <p role="status" className="text-sm">正在读取巡查点…</p>}
-      {items.error && <p role="alert" className="text-sm text-red-700">{items.error.message}</p>}
-      {items.isSuccess && !list.length && <p className="text-sm text-slate-600">当前没有巡查点。</p>}
+      {items.error && <p role="alert" className="text-sm text-danger">{items.error.message}</p>}
+      {items.isSuccess && !list.length && <p className="text-sm text-ink-2">当前没有巡查点。</p>}
       <div className="max-h-52 space-y-1 overflow-y-auto">
         {list.map((row) => <button type="button" key={row.id} aria-pressed={row.id === active} onClick={() => setActive(row.id)}
-          className={button + ' flex w-full justify-between py-1.5 text-left ' + (row.id === active ? 'bg-slate-50 ring-1 ring-[#1B4965]' : '')}>
+          className={button + ' flex w-full justify-between py-1.5 text-left ' + (row.id === active ? 'bg-subtle ring-1 ring-accent' : '')}>
           <span className="grid gap-1"><span className="break-all">{row.title}</span><DispatchLine item={row}/></span>
-          <span className="shrink-0 text-xs text-slate-600">{row.priority === 'high' ? '优先 · ' : ''}{statusNames[row.status]}</span>
+          <span className="shrink-0 text-xs text-ink-2">{row.priority === 'high' ? '优先 · ' : ''}{statusNames[row.status]}</span>
         </button>)}
       </div>
       {selected && <CheckDetails key={selected.id + ':' + selected.revision} item={selected} manage />}
@@ -275,23 +279,23 @@ function AssignedWorkspace({ available, selectedId, select, openTask }: {
           <Download size={14} />导出 CSV
         </button>
       </div>
-      <div className="grid grid-cols-3 gap-2 rounded bg-slate-50 p-2 text-center text-xs text-slate-600">
-        <div><strong className="block text-base text-slate-900">{items.filter((row) => row.status === 'pending').length}</strong>待核查</div>
-        <div><strong className="block text-base text-red-700">{items.filter((row) => row.overdue).length}</strong>已逾期</div>
-        <div><strong className="block text-base text-slate-900">{items.filter((row) => row.status !== 'pending').length}</strong>已处理</div>
+      <div className="grid grid-cols-3 gap-2 rounded bg-subtle p-2 text-center text-xs text-ink-2">
+        <div><strong className="block text-base text-ink">{items.filter((row) => row.status === 'pending').length}</strong>待核查</div>
+        <div><strong className="block text-base text-danger">{items.filter((row) => row.overdue).length}</strong>已逾期</div>
+        <div><strong className="block text-base text-ink">{items.filter((row) => row.status !== 'pending').length}</strong>已处理</div>
       </div>
       <StatusSelect filter={filter} onChange={setFilter} />
       {query.isLoading && <p role="status" className="text-sm">正在读取我的巡查…</p>}
-      {query.error && <p role="alert" className="text-sm text-red-700">{query.error.message}</p>}
-      {query.isSuccess && !list.length && <p className="text-sm text-slate-600">当前没有符合条件的巡查点。</p>}
+      {query.error && <p role="alert" className="text-sm text-danger">{query.error.message}</p>}
+      {query.isSuccess && !list.length && <p className="text-sm text-ink-2">当前没有符合条件的巡查点。</p>}
       <div className="max-h-[55vh] space-y-1 overflow-y-auto">
         {list.map((row) => <button type="button" key={row.id} aria-pressed={row.id === selectedId} onClick={() => select(row.id)}
-          className={button + ' flex w-full justify-between py-1.5 text-left ' + (row.id === selectedId ? 'bg-slate-50 ring-1 ring-[#1B4965]' : '')}>
+          className={button + ' flex w-full justify-between py-1.5 text-left ' + (row.id === selectedId ? 'bg-subtle ring-1 ring-accent' : '')}>
           <span className="grid min-w-0 gap-1">
-            <span className="break-all">{row.title}</span><span className="break-words text-xs text-slate-600">{row.task_name}</span>
+            <span className="break-all">{row.title}</span><span className="break-words text-xs text-ink-2">{row.task_name}</span>
             <DispatchLine item={row}/>
           </span>
-          <span className="shrink-0 text-xs text-slate-600">{statusNames[row.status]}</span>
+          <span className="shrink-0 text-xs text-ink-2">{statusNames[row.status]}</span>
         </button>)}
       </div>
     </section>
@@ -344,7 +348,7 @@ export function FieldChecksPage() {
       <div className="survey-heading"><div className="flex items-center gap-3">
         <span className="survey-tool-icon"><ClipboardList size={22}/></span><h1>外业巡查</h1>
       </div></div>
-      <p className="text-sm text-slate-600">标记耕地、水域和建设用地核查点，分派调查员并跟踪截止日与现场结论。</p>
+      <p className="text-sm text-ink-2">标记耕地、水域和建设用地核查点，分派调查员并跟踪截止日与现场结论。</p>
     </header>
     {!USE_MOCK && <nav aria-label="巡查视图" className="flex flex-wrap gap-2">
       <button className={mine ? button : primary} type="button" aria-pressed={!mine} onClick={() => {
@@ -365,7 +369,7 @@ export function FieldChecksPage() {
     </section>}
     {!USE_MOCK && !mine && draftRequested && query.isSuccess && <div className={`${panel} flex flex-wrap items-center justify-between gap-2 text-sm`}>
       {loadingDraft ? <p role="status">正在读取建筑核查草稿…</p>
-        : sourceReady && buildingDraft.isError ? <p role="alert" className="text-red-700">
+        : sourceReady && buildingDraft.isError ? <p role="alert" className="text-danger">
           建筑核查草稿读取失败。{buildingDraft.error.message}{' '}
           <button type="button" className="underline" onClick={() => void buildingDraft.refetch()}>重试</button>
         </p>

@@ -357,4 +357,19 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 
 验证：`npx tsc --noEmit` → 0 错误；`npm test` → 15/15；`npm run build`（`VITE_USE_MOCK=false`）→ 6.90 s，产物含批量编辑/键盘快捷键/命令面板/守卫文案；部署后 `node tests/e2e-acceptance.mjs` → 20/20。
 
+### 14.1 主题 token 体系（暗色重做，替换 `!important` 覆盖层）
+
+**问题**：暗色模式此前是 `index.css` 里一串 `html.dark .bg-white { !important }`，只认得少数硬编码 hex。新页面只要用了 Tailwind `slate-*`、品牌蓝 `#0F4C81` 或图表里写死的 `#4B5563`，暗色下就出现白块、KPI 数字看不见（面积统计页的 `text-slate-900` 是典型）、看板整列发白。审计结果：**48 个源文件、2,112 处**硬编码颜色，且两套调色板并存。
+
+**做法**：
+1. 语义 token（`index.css` 的 `:root` / `html.dark`）：`--gis-canvas|surface|surface-raised|surface-subtle|surface-inset`、`--gis-border|border-strong`、`--gis-ink|ink-secondary|ink-muted`、`--gis-accent|accent-hover|accent-ink|accent-soft|on-accent`、`--gis-success|warning|danger`（含 `-soft`）、`--gis-overlay`、`--gis-chart-*`、`--gis-shadow-*`。深色值按 WCAG 对比度重新定过（浅色强调字用 `--gis-accent-ink`，深色按钮上的白字用 `--gis-on-accent`）。
+2. `@theme inline` 把 token 映射成 Tailwind 工具类：`bg-surface` / `bg-subtle` / `bg-inset` / `bg-canvas`、`text-ink` / `text-ink-2` / `text-ink-3` / `text-accent-ink` / `text-on-accent`、`border-line` / `border-line-strong`、`bg-accent` / `hover:bg-accent-hover`、`text-success|warning|danger` 等。`inline` 保证工具类直接引用活变量，切换 `html.dark` 立即生效。
+3. 全部 48 个文件按映射表机械替换（`bg-white`→`bg-surface`、`text-slate-900`→`text-ink`、`#B42318`→`bg-danger`…），删除整个 `html.dark .bg-white` 覆盖层；按钮/弹窗/表格/看板统一到同一套面/线/字层级。
+4. 图表（ECharts）不能读 CSS 变量：新增 `utils/chartTheme.ts`（`chartTheme()` 读活变量 + `watchTheme()` 用 `MutationObserver` 监听 `html.dark` 切换），面积统计三张图与 `MiniStatsChart` 改用它，切主题即时重绘。Leaflet 内联 `stroke/fill` 同理用 `getComputedStyle` 读 token。
+5. 防回归：`scripts/check-colors.mjs`（`npm run check:colors`）扫描 `src/**/*.{ts,tsx,css}`，出现 hex 色、Tailwind 调色板类（`slate-*`/`rose-*`…）或 `!important` 即失败退出；白名单仅 7 个数据语义文件（地类 7 色、Logo、图表 fallback、报告渲染、三份地图/矩阵 CSS）。
+
+**验证**：`npm run check:colors` → 0 违规（改造前 2,455 处）；`tsc` 0；`npm test` 15/15；`build` 6.85 s，产物 CSS 中确认生成 `.bg-surface` / `.text-ink-2` / `.border-line` / `.bg-overlay` 并引用 `--gis-*`；部署后 `e2e` 20/20。
+
+**已知限制**：没有 Playwright 截图回归，暗色只做了"类名/变量层面可证"的替换与人工抽查；后续新增页面若手写 hex，`npm run check:colors` 会在 CI 前置检查里拦下（尚未接入 CI，需手动跑）。
+
 已知限制：没有 React 组件级测试与 Playwright 视觉回归，交互项靠手工清单；审核键盘流只在 `/reviews/:id` 生效（该路由不套 `AppShell`，与 `Ctrl+K` 无冲突）。

@@ -196,7 +196,7 @@ export function ReviewActionDialog({
       }
     >
       {error && (
-        <div className="mb-3 rounded-[var(--gis-radius-md)] border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+        <div className="mb-3 rounded-[var(--gis-radius-md)] border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
           {error}
         </div>
       )}

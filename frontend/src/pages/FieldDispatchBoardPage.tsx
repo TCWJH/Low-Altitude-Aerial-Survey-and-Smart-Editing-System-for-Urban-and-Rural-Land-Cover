@@ -18,10 +18,10 @@ interface Board {
   items: Slot[];
 }
 
-const panel = 'survey-panel min-w-0 rounded border border-slate-200 bg-white p-4 md:p-5';
-const control = 'min-h-9 rounded border border-slate-300 bg-transparent px-2 text-sm';
-const button = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded border border-slate-300 px-2.5 text-sm hover:bg-slate-50 disabled:opacity-50';
-const primary = button + ' border-[#1B4965] bg-[#1B4965] text-white hover:bg-[#163e58]';
+const panel = 'survey-panel min-w-0 rounded border border-line bg-surface p-4 md:p-5';
+const control = 'min-h-9 rounded border border-line-strong bg-transparent px-2 text-sm';
+const button = 'inline-flex min-h-8 items-center justify-center gap-1.5 rounded border border-line-strong px-2.5 text-sm hover:bg-subtle disabled:opacity-50';
+const primary = button + ' border-accent bg-accent text-on-accent hover:bg-accent-hover';
 const statusNames = { pending: '待核查', confirmed: '已证实', dismissed: '未见异常' } as const;
 const categories: Record<FieldCategory, string> = {
   land_change: '地表变化', farmland: '耕地巡查', water: '水域巡查', built_up: '建设用地', other: '其他',
@@ -52,24 +52,24 @@ function Ticket({ item, editing, busy, onEdit, onSchedule, onDrag, onDragEnd }: 
   onDragEnd: () => void;
 }) {
   const editable = item.task_access && item.status === 'pending';
-  return <li className={'survey-panel min-w-0 rounded border border-slate-200 border-l-[3px] bg-white p-2.5 ' +
-    (item.overdue ? 'border-l-[#c54454]' : item.priority === 'high' && item.status === 'pending' ? 'border-l-[#b57632]' : 'border-l-[#26758b]')}>
+  return <li className={'survey-panel min-w-0 rounded border border-line border-l-[3px] bg-surface p-2.5 ' +
+    (item.overdue ? 'border-l-danger' : item.priority === 'high' && item.status === 'pending' ? 'border-l-warning' : 'border-l-accent')}>
     <div className="flex min-w-0 items-start gap-1">
       {editable && <span role="presentation" draggable={!busy} title="拖动以调整截止日"
-        className="cursor-grab pr-0.5 text-slate-500 active:cursor-grabbing" onDragStart={onDrag} onDragEnd={onDragEnd}>
+        className="cursor-grab pr-0.5 text-ink-3 active:cursor-grabbing" onDragStart={onDrag} onDragEnd={onDragEnd}>
         <GripVertical size={14} />
       </span>}
       <div className="min-w-0">
         <Link className="break-words text-sm font-semibold hover:underline" to={taskLink(item)}>{item.title}</Link>
-        <p className="mt-0.5 break-words text-xs text-slate-600">{item.task_name}</p>
+        <p className="mt-0.5 break-words text-xs text-ink-2">{item.task_name}</p>
       </div>
     </div>
-    <p className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-xs text-slate-600">
+    <p className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-xs text-ink-2">
       <span>{item.assignee_name ?? '未分派'}</span>
       {item.status !== 'pending' && <span>{statusNames[item.status]}</span>}
-      {item.overdue && <strong className="text-red-700">逾期</strong>}
+      {item.overdue && <strong className="text-danger">逾期</strong>}
       {item.overdue && item.due_date && <time dateTime={item.due_date}>{item.due_date}</time>}
-      {item.priority === 'high' && item.status === 'pending' && <span className="text-amber-700">优先</span>}
+      {item.priority === 'high' && item.status === 'pending' && <span className="text-warning">优先</span>}
     </p>
     {editable && <button type="button" className="mt-2 text-xs font-medium text-[var(--gis-accent)] hover:underline"
       onClick={onEdit} aria-expanded={editing} disabled={busy}>{editing ? '收起改期' : item.due_date ? '改期' : '安排日期'}</button>}
@@ -79,8 +79,8 @@ function Ticket({ item, editing, busy, onEdit, onSchedule, onDrag, onDragEnd }: 
       onSchedule(date || null);
     }}>
       <input type="date" aria-label="新的截止日" name="date" defaultValue={item.due_date ?? ''} min="0001-01-01" max="9999-12-31"
-        className="h-8 w-full min-w-0 rounded border border-slate-300 bg-transparent px-1 text-xs" />
-      <p className="text-xs text-slate-600">空日期表示待排期</p>
+        className="h-8 w-full min-w-0 rounded border border-line-strong bg-transparent px-1 text-xs" />
+      <p className="text-xs text-ink-2">空日期表示待排期</p>
       <button type="submit" className={button} disabled={busy}>保存日期</button>
     </form>}
   </li>;
@@ -219,12 +219,12 @@ export function FieldDispatchBoardPage() {
         <button type="button" className={button} disabled={!visibleWeek.length && !outside.length && !unscheduled.length}
           onClick={exportWeek}><Download size={15}/>导出排期 CSV</button>
       </div>
-      <p className="text-sm text-slate-600">查看一周内的核查安排和各责任人的待办。拖动卡片的手柄或使用卡片上的改期按钮调整截止日。</p>
+      <p className="text-sm text-ink-2">查看一周内的核查安排和各责任人的待办。拖动卡片的手柄或使用卡片上的改期按钮调整截止日。</p>
     </header>
 
     <div className={panel + ' flex flex-wrap items-end gap-3'}>
       <div className="grid gap-1">
-        <span className="text-xs font-medium text-slate-600">排期周</span>
+        <span className="text-xs font-medium text-ink-2">排期周</span>
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" className={button + ' h-9'} aria-label="上一周"
             disabled={schedule.isPending || !data || data.week_start <= '0001-01-01'}
@@ -240,7 +240,7 @@ export function FieldDispatchBoardPage() {
           <button type="button" className={button + ' h-9'} disabled={schedule.isPending} onClick={() => changeWeek()}>回到本周</button>
         </div>
       </div>
-      <label className="grid gap-1 text-xs font-medium text-slate-600">责任人
+      <label className="grid gap-1 text-xs font-medium text-ink-2">责任人
         <select className={control} value={owner} onChange={(event) => setOwner(event.target.value)}>
           <option value="all">全部责任人</option>
           <option value="mine">分派给我</option>
@@ -253,12 +253,12 @@ export function FieldDispatchBoardPage() {
       <label className="flex min-h-9 items-center gap-2 text-sm">
         <input type="checkbox" checked={includeDone} onChange={(event) => setIncludeDone(event.target.checked)}/>显示已处理
       </label>
-      {data && <span className="ml-auto text-xs text-slate-600">{data.week_start} 至 {data.week_end} · 北京时间</span>}
+      {data && <span className="ml-auto text-xs text-ink-2">{data.week_start} 至 {data.week_end} · 北京时间</span>}
     </div>
-    {board.error && <p role="alert" className="text-sm text-red-700">{board.error.message}</p>}
-    {schedule.error && <p role="alert" className="text-sm text-red-700">{schedule.error.message}</p>}
-    {notice && <p role="status" className="text-sm text-teal-800">{notice}</p>}
-    {board.isPending && <p role="status" className="text-sm text-slate-600">正在读取排期与待办…</p>}
+    {board.error && <p role="alert" className="text-sm text-danger">{board.error.message}</p>}
+    {schedule.error && <p role="alert" className="text-sm text-danger">{schedule.error.message}</p>}
+    {notice && <p role="status" className="text-sm text-accent-ink">{notice}</p>}
+    {board.isPending && <p role="status" className="text-sm text-ink-2">正在读取排期与待办…</p>}
     {data && <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {([
@@ -268,7 +268,7 @@ export function FieldDispatchBoardPage() {
           { label: '待排期', count: unscheduled.length, icon: ListTodo },
         ]).map(({ label, count, icon: Icon }) => <section key={label} className={panel + ' flex items-center gap-3'}>
           <span className="survey-tool-icon shrink-0"><Icon size={19}/></span>
-          <div><h2 className="text-xs text-slate-600">{label}</h2><strong className="text-2xl font-semibold">{count}</strong></div>
+          <div><h2 className="text-xs text-ink-2">{label}</h2><strong className="text-2xl font-semibold">{count}</strong></div>
         </section>)}
       </div>
       <section className={panel + ' space-y-3'}>
@@ -279,15 +279,15 @@ export function FieldDispatchBoardPage() {
               const rows = visibleWeek.filter((item) => item.due_date === date);
               const today = date === data.today;
               return <section key={date} {...dropOn(date)} aria-label={`${date} 排期`}
-                className={'min-h-52 rounded border bg-slate-50 px-2 pb-2 ' + (hoverDate === date ? 'border-[#327f94] ring-1 ring-[#327f94]'
-                  : today ? 'border-[#75abb8]' : 'border-slate-200')}>
-                <div className="mb-2 flex items-start justify-between gap-1 border-b border-slate-200 py-2">
+                className={'min-h-52 rounded border bg-subtle px-2 pb-2 ' + (hoverDate === date ? 'border-accent ring-1 ring-accent'
+                  : today ? 'border-accent' : 'border-line')}>
+                <div className="mb-2 flex items-start justify-between gap-1 border-b border-line py-2">
                   <div><h3 className="font-medium">{dayNames[i]} <time dateTime={date}>{date.slice(5).replace('-', '/')}</time></h3>
-                    {today && <p className="text-xs text-teal-800">今天</p>}</div>
-                  <span className="text-xs text-slate-600">{rows.length} 点</span>
+                    {today && <p className="text-xs text-accent-ink">今天</p>}</div>
+                  <span className="text-xs text-ink-2">{rows.length} 点</span>
                 </div>
                 {rows.length > 0 ? <ul className="space-y-2">{rows.map(ticket)}</ul>
-                  : <p className="px-1 py-2 text-xs text-slate-600">无安排</p>}
+                  : <p className="px-1 py-2 text-xs text-ink-2">无安排</p>}
               </section>;
             })}
           </div>
@@ -296,26 +296,26 @@ export function FieldDispatchBoardPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <section className={panel + ' space-y-3'} {...dropOn(null)} data-drop-area="unscheduled">
           <h2 className="font-semibold">待排期（{unscheduled.length}）</h2>
-          <div className={hoverDate === 'unscheduled' ? 'rounded ring-1 ring-[#327f94]' : ''}>
-            {unscheduled.length > 0 ? <ul className="space-y-2">{unscheduled.map(ticket)}</ul> : <p className="min-h-10 py-2 text-sm text-slate-600">暂无待排期事项</p>}
+          <div className={hoverDate === 'unscheduled' ? 'rounded ring-1 ring-accent' : ''}>
+            {unscheduled.length > 0 ? <ul className="space-y-2">{unscheduled.map(ticket)}</ul> : <p className="min-h-10 py-2 text-sm text-ink-2">暂无待排期事项</p>}
           </div>
         </section>
         <section className={panel + ' space-y-3'}>
           <h2 className="font-semibold">周外逾期（{outside.length}）</h2>
-          {outside.length > 0 ? <ul className="space-y-2">{outside.map(ticket)}</ul> : <p className="text-sm text-slate-600">暂无周外逾期事项</p>}
+          {outside.length > 0 ? <ul className="space-y-2">{outside.map(ticket)}</ul> : <p className="text-sm text-ink-2">暂无周外逾期事项</p>}
         </section>
         <section className={panel + ' space-y-3'}>
           <h2 className="flex items-center gap-2 font-semibold"><UsersRound size={17}/>责任人待办</h2>
-          {members.length === 0 && <p className="text-sm text-slate-600">当前没有待办事项</p>}
+          {members.length === 0 && <p className="text-sm text-ink-2">当前没有待办事项</p>}
           <ul className="space-y-3">
             {members.map((member) => <li key={member.key} className="space-y-1.5">
               <div className="flex items-start justify-between gap-2 text-sm"><strong className="min-w-0 break-all">{member.name}</strong><span>{member.total} 点</span></div>
               <div className="survey-coverage flex rounded" aria-hidden="true">
-                <span style={{ width: `${member.overdue / maxLoad * 100}%`, background: '#c54454' }}/>
-                <span style={{ width: `${member.week / maxLoad * 100}%`, background: '#26758b' }}/>
-                <span style={{ width: `${member.unscheduled / maxLoad * 100}%`, background: '#aa8954' }}/>
+                <span style={{ width: `${member.overdue / maxLoad * 100}%`, background: 'var(--gis-danger)' }}/>
+                <span style={{ width: `${member.week / maxLoad * 100}%`, background: 'var(--gis-accent)' }}/>
+                <span style={{ width: `${member.unscheduled / maxLoad * 100}%`, background: 'var(--gis-warning)' }}/>
               </div>
-              <p className="text-xs text-slate-600">逾期 {member.overdue} · 周内未逾期 {member.week} · 待排期 {member.unscheduled}</p>
+              <p className="text-xs text-ink-2">逾期 {member.overdue} · 周内未逾期 {member.week} · 待排期 {member.unscheduled}</p>
             </li>)}
           </ul>
         </section>

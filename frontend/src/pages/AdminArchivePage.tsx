@@ -36,12 +36,12 @@ import {
 const SURVEYOR_EDIT_TYPES = new Set(['create', 'update', 'delete', 'restore']);
 
 const STATUS_SWATCH_COLOR: Record<TaskStatus, string> = {
-  pending: '#94A3B8',
-  uploading: '#2563EB',
-  inferring: '#D97706',
-  reviewing: '#0F766E',
-  done: '#15803D',
-  failed: '#BE123C',
+  pending: 'var(--gis-ink-muted)',
+  uploading: 'var(--gis-accent)',
+  inferring: 'var(--gis-warning)',
+  reviewing: 'var(--gis-accent-ink)',
+  done: 'var(--gis-success)',
+  failed: 'var(--gis-danger)',
 };
 
 function formatDateTime(iso: string | null | undefined): string {
@@ -135,7 +135,7 @@ function DeliverableFootprintPreview({
   }, [features, bbox]);
 
   return (
-    <div className="relative w-full aspect-[3/2] rounded border border-[#243244] bg-[#13202E] overflow-hidden">
+    <div className="relative w-full aspect-[3/2] rounded border border-line bg-canvas overflow-hidden">
       <svg viewBox="0 0 240 160" className="w-full h-full">
         {/* Subtle satellite graticule backdrop */}
         <defs>
@@ -160,7 +160,7 @@ function DeliverableFootprintPreview({
           />
         ))}
       </svg>
-      <div className="absolute left-2 bottom-1.5 px-1.5 py-0.5 rounded bg-slate-950/75 text-[10px] font-mono-tabular text-slate-200">
+      <div className="absolute left-2 bottom-1.5 px-1.5 py-0.5 rounded bg-overlay text-[10px] font-mono-tabular text-on-accent">
         {features.length} 块成品矢量
       </div>
     </div>
@@ -306,10 +306,10 @@ export function AdminArchivePage() {
       {/* Header */}
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
-          <h1 className="text-[18px] font-semibold tracking-tight text-[#18181B]">
+          <h1 className="text-[18px] font-semibold tracking-tight text-ink">
             {isEn ? 'Final Deliverables Archive' : '终审成品归档中心'}
           </h1>
-          <p className="text-xs text-[#71717A] mt-0.5">
+          <p className="text-xs text-ink-3 mt-0.5">
             {isEn
               ? 'Approved land-cover deliverables with complete surveyor & reviewer custody provenance. Process editing and reviewing are handled strictly by surveyors and reviewers.'
               : '集中接收经审核员终审通过的地表覆盖最终成果，完整留存调查员、审核员及修改/提交/审核时间链，不介入中间作业流程。'}
@@ -319,7 +319,7 @@ export function AdminArchivePage() {
         <button
           type="button"
           onClick={() => navigate('/stats')}
-          className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-medium text-[#18181B] bg-white border border-[#D0D5DD] hover:bg-[#F7F8FA] rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-medium text-ink bg-surface border border-line-strong hover:bg-subtle rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <BarChart3 className="w-3.5 h-3.5" />
           <span>{isEn ? 'Cross-Area Statistics' : '全局成果面积汇总'}</span>
@@ -327,47 +327,47 @@ export function AdminArchivePage() {
       </div>
 
       {/* 4-Column Architectural Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#E4E7EC] rounded bg-white divide-y lg:divide-y-0 lg:divide-x divide-[#E4E7EC]">
+      <div className="grid grid-cols-2 lg:grid-cols-4 border border-line rounded bg-surface divide-y lg:divide-y-0 lg:divide-x divide-line">
         <div className="px-4 py-3">
-          <div className="text-[11.5px] text-[#71717A]">
+          <div className="text-[11.5px] text-ink-3">
             {isEn ? 'Archived Deliverables' : '终审归档成品'}
           </div>
-          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-emerald-700">
+          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-success">
             {summary.doneCount}
-            <span className="text-xs font-normal text-[#71717A] ml-1.5">
+            <span className="text-xs font-normal text-ink-3 ml-1.5">
               {isEn ? 'deliverables' : '项'}
             </span>
           </div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-[11.5px] text-[#71717A]">
+          <div className="text-[11.5px] text-ink-3">
             {isEn ? 'Archived Total Area' : '累计归档总面积'}
           </div>
-          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-[#18181B]">
+          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-ink">
             {summary.totalAreaMu.toLocaleString('zh-CN', { maximumFractionDigits: 1 })}
-            <span className="text-xs font-normal text-[#71717A] ml-1.5">
+            <span className="text-xs font-normal text-ink-3 ml-1.5">
               {isEn ? 'mu' : '亩'}
             </span>
           </div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-[11.5px] text-[#71717A]">
+          <div className="text-[11.5px] text-ink-3">
             {isEn ? 'Verified Vector Parcels' : '已验收矢量图斑'}
           </div>
-          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-[#18181B]">
+          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-ink">
             {summary.totalPolygons}
-            <span className="text-xs font-normal text-[#71717A] ml-1.5">
+            <span className="text-xs font-normal text-ink-3 ml-1.5">
               {isEn ? 'parcels' : '块'}
             </span>
           </div>
         </div>
         <div className="px-4 py-3">
-          <div className="text-[11.5px] text-[#71717A]">
+          <div className="text-[11.5px] text-ink-3">
             {isEn ? 'In-Progress Pipeline (Read-Only)' : '在制流程任务（只读监管）'}
           </div>
-          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-[#52525B]">
+          <div className="mt-1 font-mono-tabular text-[20px] font-semibold text-ink-2">
             {summary.inProgressCount}
-            <span className="text-xs font-normal text-[#71717A] ml-1.5">
+            <span className="text-xs font-normal text-ink-3 ml-1.5">
               {isEn ? 'tasks' : '项'}
             </span>
           </div>
@@ -375,19 +375,19 @@ export function AdminArchivePage() {
       </div>
 
       {/* Tabs + Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E7EC]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line">
         <div className="flex items-center gap-6">
           <button
             type="button"
             onClick={() => setActiveTab('deliverables')}
             className={`pb-2.5 text-[13px] border-b-2 -mb-px whitespace-nowrap transition-colors cursor-pointer ${
               activeTab === 'deliverables'
-                ? 'border-[#1B4965] text-[#18181B] font-medium'
-                : 'border-transparent text-[#52525B] hover:text-[#18181B]'
+                ? 'border-accent text-ink font-medium'
+                : 'border-transparent text-ink-2 hover:text-ink'
             }`}
           >
             {isEn ? 'Approved Final Deliverables' : '终审成品交付库'}
-            <span className="ml-1.5 font-mono-tabular text-[11.5px] text-[#71717A]">
+            <span className="ml-1.5 font-mono-tabular text-[11.5px] text-ink-3">
               {doneTasks.length}
             </span>
           </button>
@@ -396,19 +396,19 @@ export function AdminArchivePage() {
             onClick={() => setActiveTab('oversight')}
             className={`pb-2.5 text-[13px] border-b-2 -mb-px whitespace-nowrap transition-colors cursor-pointer ${
               activeTab === 'oversight'
-                ? 'border-[#1B4965] text-[#18181B] font-medium'
-                : 'border-transparent text-[#52525B] hover:text-[#18181B]'
+                ? 'border-accent text-ink font-medium'
+                : 'border-transparent text-ink-2 hover:text-ink'
             }`}
           >
             {isEn ? 'In-Progress Oversight (Read-Only)' : '在制任务只读监控'}
-            <span className="ml-1.5 font-mono-tabular text-[11.5px] text-[#71717A]">
+            <span className="ml-1.5 font-mono-tabular text-[11.5px] text-ink-3">
               {inProgressTasks.length}
             </span>
           </button>
         </div>
 
         <div className="relative w-full sm:w-72 mb-2">
-          <Search className="w-3.5 h-3.5 text-[#71717A] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-ink-3 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={keyword}
@@ -418,7 +418,7 @@ export function AdminArchivePage() {
                 ? 'Search deliverable, surveyor, or reviewer'
                 : '搜索成品测区名称、调查员或审核员'
             }
-            className="w-full h-8 pl-8 pr-3 text-xs bg-white border border-[#D0D5DD] rounded focus:outline-none focus:border-[#1B4965]"
+            className="w-full h-8 pl-8 pr-3 text-xs bg-surface border border-line-strong rounded focus:outline-none focus:border-accent"
           />
         </div>
       </div>
@@ -426,11 +426,11 @@ export function AdminArchivePage() {
       {/* TAB 1: Final Approved Deliverables */}
       {activeTab === 'deliverables' ? (
         tasksQuery.isLoading ? (
-          <div className="bg-white border border-[#E4E7EC] rounded p-8 text-center text-xs text-[#71717A]">
+          <div className="bg-surface border border-line rounded p-8 text-center text-xs text-ink-3">
             {isEn ? 'Loading archived deliverables...' : '正在加载终审归档成品...'}
           </div>
         ) : filteredDeliverables.length === 0 ? (
-          <div className="bg-white border border-[#E4E7EC] rounded p-10 text-center text-xs text-[#71717A]">
+          <div className="bg-surface border border-line rounded p-10 text-center text-xs text-ink-3">
             {isEn
               ? 'No archived final deliverables match your filter.'
               : '暂无匹配的终审归档成品。待审核员通过任务后将自动入库至此。'}
@@ -442,13 +442,13 @@ export function AdminArchivePage() {
               return (
                 <article
                   key={task.id}
-                  className="bg-white border border-[#E4E7EC] rounded overflow-hidden"
+                  className="bg-surface border border-line rounded overflow-hidden"
                 >
                   <div className="p-4 lg:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                     {/* Left 3 cols: Deliverable Vector Footprint Product Preview */}
                     <div className="lg:col-span-3 space-y-2">
                       <DeliverableFootprintPreview features={features} bbox={task.bbox} />
-                      <div className="flex items-center justify-between text-[11px] font-mono-tabular text-[#52525B]">
+                      <div className="flex items-center justify-between text-[11px] font-mono-tabular text-ink-2">
                         <span>
                           {stats ? `${stats.total_area_mu.toFixed(1)} 亩` : '—'}
                         </span>
@@ -462,29 +462,29 @@ export function AdminArchivePage() {
                     <div className="lg:col-span-6 space-y-3 min-w-0">
                       <div>
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <h2 className="text-[15px] font-semibold text-[#18181B] leading-snug">
+                          <h2 className="text-[15px] font-semibold text-ink leading-snug">
                             {task.name}
                           </h2>
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>{isEn ? 'Approved Deliverable' : '已终审归档'}</span>
                           </span>
                         </div>
-                        <div className="mt-1 text-[11.5px] font-mono-tabular text-[#71717A]">
+                        <div className="mt-1 text-[11.5px] font-mono-tabular text-ink-3">
                           {task.id} · WGS84: {formatBBoxCompact(task.bbox)}
                         </div>
                       </div>
 
                       {/* Complete Chain-of-Custody Grid: Surveyor / Reviewer / Modified / Submitted / Approved */}
-                      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5 pt-2.5 border-t border-[#F1F3F5] text-xs">
+                      <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5 pt-2.5 border-t border-line text-xs">
                         <div>
-                          <dt className="text-[11px] text-[#71717A]">
+                          <dt className="text-[11px] text-ink-3">
                             {isEn ? 'Surveyor' : '调查员'}
                           </dt>
-                          <dd className="mt-0.5 font-medium text-[#18181B]">
+                          <dd className="mt-0.5 font-medium text-ink">
                             {custody.surveyor.name}
                             {custody.surveyor.username && (
-                              <span className="ml-1 font-mono-tabular text-[11px] font-normal text-[#71717A]">
+                              <span className="ml-1 font-mono-tabular text-[11px] font-normal text-ink-3">
                                 ({custody.surveyor.username})
                               </span>
                             )}
@@ -492,13 +492,13 @@ export function AdminArchivePage() {
                         </div>
 
                         <div>
-                          <dt className="text-[11px] text-[#71717A]">
+                          <dt className="text-[11px] text-ink-3">
                             {isEn ? 'Reviewer' : '审核员'}
                           </dt>
-                          <dd className="mt-0.5 font-medium text-[#18181B]">
+                          <dd className="mt-0.5 font-medium text-ink">
                             {custody.reviewer.name}
                             {custody.reviewer.username && (
-                              <span className="ml-1 font-mono-tabular text-[11px] font-normal text-[#71717A]">
+                              <span className="ml-1 font-mono-tabular text-[11px] font-normal text-ink-3">
                                 ({custody.reviewer.username})
                               </span>
                             )}
@@ -506,37 +506,37 @@ export function AdminArchivePage() {
                         </div>
 
                         <div>
-                          <dt className="text-[11px] text-[#71717A]">
+                          <dt className="text-[11px] text-ink-3">
                             {isEn ? 'Manual Revisions' : '人工修正次数'}
                           </dt>
-                          <dd className="mt-0.5 font-mono-tabular text-[#18181B]">
+                          <dd className="mt-0.5 font-mono-tabular text-ink">
                             {custody.editCount} {isEn ? 'edits' : '次修正'}
                           </dd>
                         </div>
 
                         <div>
-                          <dt className="text-[11px] text-[#71717A]">
+                          <dt className="text-[11px] text-ink-3">
                             {isEn ? 'Last Modified' : '修改时间'}
                           </dt>
-                          <dd className="mt-0.5 font-mono-tabular text-[#18181B]">
+                          <dd className="mt-0.5 font-mono-tabular text-ink">
                             {formatDateTime(custody.modifiedAt)}
                           </dd>
                         </div>
 
                         <div>
-                          <dt className="text-[11px] text-[#71717A]">
+                          <dt className="text-[11px] text-ink-3">
                             {isEn ? 'Submitted At' : '提交时间'}
                           </dt>
-                          <dd className="mt-0.5 font-mono-tabular text-[#18181B]">
+                          <dd className="mt-0.5 font-mono-tabular text-ink">
                             {formatDateTime(custody.submittedAt)}
                           </dd>
                         </div>
 
                         <div>
-                          <dt className="text-[11px] text-[#71717A]">
+                          <dt className="text-[11px] text-ink-3">
                             {isEn ? 'Approved At' : '审核时间'}
                           </dt>
-                          <dd className="mt-0.5 font-mono-tabular font-medium text-emerald-700">
+                          <dd className="mt-0.5 font-mono-tabular font-medium text-success">
                             {formatDateTime(custody.approvedAt)}
                           </dd>
                         </div>
@@ -545,7 +545,7 @@ export function AdminArchivePage() {
                       {/* 7-Class Composition Bar */}
                       {stats && stats.items.length > 0 && (
                         <div className="pt-1 space-y-1.5">
-                          <div className="h-2 w-full rounded-sm overflow-hidden flex bg-[#F4F4F5]">
+                          <div className="h-2 w-full rounded-sm overflow-hidden flex bg-subtle">
                             {stats.items
                               .filter((it) => it.ratio > 0)
                               .map((it) => (
@@ -561,7 +561,7 @@ export function AdminArchivePage() {
                                 />
                               ))}
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#52525B]">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-2">
                             {stats.items
                               .filter((it) => it.polygon_count > 0)
                               .sort((a, b) => b.ratio - a.ratio)
@@ -584,8 +584,8 @@ export function AdminArchivePage() {
                       )}
 
                       {custody.approvalComment && (
-                        <div className="text-xs text-[#52525B] pt-1 leading-relaxed">
-                          <span className="text-[#71717A]">
+                        <div className="text-xs text-ink-2 pt-1 leading-relaxed">
+                          <span className="text-ink-3">
                             {isEn ? 'Approval note: ' : '终审结论：'}
                           </span>
                           {custody.approvalComment}
@@ -594,11 +594,11 @@ export function AdminArchivePage() {
                     </div>
 
                     {/* Right 3 cols: Deliverable Inspection & Export Actions (Zero Edit/Review Actions) */}
-                    <div className="lg:col-span-3 flex flex-col gap-2 lg:pl-4 lg:border-l border-[#F1F3F5]">
+                    <div className="lg:col-span-3 flex flex-col gap-2 lg:pl-4 lg:border-l border-line">
                       <button
                         type="button"
                         onClick={() => navigate(`/archive/${task.id}`)}
-                        className="w-full h-8 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-white bg-[#1B4965] hover:bg-[#153A50] rounded transition-colors cursor-pointer"
+                        className="w-full h-8 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover rounded transition-colors cursor-pointer"
                       >
                         <MapIcon className="w-3.5 h-3.5" />
                         <span>{isEn ? 'Inspect Final Map' : '查看成品卫星成果图'}</span>
@@ -607,7 +607,7 @@ export function AdminArchivePage() {
                       <button
                         type="button"
                         onClick={() => navigate(`/tasks/${task.id}/stats`)}
-                        className="w-full h-8 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-[#18181B] bg-white border border-[#D0D5DD] hover:bg-[#F7F8FA] rounded transition-colors cursor-pointer"
+                        className="w-full h-8 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-ink bg-surface border border-line-strong hover:bg-subtle rounded transition-colors cursor-pointer"
                       >
                         <BarChart3 className="w-3.5 h-3.5" />
                         <span>{isEn ? 'Area Breakdown & Report' : '查看面积统计报表'}</span>
@@ -618,7 +618,7 @@ export function AdminArchivePage() {
                           type="button"
                           disabled={exportingKey === `${task.id}:geojson`}
                           onClick={() => handleExport(task.id, 'geojson')}
-                          className="h-8 px-2 inline-flex items-center justify-center gap-1 text-xs text-[#3F3F46] bg-[#FAFAFB] hover:bg-[#F1F3F5] border border-[#E4E7EC] rounded transition-colors cursor-pointer"
+                          className="h-8 px-2 inline-flex items-center justify-center gap-1 text-xs text-ink-2 bg-subtle hover:bg-subtle border border-line rounded transition-colors cursor-pointer"
                         >
                           <Download className="w-3 h-3" />
                           <span>GeoJSON</span>
@@ -627,7 +627,7 @@ export function AdminArchivePage() {
                           type="button"
                           disabled={exportingKey === `${task.id}:kml`}
                           onClick={() => handleExport(task.id, 'kml')}
-                          className="h-8 px-2 inline-flex items-center justify-center gap-1 text-xs text-[#3F3F46] bg-[#FAFAFB] hover:bg-[#F1F3F5] border border-[#E4E7EC] rounded transition-colors cursor-pointer"
+                          className="h-8 px-2 inline-flex items-center justify-center gap-1 text-xs text-ink-2 bg-subtle hover:bg-subtle border border-line rounded transition-colors cursor-pointer"
                         >
                           <Download className="w-3 h-3" />
                           <span>KML</span>
@@ -637,7 +637,7 @@ export function AdminArchivePage() {
                       <button
                         type="button"
                         onClick={() => setExpandedTaskId(expanded ? null : task.id)}
-                        className="w-full h-7 px-2 inline-flex items-center justify-center gap-1 text-[11.5px] text-[#52525B] hover:text-[#18181B] cursor-pointer"
+                        className="w-full h-7 px-2 inline-flex items-center justify-center gap-1 text-[11.5px] text-ink-2 hover:text-ink cursor-pointer"
                       >
                         <History className="w-3 h-3" />
                         <span>
@@ -660,8 +660,8 @@ export function AdminArchivePage() {
 
                   {/* Expandable Complete Custody Timeline */}
                   {expanded && (
-                    <div className="px-5 py-3.5 bg-[#FAFAFB] border-t border-[#E4E7EC]">
-                      <div className="text-[11.5px] font-semibold text-[#18181B] mb-2.5">
+                    <div className="px-5 py-3.5 bg-subtle border-t border-line">
+                      <div className="text-[11.5px] font-semibold text-ink mb-2.5">
                         {isEn ? 'Full Chain-of-Custody Audit Trail' : '完整流转与修改溯源时间轴'}
                       </div>
                       <div className="space-y-2 text-xs">
@@ -672,29 +672,29 @@ export function AdminArchivePage() {
                           return (
                             <div
                               key={`${v.version}-${v.change_type}-${i}`}
-                              className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-[#EDF1F5] last:border-b-0"
+                              className="flex flex-wrap items-baseline justify-between gap-2 py-1.5 border-b border-line last:border-b-0"
                             >
                               <div className="flex flex-wrap items-baseline gap-2 min-w-0">
-                                <span className="font-mono-tabular text-[11px] text-[#71717A]">
+                                <span className="font-mono-tabular text-[11px] text-ink-3">
                                   {formatDateTime(v.changed_at)}
                                 </span>
-                                <span className="font-mono-tabular text-[11px] font-semibold text-[#18181B]">
+                                <span className="font-mono-tabular text-[11px] font-semibold text-ink">
                                   v{v.version}
                                 </span>
                                 <span
                                   className={`font-medium ${
                                     v.change_type === 'approve'
-                                      ? 'text-emerald-700'
+                                      ? 'text-success'
                                       : v.change_type === 'reject'
-                                        ? 'text-rose-700'
-                                        : 'text-[#1B4965]'
+                                        ? 'text-danger'
+                                        : 'text-accent-ink'
                                   }`}
                                 >
                                   {CHANGE_TYPE_LABELS[v.change_type]}
                                 </span>
-                                <span className="text-[#3F3F46]">{v.change_log ?? '—'}</span>
+                                <span className="text-ink-2">{v.change_log ?? '—'}</span>
                               </div>
-                              <span className="text-[11px] text-[#71717A] shrink-0">
+                              <span className="text-[11px] text-ink-3 shrink-0">
                                 {actor.name}
                                 {actor.username ? ` (${actor.username})` : ''}
                               </span>
@@ -711,8 +711,8 @@ export function AdminArchivePage() {
         )
       ) : (
         /* TAB 2: Pure Read-Only Pipeline Oversight Table (Zero Operational Buttons) */
-        <div className="bg-white border border-[#E4E7EC] rounded overflow-hidden">
-          <div className="px-4 py-2.5 bg-[#FAFAFB] border-b border-[#E4E7EC] text-xs text-[#52525B]">
+        <div className="bg-surface border border-line rounded overflow-hidden">
+          <div className="px-4 py-2.5 bg-subtle border-b border-line text-xs text-ink-2">
             {isEn
               ? 'Read-only status overview of surveys still in fieldwork, inference, or review. Deliverables automatically enter the Approved Archive once signed off by a reviewer.'
               : '以下为调查员与审核员正在流转中的在制任务（管理员仅作进度监督，不执行编辑或审核操作；终审通过后将自动进入成品归档库）。'}
@@ -720,7 +720,7 @@ export function AdminArchivePage() {
           <div className="overflow-x-auto">
             <table className="min-w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="bg-[#FAFAFB] border-b border-[#E4E7EC] text-[11.5px] font-medium text-[#52525B]">
+                <tr className="bg-subtle border-b border-line text-[11.5px] font-medium text-ink-2">
                   <th className="py-2.5 pl-4 pr-3">{isEn ? 'Survey Task' : '在制任务'}</th>
                   <th className="py-2.5 px-3 whitespace-nowrap">{isEn ? 'Stage' : '当前阶段'}</th>
                   <th className="py-2.5 px-3 whitespace-nowrap">{isEn ? 'Surveyor' : '负责调查员'}</th>
@@ -731,20 +731,20 @@ export function AdminArchivePage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F1F3F5]">
+              <tbody className="divide-y divide-line">
                 {filteredOversight.map((task) => {
                   const surveyor = resolveUser(task.owner.username, task.assignee);
                   return (
-                    <tr key={task.id} className="hover:bg-[#FAFAFB]">
+                    <tr key={task.id} className="hover:bg-subtle">
                       <td className="py-3 pl-4 pr-3">
-                        <div className="font-medium text-[#18181B]">{task.name}</div>
-                        <div className="text-[11px] font-mono-tabular text-[#71717A] mt-0.5">
+                        <div className="font-medium text-ink">{task.name}</div>
+                        <div className="text-[11px] font-mono-tabular text-ink-3 mt-0.5">
                           {task.id}
                           {task.current_version > 0 ? ` · v${task.current_version}` : ''}
                         </div>
                       </td>
                       <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-[#18181B]">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
                           <span
                             className="w-1.5 h-1.5 rounded-[1px]"
                             style={{ backgroundColor: STATUS_SWATCH_COLOR[task.status] }}
@@ -752,19 +752,19 @@ export function AdminArchivePage() {
                           <span>{statusLabel(task.status)}</span>
                         </span>
                       </td>
-                      <td className="py-3 px-3 whitespace-nowrap text-[#3F3F46]">
+                      <td className="py-3 px-3 whitespace-nowrap text-ink-2">
                         {surveyor.name}
-                        <span className="ml-1 font-mono-tabular text-[11px] text-[#71717A]">
+                        <span className="ml-1 font-mono-tabular text-[11px] text-ink-3">
                           ({surveyor.username})
                         </span>
                       </td>
-                      <td className="py-3 px-3 font-mono-tabular text-[#3F3F46] whitespace-nowrap">
+                      <td className="py-3 px-3 font-mono-tabular text-ink-2 whitespace-nowrap">
                         {task.image_count} 景
                       </td>
-                      <td className="py-3 px-3 font-mono-tabular text-[#52525B] whitespace-nowrap">
+                      <td className="py-3 px-3 font-mono-tabular text-ink-2 whitespace-nowrap">
                         {formatDateTime(task.updated_at)}
                       </td>
-                      <td className="py-3 pl-3 pr-4 text-right font-mono-tabular text-[#52525B] whitespace-nowrap">
+                      <td className="py-3 pl-3 pr-4 text-right font-mono-tabular text-ink-2 whitespace-nowrap">
                         {task.deadline ?? '—'}
                       </td>
                     </tr>

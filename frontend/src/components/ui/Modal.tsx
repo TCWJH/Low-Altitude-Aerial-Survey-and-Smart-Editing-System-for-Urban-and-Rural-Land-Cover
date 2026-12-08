@@ -126,7 +126,7 @@ export function Modal({
         if (closeOnBackdrop && dismissible && event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="absolute inset-0 bg-slate-900/35" aria-hidden />
+      <div className="absolute inset-0 bg-overlay" aria-hidden />
       <div
         ref={panelRef}
         role="dialog"
@@ -135,19 +135,19 @@ export function Modal({
         aria-describedby={description ? descId : undefined}
         tabIndex={-1}
         className={[
-          'relative w-full bg-[var(--gis-surface)] text-[var(--gis-ink)]',
-          'border border-[var(--gis-border)] rounded-[var(--gis-radius-lg)]',
-          'shadow-[0_16px_48px_rgba(16,24,40,0.22)] max-h-full overflow-auto outline-none',
+          'relative w-full bg-surface text-ink',
+          'border border-line rounded-[var(--gis-radius-lg)]',
+          'shadow-[var(--gis-shadow-lg)] max-h-full overflow-auto outline-none',
           SIZE[size],
         ].join(' ')}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--gis-border)] px-5 py-3.5">
+        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-3.5">
           <div className="min-w-0">
             <h3 id={titleId} className="text-[15px] font-semibold leading-6">
               {title}
             </h3>
             {description && (
-              <p id={descId} className="mt-1 text-xs leading-relaxed text-[var(--gis-ink-secondary)]">
+              <p id={descId} className="mt-1 text-xs leading-relaxed text-ink-2">
                 {description}
               </p>
             )}
@@ -157,7 +157,7 @@ export function Modal({
               type="button"
               onClick={onClose}
               aria-label="关闭弹窗"
-              className="-mr-1 -mt-0.5 rounded p-1 text-[var(--gis-ink-muted)] cursor-pointer hover:bg-[var(--gis-surface-subtle)] hover:text-[var(--gis-ink)]"
+              className="-mr-1 -mt-0.5 rounded p-1 text-ink-3 cursor-pointer hover:bg-subtle hover:text-ink"
             >
               <X className="h-4 w-4" />
             </button>
@@ -167,7 +167,7 @@ export function Modal({
         <div className="px-5 py-4 text-sm">{children}</div>
 
         {footer && (
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--gis-border)] bg-[var(--gis-surface-subtle)] px-5 py-3">
+          <div className="flex items-center justify-end gap-2 border-t border-line bg-subtle px-5 py-3">
             {footer}
           </div>
         )}

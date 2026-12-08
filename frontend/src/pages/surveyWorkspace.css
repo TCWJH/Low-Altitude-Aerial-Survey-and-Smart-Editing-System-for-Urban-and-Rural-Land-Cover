@@ -50,11 +50,6 @@
 .survey-report-sheet { padding: clamp(16px,3vw,36px); border: 1px solid var(--gis-border); background: var(--gis-surface-subtle); }
 .survey-report-sheet h3 { margin: 4px 0; color: var(--gis-ink); font-weight: 650; font-size: 19px; }
 .survey-report-sheet img { width: 100%; margin-top: 18px; border: 1px solid var(--gis-border); }
-html.dark .survey-workspace :is(.text-slate-500,.text-slate-600,.text-slate-700) { color: var(--gis-ink-secondary); }
-html.dark .survey-workspace :is(.bg-slate-50,.bg-sky-50,.hover\:bg-slate-50:hover) { background-color: var(--gis-surface-subtle); }
-html.dark .survey-workspace :is(.border-slate-100,.border-slate-200,.border-slate-300) { border-color: var(--gis-border-strong); }
-html.dark .survey-workspace .text-teal-800 { color: #67d2c3; }
-html.dark .survey-workspace .text-red-700 { color: #ff929b; }
 @media (max-width: 650px) {
   .survey-workspace .leaflet-container { height: 315px; }
   .survey-workspace .survey-panel { padding: 12px; }

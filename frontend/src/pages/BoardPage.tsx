@@ -116,19 +116,19 @@ export function BoardPage() {
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 lg:px-6">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
         <div>
-          <h1 className="flex items-center gap-2 text-[20px] font-semibold tracking-tight text-slate-900">
-            <LayoutDashboard className="h-5 w-5 text-[#0F4C81]" aria-hidden />
+          <h1 className="flex items-center gap-2 text-[20px] font-semibold tracking-tight text-ink">
+            <LayoutDashboard className="h-5 w-5 text-accent-ink" aria-hidden />
             任务看板
           </h1>
-          <p className="mt-1 text-[12.5px] text-slate-500">
+          <p className="mt-1 text-[12.5px] text-ink-3">
             按状态分列看进度。拖到相邻列执行合法动作：待审核 = 提交、已完成 = 通过、草稿 = 退回。
           </p>
         </div>
-        <div className="text-[12px] text-slate-500">
+        <div className="text-[12px] text-ink-3">
           共 {tasks.length} 个任务 · 待审核{' '}
-          <span className="font-mono font-semibold text-slate-800">{grouped.get('reviewing')?.length ?? 0}</span> 个
+          <span className="font-mono font-semibold text-ink">{grouped.get('reviewing')?.length ?? 0}</span> 个
         </div>
       </div>
 
@@ -137,8 +137,8 @@ export function BoardPage() {
           role="status"
           className={`mb-4 rounded border px-3 py-2 text-[12.5px] ${
             notice.tone === 'ok'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-amber-200 bg-amber-50 text-amber-800'
+              ? 'border-success/30 bg-success-soft text-success'
+              : 'border-warning/30 bg-warning-soft text-warning'
           }`}
         >
           {notice.text}
@@ -146,7 +146,7 @@ export function BoardPage() {
       )}
 
       {failed.length > 0 && (
-        <div className="mb-4 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-[12.5px] text-rose-800">
+        <div className="mb-4 rounded border border-danger/30 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
           <span className="inline-flex items-center gap-1.5 font-medium">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
             {failed.length} 个任务处于失败态
@@ -156,13 +156,13 @@ export function BoardPage() {
       )}
 
       {tasksQuery.isLoading ? (
-        <div className="rounded border border-slate-200 bg-white px-6 py-14 text-center text-sm text-slate-500">
+        <div className="rounded border border-line bg-surface px-6 py-14 text-center text-sm text-ink-3">
           正在加载任务…
         </div>
       ) : tasks.length === 0 ? (
-        <div className="rounded border border-slate-200 bg-white px-6 py-14 text-center">
-          <p className="text-[15px] font-medium text-slate-800">还没有任务</p>
-          <p className="mt-1.5 text-[12.5px] text-slate-500">先在任务列表里新建一个调查任务，看板会自动出现。</p>
+        <div className="rounded border border-line bg-surface px-6 py-14 text-center">
+          <p className="text-[15px] font-medium text-ink">还没有任务</p>
+          <p className="mt-1.5 text-[12.5px] text-ink-3">先在任务列表里新建一个调查任务，看板会自动出现。</p>
         </div>
       ) : (
         <div className="grid gap-3 lg:grid-cols-5">
@@ -182,21 +182,21 @@ export function BoardPage() {
                   event.preventDefault();
                   drop(column.status);
                 }}
-                className={`flex min-h-[420px] flex-col rounded border bg-slate-50/70 ${
-                  active ? 'border-[#0F4C81] ring-2 ring-[#0F4C81]/20' : 'border-slate-200'
+                className={`flex min-h-[420px] flex-col rounded border bg-subtle/70 ${
+                  active ? 'border-accent ring-2 ring-accent/20' : 'border-line'
                 }`}
               >
-                <header className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5">
+                <header className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5">
                   <div className="min-w-0">
                     <div className={`flex items-center gap-1.5 text-[12.5px] font-semibold ${meta.textClass}`}>
                       <span aria-hidden>{meta.glyph}</span>
                       {meta.label}
                     </div>
-                    <p className="mt-0.5 truncate text-[11px] text-slate-500" title={column.hint}>
+                    <p className="mt-0.5 truncate text-[11px] text-ink-3" title={column.hint}>
                       {column.hint}
                     </p>
                   </div>
-                  <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[11.5px] text-slate-600">
+                  <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-[11.5px] text-ink-2">
                     {rows.length}
                   </span>
                 </header>
@@ -215,32 +215,32 @@ export function BoardPage() {
                         setHover(null);
                       }}
                       onClick={() => navigate(`/tasks/${task.id}`)}
-                      className={`cursor-grab rounded border bg-white p-2.5 shadow-sm transition active:cursor-grabbing hover:border-[#0F4C81] ${
-                        dragId === task.id ? 'opacity-50' : 'border-slate-200'
+                      className={`cursor-grab rounded border bg-surface p-2.5 shadow-sm transition active:cursor-grabbing hover:border-accent ${
+                        dragId === task.id ? 'opacity-50' : 'border-line'
                       }`}
                     >
                       <div className="flex items-start gap-1.5">
-                        <GripVertical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-300" aria-hidden />
-                        <h3 className="min-w-0 flex-1 break-words text-[12.5px] font-semibold leading-snug text-slate-800">
+                        <GripVertical className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-3" aria-hidden />
+                        <h3 className="min-w-0 flex-1 break-words text-[12.5px] font-semibold leading-snug text-ink">
                           {task.name}
                         </h3>
                       </div>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-3">
                         <span className="font-mono">v{task.current_version}</span>
                         <span>{task.image_count} 张影像</span>
                         {task.assignee && <span className="truncate">负责 {task.assignee}</span>}
                         <span>更新 {fmtDate(task.updated_at)}</span>
                       </div>
                       {task.status === 'inferring' && (
-                        <div className="mt-1.5 flex items-center gap-1 text-[11px] text-sky-700">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-500" aria-hidden />
+                        <div className="mt-1.5 flex items-center gap-1 text-[11px] text-accent-ink">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" aria-hidden />
                           推理进行中（进度见任务页）
                         </div>
                       )}
                       {task.status === 'reviewing' && (
                         <button
                           type="button"
-                          className="mt-2 inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-0.5 text-[11px] text-slate-600 hover:border-[#0F4C81]"
+                          className="mt-2 inline-flex items-center gap-1 rounded border border-line px-2 py-0.5 text-[11px] text-ink-2 hover:border-accent"
                           onClick={(event) => {
                             event.stopPropagation();
                             navigate(`/reviews/${task.id}`);
@@ -254,7 +254,7 @@ export function BoardPage() {
                     </article>
                   ))}
                   {rows.length === 0 && (
-                    <p className="px-1 py-6 text-center text-[11.5px] text-slate-400">暂无任务</p>
+                    <p className="px-1 py-6 text-center text-[11.5px] text-ink-3">暂无任务</p>
                   )}
                 </div>
               </section>
@@ -263,7 +263,7 @@ export function BoardPage() {
         </div>
       )}
 
-      <p className="mt-4 text-[11.5px] text-slate-500">
+      <p className="mt-4 text-[11.5px] text-ink-3">
         提示：审核通过后任务进入"已完成"，成果按版本冻结；退回会把任务打回"草稿"并记录原因，审查链在任务页的"版本记录"里可查。
       </p>
     </div>

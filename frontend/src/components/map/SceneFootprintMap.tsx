@@ -10,6 +10,10 @@ import {
 import type { BBox, ImageItem } from '../../types/api';
 import { bboxCenterLatLng, bboxToLeafletBounds, formatImageResolution } from '../../utils/geo';
 
+function token(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
 interface SceneFootprintMapProps {
   images: ImageItem[];
   previewUrls: Record<string, string>;
@@ -70,7 +74,7 @@ export function SceneFootprintMap({
   const center = bboxCenterLatLng(targetBBox);
 
   return (
-    <div className="relative w-full h-[260px] rounded border border-[#E4E7EC] overflow-hidden bg-[#0F172A]">
+    <div className="relative w-full h-[260px] rounded border border-line overflow-hidden bg-canvas">
       <MapContainer
         center={center}
         zoom={15}
@@ -104,7 +108,7 @@ export function SceneFootprintMap({
         {images.map((img, idx) => {
           const isFocused = img.id === focusedImageId;
           const isRealGeo = img.geo_source === 'geotiff' || img.geo_source === 'exif_gps';
-          const color = isFocused ? '#38BDF8' : isRealGeo ? '#10B981' : '#F59E0B';
+          const color = isFocused ? token('--gis-accent-ink') : isRealGeo ? token('--gis-success') : token('--gis-warning');
           return (
             <Rectangle
               key={`rect-${img.id}`}
@@ -136,7 +140,7 @@ export function SceneFootprintMap({
         <FitSceneController targetBBox={targetBBox} />
       </MapContainer>
 
-      <div className="pointer-events-none absolute left-2.5 bottom-2.5 z-[400] px-2 py-1 rounded bg-zinc-950/75 text-[11px] font-mono-tabular text-zinc-100">
+      <div className="pointer-events-none absolute left-2.5 bottom-2.5 z-[400] px-2 py-1 rounded bg-overlay text-[11px] font-mono-tabular text-on-accent">
         Esri Satellite (WGS84) · {targetBBox[0].toFixed(4)}°E – {targetBBox[2].toFixed(4)}°E,{' '}
         {targetBBox[1].toFixed(4)}°N – {targetBBox[3].toFixed(4)}°N
       </div>

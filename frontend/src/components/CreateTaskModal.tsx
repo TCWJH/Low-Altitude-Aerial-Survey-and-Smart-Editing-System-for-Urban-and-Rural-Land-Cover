@@ -105,7 +105,7 @@ export function CreateTaskModal({ open, onClose, onCreated }: CreateTaskModalPro
     >
       <form id="create-task-form" onSubmit={handleSubmit} className="space-y-4">
         {errorMsg && (
-          <div className="rounded-[var(--gis-radius-md)] border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800" role="alert">
+          <div className="rounded-[var(--gis-radius-md)] border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger" role="alert">
             {errorMsg}
           </div>
         )}

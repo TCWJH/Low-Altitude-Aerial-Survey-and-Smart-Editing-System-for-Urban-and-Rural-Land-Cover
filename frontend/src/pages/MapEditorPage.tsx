@@ -936,7 +936,7 @@ export function MapEditorPage() {
 
   if (taskQuery.isLoading) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-[#F4F6F8] text-sm text-[#475569]">
+      <div className="h-screen w-screen flex items-center justify-center bg-subtle text-sm text-ink-2">
         正在加载测区影像与矢量工作台...
       </div>
     );
@@ -944,15 +944,15 @@ export function MapEditorPage() {
 
   if (taskQuery.isError || !task) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-[#F4F6F8] p-6">
-        <div className="bg-white border border-[#E4E7EC] rounded-md p-6 max-w-md w-full">
-          <div className="text-base font-semibold text-[#111827]">无法打开地图编辑工作台</div>
-          <p className="text-xs text-[#64748B] mt-2 leading-relaxed">
+      <div className="h-screen w-screen flex items-center justify-center bg-subtle p-6">
+        <div className="bg-surface border border-line rounded-md p-6 max-w-md w-full">
+          <div className="text-base font-semibold text-ink">无法打开地图编辑工作台</div>
+          <p className="text-xs text-ink-3 mt-2 leading-relaxed">
             {(taskQuery.error as Error)?.message ?? '任务不存在，或当前角色无权查看该任务（404）'}
           </p>
           <Link
             to="/tasks"
-            className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#1B4965] rounded"
+            className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-on-accent bg-accent rounded"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>返回调查任务列表</span>
@@ -966,9 +966,9 @@ export function MapEditorPage() {
   const mapBBox = task.bbox ?? DEFAULT_FALLBACK_BBOX;
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#F7F8FA]">
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-subtle">
       {/* Compact Precision Top Command Bar (48px) */}
-      <header className="h-12 bg-white border-b border-[#E4E7EC] px-3 lg:px-4 flex items-center justify-between gap-3 shrink-0 z-30">
+      <header className="h-12 bg-surface border-b border-line px-3 lg:px-4 flex items-center justify-between gap-3 shrink-0 z-30">
         {/* Left: Brand Mark + Back + Task Identity + Status + Version */}
         <div className="flex items-center gap-2.5 min-w-0">
           <Link to="/tasks" className="inline-flex items-center shrink-0" title="LAI-LCS">
@@ -977,32 +977,32 @@ export function MapEditorPage() {
 
           <Link
             to="/tasks"
-            className="inline-flex items-center gap-1 px-2 h-7 text-xs font-medium text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F5F7] rounded transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 px-2 h-7 text-xs font-medium text-ink-2 hover:text-ink hover:bg-raised rounded transition-colors whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">{t('back_to_tasks')}</span>
           </Link>
 
-          <span className="h-4 w-px bg-[#E4E7EC] shrink-0" aria-hidden="true" />
+          <span className="h-4 w-px bg-line shrink-0" aria-hidden="true" />
 
-          <h1 className="text-[13.5px] font-semibold text-[#18181B] truncate max-w-[200px] md:max-w-[300px] lg:max-w-[440px]">
+          <h1 className="text-[13.5px] font-semibold text-ink truncate max-w-[200px] md:max-w-[300px] lg:max-w-[440px]">
             {task.name}
           </h1>
 
-          <span className="text-xs font-medium text-[#52525B] whitespace-nowrap shrink-0">
+          <span className="text-xs font-medium text-ink-2 whitespace-nowrap shrink-0">
             {statusLabel(task.status)}
           </span>
 
-          <span className="text-[#D4D4D8] shrink-0" aria-hidden="true">
+          <span className="text-ink-3 shrink-0" aria-hidden="true">
             ·
           </span>
 
-          <span className="font-mono-tabular text-xs font-semibold text-[#18181B] whitespace-nowrap shrink-0">
+          <span className="font-mono-tabular text-xs font-semibold text-ink whitespace-nowrap shrink-0">
             v{task.current_version}
           </span>
 
           {!editAllowed && (
-            <span className="hidden xl:inline text-[11px] text-[#71717A] whitespace-nowrap shrink-0">
+            <span className="hidden xl:inline text-[11px] text-ink-3 whitespace-nowrap shrink-0">
               {reviewAllowed ? '审阅只读' : '只读'}
             </span>
           )}
@@ -1013,29 +1013,29 @@ export function MapEditorPage() {
           <ThemeLangControls compact />
 
           {editAllowed && (
-            <div className="flex items-center h-7 border border-[#D0D5DD] rounded bg-white overflow-hidden">
+            <div className="flex items-center h-7 border border-line-strong rounded bg-surface overflow-hidden">
               <button
                 type="button"
                 disabled={undoCount === 0 || undoBusy}
                 onClick={executeUndo}
                 title={`${t('undo')} (Ctrl+Z)`}
-                className="h-full inline-flex items-center gap-1 px-2.5 text-xs text-[#3F3F46] hover:bg-[#F7F8FA] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                className="h-full inline-flex items-center gap-1 px-2.5 text-xs text-ink-2 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Undo2Icon />
                 <span className="hidden lg:inline">{t('undo')}</span>
-                <span className="font-mono-tabular text-[11px] text-[#71717A]">{undoCount}</span>
+                <span className="font-mono-tabular text-[11px] text-ink-3">{undoCount}</span>
               </button>
-              <span className="w-px h-3.5 bg-[#E4E7EC]" aria-hidden="true" />
+              <span className="w-px h-3.5 bg-line" aria-hidden="true" />
               <button
                 type="button"
                 disabled={redoCount === 0 || undoBusy}
                 onClick={executeRedo}
                 title={`${t('redo')} (Ctrl+Y)`}
-                className="h-full inline-flex items-center gap-1 px-2.5 text-xs text-[#3F3F46] hover:bg-[#F7F8FA] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
+                className="h-full inline-flex items-center gap-1 px-2.5 text-xs text-ink-2 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Redo2 className="w-3.5 h-3.5" />
                 <span className="hidden lg:inline">{t('redo')}</span>
-                <span className="font-mono-tabular text-[11px] text-[#71717A]">{redoCount}</span>
+                <span className="font-mono-tabular text-[11px] text-ink-3">{redoCount}</span>
               </button>
             </div>
           )}
@@ -1052,8 +1052,8 @@ export function MapEditorPage() {
               }
               className={`inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium rounded border transition-colors whitespace-nowrap cursor-pointer ${
                 batchMode
-                  ? 'text-white bg-[#1B4965] border-[#1B4965] hover:bg-[#153A50]'
-                  : 'text-[#334155] bg-white border-[#D0D5DD] hover:bg-[#F7F8FA]'
+                  ? 'text-on-accent bg-accent border-accent hover:bg-accent-hover'
+                  : 'text-ink-2 bg-surface border-line-strong hover:bg-raised'
               }`}
             >
               <ListChecks className="w-3.5 h-3.5" />
@@ -1065,7 +1065,7 @@ export function MapEditorPage() {
             <button
               type="button"
               onClick={() => setReviewDialogMode('submit')}
-              className="inline-flex items-center gap-1 h-7 px-3 text-xs font-medium text-white bg-[#1B4965] hover:bg-[#153A50] rounded transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1 h-7 px-3 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover rounded transition-colors whitespace-nowrap cursor-pointer"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{t('submit_review')}</span>
@@ -1077,7 +1077,7 @@ export function MapEditorPage() {
               <button
                 type="button"
                 onClick={() => setReviewDialogMode('reject')}
-                className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium text-rose-700 bg-white hover:bg-rose-50 border border-rose-300 rounded transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium text-danger bg-surface hover:bg-danger-soft border border-danger/30 rounded transition-colors whitespace-nowrap cursor-pointer"
               >
                 <XCircle className="w-3.5 h-3.5" />
                 <span>{t('reject')}</span>
@@ -1085,7 +1085,7 @@ export function MapEditorPage() {
               <button
                 type="button"
                 onClick={() => setReviewDialogMode('approve')}
-                className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium text-white bg-emerald-700 hover:bg-emerald-800 rounded transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium text-on-accent bg-success hover:bg-success/90 rounded transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>{t('approve')}</span>
@@ -1098,7 +1098,7 @@ export function MapEditorPage() {
             <button
               type="button"
               onClick={() => setDevMenuOpen((v) => !v)}
-              className="h-7 w-7 inline-flex items-center justify-center text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F5F7] border border-[#E4E7EC] rounded cursor-pointer"
+              className="h-7 w-7 inline-flex items-center justify-center text-ink-2 hover:text-ink hover:bg-raised border border-line rounded cursor-pointer"
               title="更多操作"
               aria-label="更多操作"
             >
@@ -1106,17 +1106,17 @@ export function MapEditorPage() {
             </button>
 
             {devMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-52 bg-white border border-[#E4E7EC] rounded shadow-lg py-1 z-[1100] text-xs">
+              <div className="absolute right-0 mt-1.5 w-52 bg-surface border border-line rounded shadow-lg py-1 z-[1100] text-xs">
                 {user && (
-                  <div className="px-3 py-2 border-b border-[#F1F3F5] text-[#71717A]">
-                    当前用户：<span className="text-[#18181B] font-medium">{user.display_name ?? user.username}</span>
+                  <div className="px-3 py-2 border-b border-line text-ink-3">
+                    当前用户：<span className="text-ink font-medium">{user.display_name ?? user.username}</span>
                   </div>
                 )}
                 {USE_MOCK && editAllowed && (
                   <button
                     type="button"
                     onClick={handleSimulateConflict}
-                    className="w-full text-left px-3 py-2 text-[#3F3F46] hover:bg-[#F7F8FA] cursor-pointer"
+                    className="w-full text-left px-3 py-2 text-ink-2 hover:bg-raised cursor-pointer"
                   >
                     模拟并发版本冲突 (409)
                   </button>
@@ -1129,7 +1129,7 @@ export function MapEditorPage() {
                     queryClient.clear();
                     navigate('/login', { replace: true });
                   }}
-                  className="w-full text-left px-3 py-2 text-[#3F3F46] hover:bg-[#F7F8FA] flex items-center gap-2 cursor-pointer"
+                  className="w-full text-left px-3 py-2 text-ink-2 hover:bg-raised flex items-center gap-2 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span>退出并返回登录页</span>
@@ -1142,9 +1142,9 @@ export function MapEditorPage() {
 
       {/* 409 VERSION_CONFLICT Recovery Banner */}
       {conflictMessage && (
-        <div className="bg-amber-50 border-b border-amber-300 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 shrink-0 z-20">
+        <div className="bg-warning-soft border-b border-warning/40 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-warning shrink-0 z-20">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
             <span>
               <strong>409 版本冲突：</strong>
               {conflictMessage}
@@ -1157,7 +1157,7 @@ export function MapEditorPage() {
               invalidateTaskWorkspace();
               pushToast('info', '已拉取最新任务版本与多边形快照');
             }}
-            className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium text-amber-950 bg-white border border-amber-400 hover:bg-amber-100 rounded cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium text-warning bg-surface border border-warning/40 hover:bg-warning-soft rounded cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>刷新至最新版本</span>
@@ -1171,18 +1171,18 @@ export function MapEditorPage() {
         <aside
           className={`${
             leftOpen ? 'w-[264px]' : 'w-0'
-          } transition-[width] duration-150 bg-white border-r border-[#E4E7EC] flex flex-col overflow-hidden shrink-0 z-20`}
+          } transition-[width] duration-150 bg-surface border-r border-line flex flex-col overflow-hidden shrink-0 z-20`}
         >
           <div className="w-[264px] h-full flex flex-col">
-            <div className="px-3.5 py-2.5 border-b border-[#EDF1F5] flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#111827]">
-                <Layers className="w-3.5 h-3.5 text-[#1B4965]" />
+            <div className="px-3.5 py-2.5 border-b border-line flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                <Layers className="w-3.5 h-3.5 text-accent-ink" />
                 <span>{t('layers_panel')}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setLeftOpen(false)}
-                className="p-1 text-[#64748B] hover:text-[#111827] cursor-pointer"
+                className="p-1 text-ink-3 hover:text-ink cursor-pointer"
                 title="折叠左侧图层栏"
                 aria-label="折叠左侧图层栏"
               >
@@ -1190,13 +1190,13 @@ export function MapEditorPage() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto gis-scroll divide-y divide-[#EDF1F5] text-xs">
+            <div className="flex-1 overflow-y-auto gis-scroll divide-y divide-line text-xs">
               {/* Section 1: Basemap & Orthoimage */}
               <section className="p-3.5 space-y-3">
                 <div>
                   <label
                     htmlFor="basemap-select"
-                    className="block text-[11px] font-medium text-[#64748B] mb-1"
+                    className="block text-[11px] font-medium text-ink-3 mb-1"
                   >
                     参考底图
                   </label>
@@ -1204,7 +1204,7 @@ export function MapEditorPage() {
                     id="basemap-select"
                     value={basemap}
                     onChange={(e) => setBasemap(e.target.value as BasemapId)}
-                    className="w-full h-8 px-2.5 text-xs leading-normal bg-[#F8FAFC] border border-[#CBD5E1] rounded focus:outline-none focus:border-[#1B4965] cursor-pointer"
+                    className="w-full h-8 px-2.5 text-xs leading-normal bg-subtle border border-line-strong rounded focus:outline-none focus:border-accent cursor-pointer"
                   >
                     {BASEMAP_OPTIONS.map((b) => (
                       <option key={b.id} value={b.id}>
@@ -1217,16 +1217,16 @@ export function MapEditorPage() {
                 {/* Orthoimage overlay control */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <label className="inline-flex items-center gap-1.5 font-medium text-[#111827] cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 font-medium text-ink cursor-pointer">
                       <input
                         type="checkbox"
                         checked={showOrtho}
                         onChange={(e) => setShowOrtho(e.target.checked)}
-                        className="accent-[#1B4965]"
+                        className="accent-[var(--gis-accent)]"
                       />
                       <span>航拍正射影像</span>
                     </label>
-                    <span className="font-mono-tabular text-[11px] text-[#64748B]">
+                    <span className="font-mono-tabular text-[11px] text-ink-3">
                       {Math.round(orthoOpacity * 100)}%
                     </span>
                   </div>
@@ -1240,7 +1240,7 @@ export function MapEditorPage() {
                     label="航拍正射影像透明度"
                   />
                   {imagesQuery.data?.items[0] && (
-                    <div className="text-[10.5px] font-mono-tabular text-[#64748B] leading-relaxed">
+                    <div className="text-[10.5px] font-mono-tabular text-ink-3 leading-relaxed">
                       {imagesQuery.data.items[0].crs} · {formatImageResolution(imagesQuery.data.items[0].resolution_m)}
                       · {imagesQuery.data.items[0].width}×{imagesQuery.data.items[0].height}
                       {USE_MOCK ? ' · 演示正射图' : ''}
@@ -1251,8 +1251,8 @@ export function MapEditorPage() {
                 {/* Vector fill opacity */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[#334155]">分类多边形填充透明度</span>
-                    <span className="font-mono-tabular text-[11px] text-[#64748B]">
+                    <span className="text-ink-2">分类多边形填充透明度</span>
+                    <span className="font-mono-tabular text-[11px] text-ink-3">
                       {Math.round(vectorOpacity * 100)}%
                     </span>
                   </div>
@@ -1270,21 +1270,21 @@ export function MapEditorPage() {
               {/* Section 2: 7 Land Cover Layers (strictly class_id 1..7) */}
               <section className="p-3.5">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-medium text-[#64748B]">
+                  <span className="text-[11px] font-medium text-ink-3">
                     7 类地表覆盖图层（1..7）
                   </span>
                   <div className="flex items-center gap-2 text-[11px]">
                     <button
                       type="button"
                       onClick={() => setVisibleClasses(new Set(ALL_CLASS_IDS))}
-                      className="text-[#1B4965] hover:underline cursor-pointer"
+                      className="text-accent-ink hover:underline cursor-pointer"
                     >
                       全显
                     </button>
                     <button
                       type="button"
                       onClick={() => setVisibleClasses(new Set())}
-                      className="text-[#64748B] hover:text-[#111827] cursor-pointer"
+                      className="text-ink-3 hover:text-ink cursor-pointer"
                     >
                       全隐
                     </button>
@@ -1299,7 +1299,7 @@ export function MapEditorPage() {
                       <div
                         key={cls.class_id}
                         className={`flex items-center justify-between px-2 py-1.5 rounded transition-colors ${
-                          visible ? 'hover:bg-[#F8FAFC]' : 'opacity-50 hover:bg-[#F8FAFC]'
+                          visible ? 'hover:bg-raised' : 'opacity-50 hover:bg-raised'
                         }`}
                       >
                         <button
@@ -1308,28 +1308,28 @@ export function MapEditorPage() {
                           className="flex items-center gap-2 flex-1 min-w-0 text-left cursor-pointer"
                         >
                           {visible ? (
-                            <Eye className="w-3.5 h-3.5 text-[#475569] shrink-0" />
+                            <Eye className="w-3.5 h-3.5 text-ink-2 shrink-0" />
                           ) : (
-                            <EyeOff className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+                            <EyeOff className="w-3.5 h-3.5 text-ink-3 shrink-0" />
                           )}
                           <span
                             className="w-3 h-3 rounded-[2px] shrink-0 border"
                             style={{ backgroundColor: cls.color, borderColor: cls.borderColor }}
                           />
-                          <span className="text-[#111827] truncate">{cls.label}</span>
-                          <span className="font-mono-tabular text-[10.5px] text-[#94A3B8]">
+                          <span className="text-ink truncate">{cls.label}</span>
+                          <span className="font-mono-tabular text-[10.5px] text-ink-3">
                             {cls.class_id}
                           </span>
                         </button>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="font-mono-tabular text-[11px] text-[#475569] w-5 text-right">
+                          <span className="font-mono-tabular text-[11px] text-ink-2 w-5 text-right">
                             {count}
                           </span>
                           <button
                             type="button"
                             onClick={() => soloClass(cls.class_id)}
-                            className="text-[10.5px] text-[#64748B] hover:text-[#1B4965] px-1 cursor-pointer"
+                            className="text-[10.5px] text-ink-3 hover:text-accent-ink px-1 cursor-pointer"
                             title={`仅看${cls.label}（再点恢复全部）`}
                           >
                             仅看
@@ -1343,41 +1343,41 @@ export function MapEditorPage() {
 
               {/* Section 3: QA & Low-Confidence Review Queue */}
               <section className="p-3.5 space-y-2.5">
-                <div className="text-[11px] font-medium text-[#64748B]">质检与人工复核筛选</div>
+                <div className="text-[11px] font-medium text-ink-3">质检与人工复核筛选</div>
 
                 <label className="flex items-center justify-between cursor-pointer">
-                  <span className="flex items-center gap-1.5 text-[#111827]">
+                  <span className="flex items-center gap-1.5 text-ink">
                     <input
                       type="checkbox"
                       checked={highlightLowConfidence}
                       onChange={(e) => setHighlightLowConfidence(e.target.checked)}
-                      className="accent-rose-600"
+                      className="accent-danger"
                     />
                     <span>标红低置信度 (&lt;0.50)</span>
                   </span>
-                  <span className="font-mono-tabular text-[11px] text-rose-700 font-medium">
+                  <span className="font-mono-tabular text-[11px] text-danger font-medium">
                     {lowConfidenceFeatures.length} 处
                   </span>
                 </label>
 
                 <label className="flex items-center justify-between cursor-pointer">
-                  <span className="flex items-center gap-1.5 text-[#111827]">
+                  <span className="flex items-center gap-1.5 text-ink">
                     <input
                       type="checkbox"
                       checked={onlyManual}
                       onChange={(e) => setOnlyManual(e.target.checked)}
-                      className="accent-[#1B4965]"
+                      className="accent-[var(--gis-accent)]"
                     />
                     <span>仅显示人工修正地块</span>
                   </span>
-                  <span className="font-mono-tabular text-[11px] text-[#475569]">
+                  <span className="font-mono-tabular text-[11px] text-ink-2">
                     {allFeatures.filter((f) => f.properties.source === 'manual').length} 处
                   </span>
                 </label>
 
                 {lowConfidenceFeatures.length > 0 && (
                   <div className="pt-1.5 space-y-1">
-                    <div className="text-[11px] text-rose-700 font-medium">
+                    <div className="text-[11px] text-danger font-medium">
                       待复核低置信度地块（点击定位）
                     </div>
                     {lowConfidenceFeatures.map((lf) => {
@@ -1394,18 +1394,18 @@ export function MapEditorPage() {
                           }}
                           className={`w-full text-left px-2.5 py-1.5 rounded border text-[11.5px] flex items-center justify-between transition-colors cursor-pointer ${
                             selectedId === lf.id
-                              ? 'border-rose-400 bg-rose-50 text-rose-900'
-                              : 'border-[#EDF1F5] bg-[#F8FAFC] hover:border-rose-300 text-[#334155]'
+                              ? 'border-danger/30 bg-danger-soft text-danger'
+                              : 'border-line bg-subtle hover:border-danger/30 text-ink-2'
                           }`}
                         >
                           <span className="flex items-center gap-1.5 truncate">
-                            <Crosshair className="w-3 h-3 text-rose-600 shrink-0" />
+                            <Crosshair className="w-3 h-3 text-danger shrink-0" />
                             <span>{cls.label}</span>
-                            <span className="font-mono-tabular text-[10.5px] text-[#64748B] truncate">
+                            <span className="font-mono-tabular text-[10.5px] text-ink-3 truncate">
                               {lf.id}
                             </span>
                           </span>
-                          <span className="font-mono-tabular text-rose-700 font-medium shrink-0">
+                          <span className="font-mono-tabular text-danger font-medium shrink-0">
                             {((lf.properties.confidence ?? 0) * 100).toFixed(0)}%
                           </span>
                         </button>
@@ -1416,8 +1416,8 @@ export function MapEditorPage() {
               </section>
 
               {/* Section 4: 图斑级审核问题（[扩展] 契约 §4.10） */}
-              <section className="p-3.5 space-y-2.5 border-t border-[#EDF1F5]">
-                <div className="text-[11px] font-medium text-[#64748B]">审核问题整改</div>
+              <section className="p-3.5 space-y-2.5 border-t border-line">
+                <div className="text-[11px] font-medium text-ink-3">审核问题整改</div>
                 <ReviewIssuesPanel
                   taskId={taskId}
                   mode="edit"
@@ -1447,7 +1447,7 @@ export function MapEditorPage() {
             <button
               type="button"
               onClick={() => setLeftOpen(true)}
-              className="absolute top-3 left-3 z-[600] bg-white border border-[#E4E7EC] shadow-sm rounded p-2 text-[#334155] hover:text-[#111827] cursor-pointer"
+              className="absolute top-3 left-3 z-[600] bg-surface border border-line shadow-sm rounded p-2 text-ink-2 hover:text-ink cursor-pointer"
               title="展开图层栏"
               aria-label="展开图层栏"
             >
@@ -1459,7 +1459,7 @@ export function MapEditorPage() {
             <button
               type="button"
               onClick={() => setRightOpen(true)}
-              className="absolute top-3 right-3 z-[600] bg-white border border-[#E4E7EC] shadow-sm rounded p-2 text-[#334155] hover:text-[#111827] cursor-pointer"
+              className="absolute top-3 right-3 z-[600] bg-surface border border-line shadow-sm rounded p-2 text-ink-2 hover:text-ink cursor-pointer"
               title="展开属性与统计栏"
               aria-label="展开属性与统计栏"
             >
@@ -1475,7 +1475,7 @@ export function MapEditorPage() {
           >
             {/* Primary Edit Tools (F6: S/B/M/E — shown only when editing is permitted) */}
             {editAllowed && (
-              <div className="bg-white border border-[#E4E7EC] rounded-md shadow-sm p-1 flex flex-col gap-1">
+              <div className="bg-surface border border-line rounded-md shadow-sm p-1 flex flex-col gap-1">
                 {(
                   [
                     {
@@ -1517,14 +1517,14 @@ export function MapEditorPage() {
                       title={`${label}（快捷键 ${shortcut}）`}
                       className={`w-9 h-9 rounded flex flex-col items-center justify-center transition-colors relative cursor-pointer ${
                         active
-                          ? 'bg-[#1B4965] text-white'
-                          : 'text-[#334155] hover:bg-[#F1F5F9] hover:text-[#111827]'
+                          ? 'bg-accent text-on-accent'
+                          : 'text-ink-2 hover:bg-raised hover:text-ink'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
                       <span
                         className={`text-[9px] font-mono-tabular leading-none mt-0.5 ${
-                          active ? 'text-white/85' : 'text-[#94A3B8]'
+                          active ? 'text-on-accent/85' : 'text-ink-3'
                         }`}
                       >
                         {shortcut}
@@ -1537,7 +1537,7 @@ export function MapEditorPage() {
 
             {/* 批量编辑开关：点选多个图斑后一次性提交 */}
             {editAllowed && (
-              <div className="bg-white border border-[#E4E7EC] rounded-md shadow-sm p-1">
+              <div className="bg-surface border border-line rounded-md shadow-sm p-1">
                 <button
                   type="button"
                   onClick={() => (batchMode ? exitBatchMode() : enterBatchMode())}
@@ -1549,14 +1549,14 @@ export function MapEditorPage() {
                   aria-pressed={batchMode}
                   className={`w-9 h-9 rounded flex flex-col items-center justify-center transition-colors cursor-pointer ${
                     batchMode
-                      ? 'bg-[#1B4965] text-white'
-                      : 'text-[#334155] hover:bg-[#F1F5F9] hover:text-[#111827]'
+                      ? 'bg-accent text-on-accent'
+                      : 'text-ink-2 hover:bg-raised hover:text-ink'
                   }`}
                 >
                   <ListChecks className="w-4 h-4" />
                   <span
                     className={`text-[9px] leading-none mt-0.5 ${
-                      batchMode ? 'text-white/85' : 'text-[#94A3B8]'
+                      batchMode ? 'text-on-accent/85' : 'text-ink-3'
                     }`}
                   >
                     批量
@@ -1566,11 +1566,11 @@ export function MapEditorPage() {
             )}
 
             {/* Viewport Zoom & Extent Controls */}
-            <div className="bg-white border border-[#E4E7EC] rounded-md shadow-sm p-1 flex flex-col gap-0.5">
+            <div className="bg-surface border border-line rounded-md shadow-sm p-1 flex flex-col gap-0.5">
               <button
                 type="button"
                 onClick={() => mapCmdRef.current?.zoomIn()}
-                className="w-9 h-8 rounded flex items-center justify-center text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
+                className="w-9 h-8 rounded flex items-center justify-center text-ink-2 hover:bg-raised cursor-pointer"
                 title="放大"
                 aria-label="放大地图"
               >
@@ -1579,17 +1579,17 @@ export function MapEditorPage() {
               <button
                 type="button"
                 onClick={() => mapCmdRef.current?.zoomOut()}
-                className="w-9 h-8 rounded flex items-center justify-center text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
+                className="w-9 h-8 rounded flex items-center justify-center text-ink-2 hover:bg-raised cursor-pointer"
                 title="缩小"
                 aria-label="缩小地图"
               >
                 <Minus className="w-4 h-4" />
               </button>
-              <div className="h-px bg-[#EDF1F5] my-0.5" />
+              <div className="h-px bg-subtle my-0.5" />
               <button
                 type="button"
                 onClick={() => mapCmdRef.current?.fitTaskBounds()}
-                className="w-9 h-8 rounded flex items-center justify-center text-[#334155] hover:bg-[#F1F5F9] cursor-pointer"
+                className="w-9 h-8 rounded flex items-center justify-center text-ink-2 hover:bg-raised cursor-pointer"
                 title="缩放至测区全幅范围"
                 aria-label="缩放至测区全幅范围"
               >
@@ -1601,7 +1601,7 @@ export function MapEditorPage() {
           {/* Top-Center Contextual Tool Instruction Bar */}
           {editAllowed && !batchMode && (
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[600] pointer-events-none max-w-[calc(100%-116px)]">
-              <div className="bg-white/95 border border-[#E4E7EC] shadow-sm rounded px-3 py-1.5 text-[11.5px] text-[#334155] whitespace-nowrap">
+              <div className="bg-surface/95 border border-line shadow-sm rounded px-3 py-1.5 text-[11.5px] text-ink-2 whitespace-nowrap">
                 {toolMode === 'select' &&
                   (selectedFeature
                     ? '顶点编辑：拖拽白色节点调整轮廓，点击边中点新增节点'
@@ -1619,17 +1619,17 @@ export function MapEditorPage() {
           {/* 批量操作条：勾选与提交集中在这里，不与单选属性面板抢焦点 */}
           {editAllowed && batchMode && (
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[600] max-w-[calc(100%-116px)]">
-              <div className="bg-white/95 border border-[#1B4965]/40 shadow-sm rounded px-3 py-2 flex flex-wrap items-center gap-2 text-[11.5px] text-[#334155]">
+              <div className="bg-surface/95 border border-accent/40 shadow-sm rounded px-3 py-2 flex flex-wrap items-center gap-2 text-[11.5px] text-ink-2">
                 <span className="font-medium">
                   已选{' '}
-                  <span className="font-mono-tabular text-[#1B4965]">{batchIds.size}</span> 个图斑
+                  <span className="font-mono-tabular text-accent-ink">{batchIds.size}</span> 个图斑
                 </span>
                 {batchIds.size > BATCH_MAX && (
-                  <span className="text-rose-600">
+                  <span className="text-danger">
                     超出单次上限 {BATCH_MAX} 个，请取消部分选择
                   </span>
                 )}
-                <span className="w-px h-4 bg-[#E4E7EC]" />
+                <span className="w-px h-4 bg-line" />
                 <label className="flex items-center gap-1">
                   改为
                   <select
@@ -1642,7 +1642,7 @@ export function MapEditorPage() {
                       if (next) setBatchClassId(next.class_id);
                     }}
                     disabled={batchMutation.isPending}
-                    className="h-6 rounded border border-[#D0D5DD] bg-white px-1 text-[11.5px]"
+                    className="h-6 rounded border border-line-strong bg-surface px-1 text-[11.5px]"
                     aria-label="批量目标类目"
                   >
                     {LAND_COVER_CLASSES.filter((c) => c.class_id !== 1).map((c) => (
@@ -1658,7 +1658,7 @@ export function MapEditorPage() {
                   disabled={
                     batchMutation.isPending || batchIds.size === 0 || batchIds.size > BATCH_MAX
                   }
-                  className="h-6 px-2 rounded bg-[#1B4965] text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className="h-6 px-2 rounded bg-accent text-on-accent disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   {batchMutation.isPending ? '提交中…' : '批量赋类'}
                 </button>
@@ -1668,14 +1668,14 @@ export function MapEditorPage() {
                   disabled={
                     batchMutation.isPending || batchIds.size === 0 || batchIds.size > BATCH_MAX
                   }
-                  className="h-6 px-2 rounded border border-[#B91C1C]/40 text-[#B91C1C] hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  className="h-6 px-2 rounded border border-danger/40 text-danger hover:bg-danger-soft disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                 >
                   批量删除
                 </button>
                 <button
                   type="button"
                   onClick={exitBatchMode}
-                  className="h-6 px-2 rounded border border-[#D0D5DD] hover:bg-[#F1F5F9] cursor-pointer"
+                  className="h-6 px-2 rounded border border-line-strong hover:bg-raised cursor-pointer"
                 >
                   取消
                 </button>
@@ -1686,7 +1686,7 @@ export function MapEditorPage() {
           {/* 批量提交后的撤销条：只显示最近一次，且提示"回退会生成新版本" */}
           {editAllowed && !batchMode && lastBatch && (
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[600] max-w-[calc(100%-116px)]">
-              <div className="bg-white/95 border border-[#1B4965]/40 shadow-sm rounded px-3 py-1.5 flex items-center gap-2 text-[11.5px] text-[#334155]">
+              <div className="bg-surface/95 border border-accent/40 shadow-sm rounded px-3 py-1.5 flex items-center gap-2 text-[11.5px] text-ink-2">
                 <span>
                   刚{lastBatch.action === 'classify' ? '批量赋类' : '批量删除'}{' '}
                   <span className="font-mono-tabular">{lastBatch.count}</span> 个图斑（v
@@ -1696,7 +1696,7 @@ export function MapEditorPage() {
                   type="button"
                   onClick={() => undoBatchMutation.mutate(lastBatch)}
                   disabled={undoBatchMutation.isPending}
-                  className="h-6 px-2 rounded border border-[#1B4965]/40 text-[#1B4965] hover:bg-[#E8EEF5] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1"
+                  className="h-6 px-2 rounded border border-accent/40 text-accent-ink hover:bg-raised disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1"
                 >
                   <Undo2 className="w-3 h-3" />
                   {undoBatchMutation.isPending ? '撤销中…' : '撤销'}
@@ -1704,7 +1704,7 @@ export function MapEditorPage() {
                 <button
                   type="button"
                   onClick={() => setLastBatch(null)}
-                  className="h-6 px-2 rounded border border-[#D0D5DD] hover:bg-[#F1F5F9] cursor-pointer"
+                  className="h-6 px-2 rounded border border-line-strong hover:bg-raised cursor-pointer"
                 >
                   忽略
                 </button>
@@ -1778,12 +1778,12 @@ export function MapEditorPage() {
               commandRef={mapCmdRef}
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-[#E9EEF3] p-6">
-              <div className="bg-white border border-[#E4E7EC] rounded-md p-6 max-w-md text-center">
-                <div className="text-sm font-semibold text-[#111827]">
+            <div className="w-full h-full flex items-center justify-center bg-subtle p-6">
+              <div className="bg-surface border border-line rounded-md p-6 max-w-md text-center">
+                <div className="text-sm font-semibold text-ink">
                   当前任务状态为“{statusMeta.label}”，暂无可展示的矢量多边形
                 </div>
-                <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed">
+                <p className="text-xs text-ink-3 mt-1.5 leading-relaxed">
                   按接口契约 §2.2，仅在 AI 推理完成进入“待审核”或“已完成”状态后开放地图矢量查看与编辑。
                 </p>
               </div>
@@ -1792,8 +1792,8 @@ export function MapEditorPage() {
 
           {/* F5 Floating Hover Attribute Card (appears <100ms, non-blocking) */}
           {hoveredFeature && (
-            <div className="absolute bottom-11 right-3 z-[650] pointer-events-none w-[284px] bg-white/96 border border-[#CBD5E1] shadow-md rounded-md p-3 text-xs">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#EDF1F5]">
+            <div className="absolute bottom-11 right-3 z-[650] pointer-events-none w-[284px] bg-surface/96 border border-line-strong shadow-md rounded-md p-3 text-xs">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
                     className="w-3 h-3 rounded-[2px] shrink-0 border"
@@ -1802,36 +1802,36 @@ export function MapEditorPage() {
                       borderColor: LAND_COVER_MAP[hoveredFeature.properties.class_id].borderColor,
                     }}
                   />
-                  <span className="font-semibold text-[#111827] truncate">
+                  <span className="font-semibold text-ink truncate">
                     {LAND_COVER_MAP[hoveredFeature.properties.class_id].label}
                   </span>
-                  <span className="font-mono-tabular text-[10.5px] text-[#64748B]">
+                  <span className="font-mono-tabular text-[10.5px] text-ink-3">
                     #{hoveredFeature.properties.class_id}
                   </span>
                 </div>
-                <span className="text-[11px] text-[#475569] shrink-0">
+                <span className="text-[11px] text-ink-2 shrink-0">
                   {hoveredFeature.properties.source === 'ai' ? 'AI 推理' : '人工修正'}
                 </span>
               </div>
 
               <dl className="mt-2 space-y-1.5 text-[11.5px]">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#64748B] shrink-0">
+                  <dt className="text-ink-3 shrink-0">
                     面积{USE_MOCK ? '（演示）' : ''}
                   </dt>
-                  <dd className="font-mono-tabular text-[#111827] text-right whitespace-nowrap">
+                  <dd className="font-mono-tabular text-ink text-right whitespace-nowrap">
                     {hoveredFeature.properties.area_mu.toFixed(2)} 亩 ·{' '}
                     {hoveredFeature.properties.area_m2.toLocaleString('zh-CN')} m²
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#64748B]">AI 置信度</dt>
+                  <dt className="text-ink-3">AI 置信度</dt>
                   <dd
                     className={`font-mono-tabular ${
                       hoveredFeature.properties.confidence !== null &&
                       hoveredFeature.properties.confidence < 0.5
-                        ? 'text-rose-700 font-semibold'
-                        : 'text-[#111827]'
+                        ? 'text-danger font-semibold'
+                        : 'text-ink'
                     }`}
                   >
                     {hoveredFeature.properties.confidence !== null
@@ -1840,8 +1840,8 @@ export function MapEditorPage() {
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-[#64748B]">最近修改</dt>
-                  <dd className="font-mono-tabular text-[#475569]">
+                  <dt className="text-ink-3">最近修改</dt>
+                  <dd className="font-mono-tabular text-ink-2">
                     {hoveredFeature.properties.modified_by?.username ?? 'AI 模型'} ·{' '}
                     {formatTimeShort(hoveredFeature.properties.modified_at)}
                   </dd>
@@ -1850,7 +1850,7 @@ export function MapEditorPage() {
 
               {hoveredFeature.properties.confidence !== null &&
                 hoveredFeature.properties.confidence < 0.5 && (
-                  <div className="mt-2 pt-1.5 border-t border-rose-200 text-[11px] font-medium text-rose-700">
+                  <div className="mt-2 pt-1.5 border-t border-danger/30 text-[11px] font-medium text-danger">
                     低置信度，请人工复核
                   </div>
                 )}
@@ -1858,28 +1858,28 @@ export function MapEditorPage() {
           )}
 
           {/* Bottom-Left Scientific Coordinate & Viewport Telemetry HUD */}
-          <div className="absolute bottom-3 left-3 z-[600] bg-white/92 border border-[#E4E7EC] rounded px-2.5 py-1 text-[11px] font-mono-tabular text-[#334155] flex items-center gap-2.5 pointer-events-none shadow-xs max-w-[calc(100%-24px)]">
+          <div className="absolute bottom-3 left-3 z-[600] bg-surface/92 border border-line rounded px-2.5 py-1 text-[11px] font-mono-tabular text-ink-2 flex items-center gap-2.5 pointer-events-none shadow-xs max-w-[calc(100%-24px)]">
             <span>
               {cursorLngLat
                 ? `LNG ${cursorLngLat[0].toFixed(5)}°  LAT ${cursorLngLat[1].toFixed(5)}°`
                 : `CENTER ${((mapBBox[0] + mapBBox[2]) / 2).toFixed(5)}°E, ${((mapBBox[1] + mapBBox[3]) / 2).toFixed(5)}°N`}
             </span>
-            <span className="text-[#CBD5E1]" aria-hidden="true">
+            <span className="text-ink-3" aria-hidden="true">
               |
             </span>
             <span>EPSG:4326</span>
-            <span className="text-[#CBD5E1]" aria-hidden="true">
+            <span className="text-ink-3" aria-hidden="true">
               |
             </span>
             <span>Z{mapZoom}</span>
-            <span className="text-[#CBD5E1] hidden sm:inline" aria-hidden="true">
+            <span className="text-ink-3 hidden sm:inline" aria-hidden="true">
               |
             </span>
             <span className="hidden sm:inline" title="已按当前视口裁剪，缩放或平移后自动更新">
               显示 {filteredFeatures.length}/{classFilteredCount} 块
             </span>
             {perfEnabled && (
-              <span className="hidden sm:inline font-mono-tabular text-amber-300">
+              <span className="hidden sm:inline font-mono-tabular text-warning">
                 FPS {fps} · 选中顶点 {selectedVertexCount}
               </span>
             )}
@@ -1890,11 +1890,11 @@ export function MapEditorPage() {
         <aside
           className={`${
             rightOpen ? 'w-[316px]' : 'w-0'
-          } transition-[width] duration-150 bg-white border-l border-[#E4E7EC] flex flex-col overflow-hidden shrink-0 z-20`}
+          } transition-[width] duration-150 bg-surface border-l border-line flex flex-col overflow-hidden shrink-0 z-20`}
         >
           <div className="w-[316px] h-full flex flex-col">
             {/* Right Panel Tab Strip */}
-            <div className="px-2 pt-2 border-b border-[#E4E7EC] flex items-center justify-between shrink-0 bg-[#F8FAFC]">
+            <div className="px-2 pt-2 border-b border-line flex items-center justify-between shrink-0 bg-subtle">
               <div className="flex items-center gap-0.5">
                 {(
                   [
@@ -1911,8 +1911,8 @@ export function MapEditorPage() {
                       onClick={() => setRightTab(id)}
                       className={`inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium border-b-2 -mb-px transition-colors whitespace-nowrap cursor-pointer ${
                         active
-                          ? 'border-[#1B4965] text-[#1B4965] bg-white rounded-t'
-                          : 'border-transparent text-[#475569] hover:text-[#111827]'
+                          ? 'border-accent text-accent-ink bg-surface rounded-t'
+                          : 'border-transparent text-ink-2 hover:text-ink'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
@@ -1925,7 +1925,7 @@ export function MapEditorPage() {
               <button
                 type="button"
                 onClick={() => setRightOpen(false)}
-                className="p-1.5 mb-1 text-[#64748B] hover:text-[#111827] cursor-pointer"
+                className="p-1.5 mb-1 text-ink-3 hover:text-ink cursor-pointer"
                 title="折叠右侧属性栏"
                 aria-label="折叠右侧属性栏"
               >
@@ -1938,18 +1938,18 @@ export function MapEditorPage() {
               <div className="flex-1 overflow-y-auto gis-scroll p-4 text-xs">
                 {!selectedFeature ? (
                   <div className="py-10 text-center space-y-2">
-                    <div className="text-[#111827] font-medium">尚未选中地块多边形</div>
-                    <p className="text-[11.5px] text-[#64748B] leading-relaxed">
+                    <div className="text-ink font-medium">尚未选中地块多边形</div>
+                    <p className="text-[11.5px] text-ink-3 leading-relaxed">
                       {editAllowed
                         ? '在地图上单击任意多边形可查看其完整属性、置信度与历史归属，并直接修改地表类别或拖拽顶点调整边界。'
                         : '在地图上单击任意多边形可查看其完整属性、置信度、面积与历史修改记录。'}
                     </p>
                     {task.last_review && (
-                      <div className="mt-5 text-left p-3 bg-[#F8FAFC] border border-[#E4E7EC] rounded">
-                        <div className="font-medium text-[#111827]">
+                      <div className="mt-5 text-left p-3 bg-subtle border border-line rounded">
+                        <div className="font-medium text-ink">
                           最近审核记录（{task.last_review.by.username}）
                         </div>
-                        <p className="text-[11.5px] text-[#475569] mt-1 leading-relaxed">
+                        <p className="text-[11.5px] text-ink-2 mt-1 leading-relaxed">
                           {task.last_review.comment ?? '无附加意见'}
                         </p>
                       </div>
@@ -1958,7 +1958,7 @@ export function MapEditorPage() {
                 ) : (
                   <div className="space-y-4">
                     {/* Header summary */}
-                    <div className="pb-3 border-b border-[#EDF1F5]">
+                    <div className="pb-3 border-b border-line">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span
@@ -1970,18 +1970,18 @@ export function MapEditorPage() {
                                 LAND_COVER_MAP[selectedFeature.properties.class_id].borderColor,
                             }}
                           />
-                          <span className="text-sm font-semibold text-[#111827]">
+                          <span className="text-sm font-semibold text-ink">
                             {LAND_COVER_MAP[selectedFeature.properties.class_id].label}
                           </span>
-                          <span className="font-mono-tabular text-[11px] text-[#64748B]">
+                          <span className="font-mono-tabular text-[11px] text-ink-3">
                             class_id={selectedFeature.properties.class_id}
                           </span>
                         </div>
-                        <span className="font-mono-tabular text-[11px] text-[#475569]">
+                        <span className="font-mono-tabular text-[11px] text-ink-2">
                           更新于 v{selectedFeature.properties.updated_in_version}
                         </span>
                       </div>
-                      <div className="mt-1 font-mono-tabular text-[11px] text-[#64748B]">
+                      <div className="mt-1 font-mono-tabular text-[11px] text-ink-3">
                         ID：{selectedFeature.id}
                       </div>
                     </div>
@@ -1989,7 +1989,7 @@ export function MapEditorPage() {
                     {/* Low confidence alert */}
                     {selectedFeature.properties.confidence !== null &&
                       selectedFeature.properties.confidence < 0.5 && (
-                        <div className="p-2.5 bg-rose-50 border border-rose-200 rounded text-rose-800 text-[11.5px] leading-relaxed">
+                        <div className="p-2.5 bg-danger-soft border border-danger/30 rounded text-danger text-[11.5px] leading-relaxed">
                           <strong>低置信度，请人工复核：</strong>AI 识别置信度仅{' '}
                           <span className="font-mono-tabular font-semibold">
                             {(selectedFeature.properties.confidence * 100).toFixed(1)}%
@@ -1999,52 +1999,52 @@ export function MapEditorPage() {
                       )}
 
                     {/* Structured Attributes Table */}
-                    <dl className="grid grid-cols-2 gap-y-2.5 gap-x-3 pb-3.5 border-b border-[#EDF1F5]">
+                    <dl className="grid grid-cols-2 gap-y-2.5 gap-x-3 pb-3.5 border-b border-line">
                       <div>
-                        <dt className="text-[#64748B]">
+                        <dt className="text-ink-3">
                           面积（亩）{USE_MOCK ? '·演示' : ''}
                         </dt>
-                        <dd className="mt-0.5 font-mono-tabular text-sm font-semibold text-[#111827]">
+                        <dd className="mt-0.5 font-mono-tabular text-sm font-semibold text-ink">
                           {selectedFeature.properties.area_mu.toFixed(4)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[#64748B]">
+                        <dt className="text-ink-3">
                           面积（m²）{USE_MOCK ? '·演示' : ''}
                         </dt>
-                        <dd className="mt-0.5 font-mono-tabular text-sm font-semibold text-[#111827]">
+                        <dd className="mt-0.5 font-mono-tabular text-sm font-semibold text-ink">
                           {selectedFeature.properties.area_m2.toLocaleString('zh-CN', {
                             minimumFractionDigits: 2,
                           })}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[#64748B]">AI 置信度</dt>
-                        <dd className="mt-0.5 font-mono-tabular text-[#111827]">
+                        <dt className="text-ink-3">AI 置信度</dt>
+                        <dd className="mt-0.5 font-mono-tabular text-ink">
                           {selectedFeature.properties.confidence !== null
                             ? `${(selectedFeature.properties.confidence * 100).toFixed(1)}%`
                             : 'null（人工新增）'}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[#64748B]">数据来源</dt>
-                        <dd className="mt-0.5 text-[#111827]">
+                        <dt className="text-ink-3">数据来源</dt>
+                        <dd className="mt-0.5 text-ink">
                           {selectedFeature.properties.source === 'ai'
                             ? 'AI 自动分割 (ai)'
                             : '人工修正 (manual)'}
                         </dd>
                       </div>
                       <div className="col-span-2">
-                        <dt className="text-[#64748B]">最近修改人 / 时间</dt>
-                        <dd className="mt-0.5 font-mono-tabular text-[#334155]">
+                        <dt className="text-ink-3">最近修改人 / 时间</dt>
+                        <dd className="mt-0.5 font-mono-tabular text-ink-2">
                           {selectedFeature.properties.modified_by?.username ?? 'AI 模型'} ·{' '}
                           {selectedFeature.properties.modified_at.slice(0, 19).replace('T', ' ')}
                         </dd>
                       </div>
                       {selectedFeature.properties.reason && (
                         <div className="col-span-2">
-                          <dt className="text-[#64748B]">最近修改原因</dt>
-                          <dd className="mt-0.5 text-[#334155] leading-relaxed">
+                          <dt className="text-ink-3">最近修改原因</dt>
+                          <dd className="mt-0.5 text-ink-2 leading-relaxed">
                             {selectedFeature.properties.reason}
                           </dd>
                         </div>
@@ -2052,7 +2052,7 @@ export function MapEditorPage() {
                     </dl>
 
                     {USE_MOCK && (
-                      <div className="text-[11px] text-[#64748B] leading-relaxed">
+                      <div className="text-[11px] text-ink-3 leading-relaxed">
                         注：当前面积数值来自 Mock 演示接口；接入后端后统一由 PostGIS{' '}
                         <span className="font-mono-tabular">WGS84</span> 椭球计算面积。
                       </div>
@@ -2061,10 +2061,10 @@ export function MapEditorPage() {
                     {/* Class Edit Form (only if editAllowed) */}
                     {editAllowed ? (
                       <div className="space-y-3 pt-1">
-                        <div className="flex items-center justify-between gap-2 rounded border border-[#E4E7EC] bg-[#F8FAFC] px-2.5 py-2">
+                        <div className="flex items-center justify-between gap-2 rounded border border-line bg-subtle px-2.5 py-2">
                           <div className="min-w-0">
-                            <div className="text-[11px] font-medium text-[#111827]">顶点编辑</div>
-                            <div className="text-[10px] leading-relaxed text-[#64748B]">
+                            <div className="text-[11px] font-medium text-ink">顶点编辑</div>
+                            <div className="text-[10px] leading-relaxed text-ink-3">
                               该图斑 {selectedVertexCount.toLocaleString('zh-CN')} 个顶点
                               {selectedVertexCount > vertexEditThreshold && !vertexEditEnabled
                                 ? ' · 顶点较多，已默认关闭以保证流畅'
@@ -2081,15 +2081,15 @@ export function MapEditorPage() {
                             }
                             className={`shrink-0 rounded border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                               vertexEditEnabled
-                                ? 'border-[#E4E7EC] bg-white text-[#334155] hover:bg-[#F1F5F9]'
-                                : 'border-[#1B4965] bg-[#1B4965] text-white hover:bg-[#153A50]'
+                                ? 'border-line bg-surface text-ink-2 hover:bg-raised'
+                                : 'border-accent bg-accent text-on-accent hover:bg-accent-hover'
                             }`}
                           >
                             {vertexEditEnabled ? '关闭' : '开启'}
                           </button>
                         </div>
                         <div>
-                          <div className="font-medium text-[#111827] mb-2">修正地表类别</div>
+                          <div className="font-medium text-ink mb-2">修正地表类别</div>
                           <div className="grid grid-cols-2 gap-1.5">
                             {LAND_COVER_CLASSES.map((cls) => {
                               const active = draftClassId === cls.class_id;
@@ -2100,8 +2100,8 @@ export function MapEditorPage() {
                                   onClick={() => setDraftClassId(cls.class_id)}
                                   className={`flex items-center gap-2 px-2.5 py-1.5 rounded border text-left transition-colors cursor-pointer ${
                                     active
-                                      ? 'border-[#1B4965] bg-[#1B4965]/8 text-[#111827] font-medium'
-                                      : 'border-[#E4E7EC] hover:bg-[#F8FAFC] text-[#334155]'
+                                      ? 'border-accent bg-accent/8 text-ink font-medium'
+                                      : 'border-line hover:bg-raised text-ink-2'
                                   }`}
                                 >
                                   <span
@@ -2112,7 +2112,7 @@ export function MapEditorPage() {
                                     }}
                                   />
                                   <span className="flex-1 truncate">{cls.label}</span>
-                                  <span className="font-mono-tabular text-[10px] text-[#94A3B8]">
+                                  <span className="font-mono-tabular text-[10px] text-ink-3">
                                     {cls.class_id}
                                   </span>
                                 </button>
@@ -2124,7 +2124,7 @@ export function MapEditorPage() {
                         <div>
                           <label
                             htmlFor="edit-poly-reason"
-                            className="block text-[11px] font-medium text-[#475569] mb-1"
+                            className="block text-[11px] font-medium text-ink-2 mb-1"
                           >
                             修改原因（写入版本审计日志）
                           </label>
@@ -2135,7 +2135,7 @@ export function MapEditorPage() {
                             value={draftReason}
                             onChange={(e) => setDraftReason(e.target.value)}
                             placeholder="例如：AI 误判加油站顶棚为裸地，改为建筑"
-                            className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#CBD5E1] rounded focus:outline-none focus:border-[#1B4965]"
+                            className="w-full px-2.5 py-1.5 text-xs bg-surface border border-line-strong rounded focus:outline-none focus:border-accent"
                           />
                         </div>
 
@@ -2158,7 +2158,7 @@ export function MapEditorPage() {
                                 label: `修改类别：${fromLabel} → ${toLabel}`,
                               });
                             }}
-                            className="flex-1 py-1.5 px-3 text-xs font-medium text-white bg-[#1B4965] hover:bg-[#153A50] disabled:opacity-45 rounded transition-colors cursor-pointer"
+                            className="flex-1 py-1.5 px-3 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover disabled:opacity-45 rounded transition-colors cursor-pointer"
                           >
                             {updatePolygonMutation.isPending ? '正在保存...' : '保存类别修改'}
                           </button>
@@ -2172,7 +2172,7 @@ export function MapEditorPage() {
                                 reason: draftReason.trim() || '从属性面板删除多边形',
                               })
                             }
-                            className="p-1.5 text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 rounded transition-colors cursor-pointer"
+                            className="p-1.5 text-danger bg-surface hover:bg-danger-soft border border-danger/30 rounded transition-colors cursor-pointer"
                             title="删除当前地块"
                             aria-label="删除当前地块"
                           >
@@ -2181,7 +2181,7 @@ export function MapEditorPage() {
                         </div>
                       </div>
                     ) : (
-                      <div className="p-2.5 bg-[#F8FAFC] border border-[#E4E7EC] rounded text-[11.5px] text-[#475569] leading-relaxed">
+                      <div className="p-2.5 bg-subtle border border-line rounded text-[11.5px] text-ink-2 leading-relaxed">
                         {reviewAllowed
                           ? '当前为审核审阅模式：审核员可核查地块边界、属性与面积统计，如需修正请点击右上角“驳回”交由调查员调整。'
                           : `当前处于只读模式（${task.status === 'done' ? '任务已终审锁定' : '当前角色无编辑权限'}），不可修改或删除多边形。`}
@@ -2196,7 +2196,7 @@ export function MapEditorPage() {
             {rightTab === 'stats' && (
               <div className="flex-1 overflow-y-auto gis-scroll p-3.5 space-y-3.5 text-xs">
                 {/* Scope Switcher */}
-                <div className="flex items-center gap-1 p-0.5 bg-[#E9EEF3] rounded">
+                <div className="flex items-center gap-1 p-0.5 bg-subtle rounded">
                   {(
                     [
                       { id: 'task' as const, label: '整个任务' },
@@ -2210,8 +2210,8 @@ export function MapEditorPage() {
                       onClick={() => setStatsScope(sc.id)}
                       className={`flex-1 py-1 text-[11.5px] font-medium rounded transition-colors cursor-pointer ${
                         statsScope === sc.id
-                          ? 'bg-white text-[#111827] shadow-xs'
-                          : 'text-[#475569] hover:text-[#111827]'
+                          ? 'bg-surface text-ink shadow-xs'
+                          : 'text-ink-2 hover:text-ink'
                       }`}
                     >
                       {sc.label}
@@ -2220,29 +2220,29 @@ export function MapEditorPage() {
                 </div>
 
                 {USE_MOCK && (
-                  <div className="text-[11px] text-[#71717A] leading-relaxed">
+                  <div className="text-[11px] text-ink-3 leading-relaxed">
                     注：当前为演示面积；实际作业使用后端计算的 WGS84 椭球面积。
                   </div>
                 )}
 
                 {statsScope === 'ids' && !selectedId ? (
-                  <div className="py-8 text-center text-[#64748B]">
+                  <div className="py-8 text-center text-ink-3">
                     请先在地图上单击选中一个地块以查看单地块面积统计。
                   </div>
                 ) : statsQuery.isLoading ? (
-                  <div className="py-8 text-center text-[#64748B]">正在加载面积统计...</div>
+                  <div className="py-8 text-center text-ink-3">正在加载面积统计...</div>
                 ) : statsQuery.data ? (
                   <>
-                    <div className="grid grid-cols-2 border border-[#E4E7EC] rounded bg-[#F8FAFC] divide-x divide-[#E4E7EC]">
+                    <div className="grid grid-cols-2 border border-line rounded bg-subtle divide-x divide-line">
                       <div className="p-2.5">
-                        <div className="text-[10.5px] text-[#64748B]">总面积（亩）</div>
-                        <div className="font-mono-tabular text-base font-semibold text-[#111827] mt-0.5">
+                        <div className="text-[10.5px] text-ink-3">总面积（亩）</div>
+                        <div className="font-mono-tabular text-base font-semibold text-ink mt-0.5">
                           {statsQuery.data.total_area_mu.toFixed(2)}
                         </div>
                       </div>
                       <div className="p-2.5">
-                        <div className="text-[10.5px] text-[#64748B]">总面积（m²）</div>
-                        <div className="font-mono-tabular text-base font-semibold text-[#111827] mt-0.5">
+                        <div className="text-[10.5px] text-ink-3">总面积（m²）</div>
+                        <div className="font-mono-tabular text-base font-semibold text-ink mt-0.5">
                           {statsQuery.data.total_area_m2.toLocaleString('zh-CN', {
                             maximumFractionDigits: 1,
                           })}
@@ -2250,31 +2250,31 @@ export function MapEditorPage() {
                       </div>
                     </div>
 
-                    <div className="border border-[#E4E7EC] rounded p-2 bg-white">
-                      <div className="text-[11px] text-[#64748B] px-1 mb-1 flex justify-between">
+                    <div className="border border-line rounded p-2 bg-surface">
+                      <div className="text-[11px] text-ink-3 px-1 mb-1 flex justify-between">
                         <span>7 类面积分布（亩）</span>
                         <span className="font-mono-tabular">v{statsQuery.data.version}</span>
                       </div>
                       <MiniStatsChart stats={statsQuery.data} />
                     </div>
 
-                    <div className="border border-[#E4E7EC] rounded overflow-hidden">
+                    <div className="border border-line rounded overflow-hidden">
                       <table className="w-full text-left border-collapse text-[11px]">
                         <thead>
-                          <tr className="bg-[#F8FAFC] border-b border-[#E4E7EC] text-[#475569]">
+                          <tr className="bg-subtle border-b border-line text-ink-2">
                             <th className="py-1.5 pl-2.5 pr-1">类别</th>
                             <th className="py-1.5 px-1 text-right">块数</th>
                             <th className="py-1.5 px-1 text-right">亩</th>
                             <th className="py-1.5 pl-1 pr-2.5 text-right">占比</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#EDF1F5] font-mono-tabular">
+                        <tbody className="divide-y divide-line font-mono-tabular">
                           {statsQuery.data.items.map((item) => {
                             const cls = LAND_COVER_MAP[item.class_id];
                             return (
                               <tr key={item.class_id}>
                                 <td className="py-1.5 pl-2.5 pr-1 font-sans">
-                                  <span className="inline-flex items-center gap-1.5 text-[#111827]">
+                                  <span className="inline-flex items-center gap-1.5 text-ink">
                                     <span
                                       className="w-2.5 h-2.5 rounded-[2px] border shrink-0"
                                       style={{
@@ -2285,13 +2285,13 @@ export function MapEditorPage() {
                                     <span>{cls.label}</span>
                                   </span>
                                 </td>
-                                <td className="py-1.5 px-1 text-right text-[#475569]">
+                                <td className="py-1.5 px-1 text-right text-ink-2">
                                   {item.polygon_count}
                                 </td>
-                                <td className="py-1.5 px-1 text-right text-[#111827]">
+                                <td className="py-1.5 px-1 text-right text-ink">
                                   {item.area_mu.toFixed(2)}
                                 </td>
-                                <td className="py-1.5 pl-1 pr-2.5 text-right text-[#475569]">
+                                <td className="py-1.5 pl-1 pr-2.5 text-right text-ink-2">
                                   {(item.ratio * 100).toFixed(1)}%
                                 </td>
                               </tr>
@@ -2308,39 +2308,39 @@ export function MapEditorPage() {
             {/* Tab 3: Version Audit Log */}
             {rightTab === 'versions' && (
               <div className="flex-1 overflow-y-auto gis-scroll p-3.5 text-xs">
-                <div className="text-[11px] text-[#71717A] mb-3 leading-relaxed">
+                <div className="text-[11px] text-ink-3 mb-3 leading-relaxed">
                   多边形每次修改生成新版本；提交与审核记录保留当前版本号。
-                  <Link className="mt-2 block font-medium text-[#0F4C81] underline" to={'/tasks/' + task.id + '/versions'}>打开版本对比与恢复</Link>
+                  <Link className="mt-2 block font-medium text-accent-ink underline" to={'/tasks/' + task.id + '/versions'}>打开版本对比与恢复</Link>
                 </div>
 
                 {versionsQuery.isLoading ? (
-                  <div className="py-6 text-center text-[#64748B]">加载版本历史...</div>
+                  <div className="py-6 text-center text-ink-3">加载版本历史...</div>
                 ) : (versionsQuery.data?.items ?? []).length === 0 ? (
-                  <div className="py-6 text-center text-[#64748B]">暂无版本记录</div>
+                  <div className="py-6 text-center text-ink-3">暂无版本记录</div>
                 ) : (
                   <ol className="space-y-2.5">
                     {(versionsQuery.data?.items ?? []).map((ver, idx) => (
                       <li
                         key={`${ver.version}-${ver.change_type}-${idx}`}
-                        className="p-2.5 border border-[#E4E7EC] rounded bg-[#F8FAFC]/60"
+                        className="p-2.5 border border-line rounded bg-subtle/60"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-[#111827]">
-                            <span className="font-mono-tabular text-[#1B4965] mr-1.5">
+                          <span className="font-medium text-ink">
+                            <span className="font-mono-tabular text-accent-ink mr-1.5">
                               v{ver.version}
                             </span>
                             {CHANGE_TYPE_LABELS[ver.change_type]}
                           </span>
-                          <span className="font-mono-tabular text-[10.5px] text-[#64748B]">
+                          <span className="font-mono-tabular text-[10.5px] text-ink-3">
                             {ver.polygon_count} 块
                           </span>
                         </div>
                         {ver.change_log && (
-                          <p className="text-[11.5px] text-[#475569] mt-1 leading-relaxed">
+                          <p className="text-[11.5px] text-ink-2 mt-1 leading-relaxed">
                             {ver.change_log}
                           </p>
                         )}
-                        <div className="mt-1.5 font-mono-tabular text-[10.5px] text-[#64748B] flex items-center justify-between">
+                        <div className="mt-1.5 font-mono-tabular text-[10.5px] text-ink-3 flex items-center justify-between">
                           <span>{ver.changed_by?.username ?? 'AI 推理服务'}</span>
                           <span>{formatTimeShort(ver.changed_at)}</span>
                         </div>

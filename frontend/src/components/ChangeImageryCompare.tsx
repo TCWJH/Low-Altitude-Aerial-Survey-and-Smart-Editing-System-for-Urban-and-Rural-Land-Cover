@@ -9,6 +9,10 @@ import type { ImageItem, Task } from '../types/api';
 import { bboxToLeafletBounds } from '../utils/geo';
 import './ChangeImageryCompare.css';
 
+function token(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
 interface ChangeImageryCompareProps {
   baseline: Task;
   comparison: Task;
@@ -119,7 +123,7 @@ export function ChangeImageryCompare({ baseline, comparison, scope, focus, child
     setSplitFromPointer(event.clientX);
   }
 
-  if (!scopeBounds.isValid()) return <p className="text-sm text-slate-600">共同范围暂无可定位的几何。</p>;
+  if (!scopeBounds.isValid()) return <p className="text-sm text-ink-2">共同范围暂无可定位的几何。</p>;
   return <div className="imagery-compare">
     <div ref={frame} className="imagery-compare-frame" style={{ '--compare-split': `${split}%` } as CSSProperties}>
       <MapContainer ref={map} bounds={scopeBounds} boundsOptions={fitOptions} maxZoom={23} zoomSnap={0.25}
@@ -137,7 +141,7 @@ export function ChangeImageryCompare({ baseline, comparison, scope, focus, child
         </Pane>
         <ScaleControl position="bottomleft" imperial={false} />
         {children ?? <GeoJSON data={scope} interactive={false}
-          style={{ color: '#f1f5f9', dashArray: '6 5', fill: false, weight: 2 }} />}
+          style={{ color: token('--gis-on-accent'), dashArray: '6 5', fill: false, weight: 2 }} />}
         <FitComparison scopeBounds={scopeBounds} focus={focus} />
       </MapContainer>
       <div aria-hidden="true" className="imagery-compare-period imagery-compare-period-before">基期影像</div>

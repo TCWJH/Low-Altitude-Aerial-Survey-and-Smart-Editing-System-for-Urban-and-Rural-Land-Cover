@@ -17,6 +17,10 @@ import { csvCell, saveFieldFile, useFieldTasks } from './useFieldTasks';
 import './surveyWorkspace.css';
 import './buildingExtraction.css';
 
+// Leaflet 的 SVG 图层只认具体色值，SVG 属性不支持 var()，所以运行时读取 token。
+const gisColor = (name: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
 const pageSize = 8;
 const defaults = { threshold: '0.5', minArea: '8' };
 const emptyIds: string[] = [];
@@ -257,8 +261,9 @@ export function BuildingExtractionPage() {
 
   function mapStyle(feature?: { id?: string | number }): PathOptions {
     const active = feature?.id === selection?.id;
-    return { color: active ? '#fdba74' : '#52e3d2', weight: active ? 3 : 1.5, opacity: 1,
-      fillColor: active ? '#f97316' : '#0aa795', fillOpacity: opacity / 100 };
+    const tone = gisColor(active ? '--gis-warning' : '--gis-success');
+    return { color: tone, weight: active ? 3 : 1.5, opacity: 1,
+      fillColor: tone, fillOpacity: opacity / 100 };
   }
 
   return (
@@ -269,7 +274,7 @@ export function BuildingExtractionPage() {
             <span className="survey-tool-icon" aria-hidden="true"><Building2 size={22} strokeWidth={1.7} /></span>
             <h1>{text.title}</h1>
           </div>
-          <p className="text-sm text-slate-600">{text.intro}</p>
+          <p className="text-sm text-ink-2">{text.intro}</p>
         </div>
         {model.data && <span className="building-status rounded border px-2.5 py-1 text-xs font-medium" data-ready={model.data.available}>
           {model.data.available ? text.available : text.unavailable}
@@ -288,8 +293,8 @@ export function BuildingExtractionPage() {
                   {tasks.data?.map((task) => <option key={task.id} value={task.id}>{task.name}</option>)}
                 </select>
               </div>
-              {tasks.isError && <p className="text-xs text-red-700" role="alert">{text.tasksError} <button type="button" className="underline" onClick={() => void tasks.refetch()}>{text.retry}</button></p>}
-              {tasks.data?.length === 0 && <p className="text-xs text-slate-600">{text.noTasks}</p>}
+              {tasks.isError && <p className="text-xs text-danger" role="alert">{text.tasksError} <button type="button" className="underline" onClick={() => void tasks.refetch()}>{text.retry}</button></p>}
+              {tasks.data?.length === 0 && <p className="text-xs text-ink-2">{text.noTasks}</p>}
               <div className="space-y-1.5 text-sm font-medium">
                 <label htmlFor="building-image" className="block">{text.image}</label>
                 <select id="building-image" className={control} value={imageId} disabled={busy || !images.data?.items.length} onChange={(event) => changeSource(taskId, event.target.value)}>
@@ -297,9 +302,9 @@ export function BuildingExtractionPage() {
                   {images.data?.items.map((row) => <option key={row.id} value={row.id}>{row.filename}</option>)}
                 </select>
               </div>
-              {images.isError && <p className="text-xs text-red-700" role="alert">{text.imageError} <button type="button" className="underline" onClick={() => void images.refetch()}>{text.retry}</button></p>}
-              {selectedTask && images.data?.items.length === 0 && <p className="text-xs text-slate-600">{text.noImages} <Link className="underline" to={`/tasks/${selectedTask.id}/upload`}>{text.viewTask}</Link></p>}
-              {image && <p className="text-xs text-slate-600">
+              {images.isError && <p className="text-xs text-danger" role="alert">{text.imageError} <button type="button" className="underline" onClick={() => void images.refetch()}>{text.retry}</button></p>}
+              {selectedTask && images.data?.items.length === 0 && <p className="text-xs text-ink-2">{text.noImages} <Link className="underline" to={`/tasks/${selectedTask.id}/upload`}>{text.viewTask}</Link></p>}
+              {image && <p className="text-xs text-ink-2">
                 {format(image.width, 0)} × {format(image.height, 0)} px · {formatImageResolution(image.resolution_m)}
               </p>}
 
@@ -308,34 +313,34 @@ export function BuildingExtractionPage() {
                   <label htmlFor="building-threshold" className="block">{text.threshold}</label>
                   <input id="building-threshold" className={control} required type="number" min="0.1" max="0.95" step="any" value={threshold} disabled={busy}
                     aria-describedby="building-threshold-hint" onChange={(event) => setDraft({ ...currentDraft, imageId, threshold: event.target.value })} />
-                  <span id="building-threshold-hint" className="block text-xs font-normal text-slate-600">{text.thresholdHint}</span>
+                  <span id="building-threshold-hint" className="block text-xs font-normal text-ink-2">{text.thresholdHint}</span>
                 </div>
                 <div className="min-w-0 space-y-1.5 text-sm font-medium">
                   <label htmlFor="building-min-area" className="block">{text.areaFilter}</label>
                   <input id="building-min-area" className={control} required type="number" min="0" max="10000" step="any" value={minArea} disabled={busy}
                     aria-describedby="building-min-area-hint" onChange={(event) => setDraft({ ...currentDraft, imageId, minArea: event.target.value })} />
-                  <span id="building-min-area-hint" className="block text-xs font-normal text-slate-600">{text.areaHint}</span>
+                  <span id="building-min-area-hint" className="block text-xs font-normal text-ink-2">{text.areaHint}</span>
                 </div>
               </div>
-              {!valid && <p role="alert" className="text-xs text-red-700">{text.invalid}</p>}
-              {tooLarge ? <p role="alert" className="text-xs text-red-700">{text.tooLarge}</p> : null}
-              {result && <p className="text-xs text-slate-600" id="building-rerun-hint">{text.replaceResult}</p>}
+              {!valid && <p role="alert" className="text-xs text-danger">{text.invalid}</p>}
+              {tooLarge ? <p role="alert" className="text-xs text-danger">{text.tooLarge}</p> : null}
+              {result && <p className="text-xs text-ink-2" id="building-rerun-hint">{text.replaceResult}</p>}
               <button type="submit" disabled={busy || !image || !valid || !model.data?.available || !!tooLarge}
                 aria-describedby={result ? 'building-rerun-hint' : undefined}
-                className="building-primary flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white disabled:opacity-55">
+                className="building-primary flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-on-accent disabled:opacity-55">
                 <ScanLine size={16} aria-hidden="true" />{result ? text.rerun : text.run}
               </button>
-              {extraction.isPending && <p role="status" className="text-xs leading-5 text-slate-600">{text.running}</p>}
-              {extraction.isError && <p role="alert" className="text-sm text-red-700"><strong>{text.errorRun}</strong> · {extraction.error.message}</p>}
+              {extraction.isPending && <p role="status" className="text-xs leading-5 text-ink-2">{text.running}</p>}
+              {extraction.isError && <p role="alert" className="text-sm text-danger"><strong>{text.errorRun}</strong> · {extraction.error.message}</p>}
             </form>
 
             <section className={`${panel} space-y-2`} aria-labelledby="building-model-heading">
               <h2 id="building-model-heading" className="font-semibold">{text.model}</h2>
-              {model.isPending && <p role="status" className="text-xs text-slate-600">{text.modelLoading}</p>}
-              {model.isError && <p role="alert" className="text-xs text-red-700">{text.modelError} <button type="button" className="underline" onClick={() => void model.refetch()}>{text.retry}</button></p>}
+              {model.isPending && <p role="status" className="text-xs text-ink-2">{text.modelLoading}</p>}
+              {model.isError && <p role="alert" className="text-xs text-danger">{text.modelError} <button type="button" className="underline" onClick={() => void model.refetch()}>{text.retry}</button></p>}
               {model.data && <>
                 <p className="break-words text-sm font-semibold">{model.data.name}</p>
-                <p className="break-words text-xs text-slate-600">{model.data.architecture}</p>
+                <p className="break-words text-xs text-ink-2">{model.data.architecture}</p>
                 <dl className="building-model-meta text-xs">
                   <dt>{text.training}</dt><dd>{model.data.training_data}</dd>
                   <dt>{text.nominal}</dt><dd>{formatImageResolution(model.data.nominal_resolution_m)}</dd>
@@ -366,18 +371,18 @@ export function BuildingExtractionPage() {
                     layer.on('click', () => selectFeature(id, false));
                   }} />}
               </SurveyMap>
-            ) : <div className="building-map-placeholder grid min-h-64 place-items-center rounded border p-5 text-center text-sm text-slate-600">{text.imagery}</div>}
-            {image && saved.isPending && <p className="text-xs text-slate-600" role="status">{text.savedLoading}</p>}
-            {image && saved.isError && <p className="text-xs text-red-700" role="alert">{text.savedError} <button type="button" className="underline" onClick={() => void saved.refetch()}>{text.retry}</button></p>}
+            ) : <div className="building-map-placeholder grid min-h-64 place-items-center rounded border p-5 text-center text-sm text-ink-2">{text.imagery}</div>}
+            {image && saved.isPending && <p className="text-xs text-ink-2" role="status">{text.savedLoading}</p>}
+            {image && saved.isError && <p className="text-xs text-danger" role="alert">{text.savedError} <button type="button" className="underline" onClick={() => void saved.refetch()}>{text.retry}</button></p>}
             {result ? <div className="space-y-3">
-              <p className="text-xs text-slate-600" role="status">{text.completed} · {format(result.elapsed_ms / 1000, 1)} {text.seconds} · {text.threshold} {format(result.threshold)}</p>
+              <p className="text-xs text-ink-2" role="status">{text.completed} · {format(result.elapsed_ms / 1000, 1)} {text.seconds} · {text.threshold} {format(result.threshold)}</p>
               <dl className="building-summary grid grid-cols-2 gap-2 xl:grid-cols-4">
                 {[[text.candidates, format(result.candidate_count, 0)], [text.retained, format(kept.length, 0)],
                   [text.excluded, format(excluded.size, 0)], [text.totalArea, `${format(area)} m²`]].map(([label, value]) => (
                   <div key={label} className="min-w-0 rounded border p-2.5"><dt>{label}</dt><dd>{value}</dd></div>
                 ))}
               </dl>
-            </div> : image && !busy && saved.isSuccess && <p className="text-xs text-slate-600">{text.selectFirst}</p>}
+            </div> : image && !busy && saved.isSuccess && <p className="text-xs text-ink-2">{text.selectFirst}</p>}
           </section>
         </div>
 
@@ -385,7 +390,7 @@ export function BuildingExtractionPage() {
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 id="building-results-heading" className="font-semibold">{text.list}</h2>
-              {result && <p className="mt-1 text-xs text-slate-600">{text.listHint}</p>}
+              {result && <p className="mt-1 text-xs text-ink-2">{text.listHint}</p>}
             </div>
             {result && <div className="flex flex-wrap gap-2">
               {excluded.size > 0 && <button type="button" className={action} disabled={busy} onClick={() => updateReview(new Set())}>{text.restoreAll}</button>}
@@ -396,10 +401,10 @@ export function BuildingExtractionPage() {
               <button type="button" className={action} onClick={() => exportResult('csv')}><Download size={14} aria-hidden="true" />{text.csv}</button>
             </div>}
           </header>
-          {saveReview.isPending ? <p className="text-xs text-slate-600" role="status">{text.saving}</p>
-            : dirty ? <p className="text-xs text-slate-600" role="status">{text.pendingReview}</p>
-              : savedReview && <p className="text-xs text-slate-600" role="status">{text.savedReview}</p>}
-          {saveReview.isError && <p className="text-xs text-red-700" role="alert">
+          {saveReview.isPending ? <p className="text-xs text-ink-2" role="status">{text.saving}</p>
+            : dirty ? <p className="text-xs text-ink-2" role="status">{text.pendingReview}</p>
+              : savedReview && <p className="text-xs text-ink-2" role="status">{text.savedReview}</p>}
+          {saveReview.isError && <p className="text-xs text-danger" role="alert">
             {conflicted ? text.reviewConflict : <>{text.reviewError} · {saveReview.error.message}</>}
             {conflicted && <button type="button" className="ml-2 underline" disabled={saved.isFetching} onClick={() => void reloadReview()}>{text.reloadReview}</button>}
           </p>}
@@ -407,10 +412,10 @@ export function BuildingExtractionPage() {
             <span className="font-semibold">{selectedRetained.properties.building_id}</span>
             {fieldCheckLink && !busy ? <Link to={fieldCheckLink} className={action}>
               <MapPinPlus size={14} aria-hidden="true" />{text.fieldCheck}
-            </Link> : !busy && <p className="text-slate-600">{text.fieldSaveFirst}</p>}
+            </Link> : !busy && <p className="text-ink-2">{text.fieldSaveFirst}</p>}
           </div>}
-          {!result && <p className="text-sm text-slate-600">{text.noResult}</p>}
-          {result && !features?.length && <p className="text-sm text-slate-600" role="status">{text.emptyResult}</p>}
+          {!result && <p className="text-sm text-ink-2">{text.noResult}</p>}
+          {result && !features?.length && <p className="text-sm text-ink-2" role="status">{text.emptyResult}</p>}
           {Boolean(features?.length) && <>
             <div className="overflow-x-auto">
               <table className="building-table w-full min-w-76 text-left text-sm" aria-labelledby="building-results-heading">
@@ -436,7 +441,7 @@ export function BuildingExtractionPage() {
             </nav>}
           </>}
           {result && <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="text-xs leading-5 text-slate-600">{text.auditNote} {text.exportNote}</p>
+            <p className="text-xs leading-5 text-ink-2">{text.auditNote} {text.exportNote}</p>
             <Link className="text-xs font-semibold underline" to={`/tasks/${encodeURIComponent(taskId)}/stats`}>{text.stats}</Link>
           </div>}
         </section>

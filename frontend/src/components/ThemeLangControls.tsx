@@ -22,7 +22,7 @@ export function ThemeLangControls({ compact = false }: ThemeLangControlsProps) {
         aria-label={t('lang_switch')}
         className={`${
           compact ? 'h-7 px-2 text-[11px]' : 'h-7 px-2 text-[11px]'
-        } font-mono-tabular font-medium rounded border border-[#E4E7EC] text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F5F7] transition-colors cursor-pointer`}
+        } font-mono-tabular font-medium rounded border border-line text-ink-2 hover:text-ink hover:bg-subtle transition-colors cursor-pointer`}
       >
         {lang === 'zh' ? 'EN' : '中'}
       </button>
@@ -32,7 +32,7 @@ export function ThemeLangControls({ compact = false }: ThemeLangControlsProps) {
         onClick={toggleTheme}
         title={theme === 'light' ? t('theme_to_dark') : t('theme_to_light')}
         aria-label={theme === 'light' ? t('theme_to_dark') : t('theme_to_light')}
-        className="h-7 w-7 inline-flex items-center justify-center rounded border border-[#E4E7EC] text-[#52525B] hover:text-[#18181B] hover:bg-[#F4F5F7] transition-colors cursor-pointer"
+        className="h-7 w-7 inline-flex items-center justify-center rounded border border-line text-ink-2 hover:text-ink hover:bg-subtle transition-colors cursor-pointer"
       >
         {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
       </button>

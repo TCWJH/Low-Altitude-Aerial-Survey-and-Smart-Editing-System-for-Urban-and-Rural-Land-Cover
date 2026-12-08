@@ -16,7 +16,7 @@ export function SurveyToolsNav({ task }: { task: Task }) {
     {items.filter((item) => item.path === 'quality' ? task.image_count > 0 : canViewTaskPolygons(task)).map(({ path, label, icon: Icon }) =>
       <NavLink key={path} to={'/tasks/' + task.id + '/' + path} className={({ isActive }) =>
         'inline-flex h-8 items-center gap-1.5 rounded border px-2.5 text-xs font-medium ' +
-        (isActive ? 'border-[#1B4965] bg-[#1B4965] text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400')}>
+        (isActive ? 'border-accent bg-accent text-on-accent' : 'border-line bg-surface text-ink-2 hover:border-line-strong')}>
         <Icon size={15} />{label}
       </NavLink>)}
   </nav>;

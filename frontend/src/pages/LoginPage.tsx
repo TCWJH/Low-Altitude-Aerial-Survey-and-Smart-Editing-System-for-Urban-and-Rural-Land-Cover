@@ -157,23 +157,17 @@ export function LoginPage() {
 
   return (
     <div
-      className={`min-h-screen flex flex-col ${
-        isDark ? 'bg-[#0F141C] text-slate-100' : 'bg-[#F4F3EF] text-[#141413]'
-      }`}
+      className="min-h-screen flex flex-col bg-canvas text-ink"
     >
       {/* Architectural Top Rail */}
       <header
-        className={`h-14 border-b backdrop-blur-xs px-6 lg:px-10 flex items-center justify-between gap-6 shrink-0 z-20 ${
-          isDark
-            ? 'border-slate-800 bg-[#0F141C]/90'
-            : 'border-[#DCDAD4] bg-[#F4F3EF]/90'
-        }`}
+        className="h-14 border-b backdrop-blur-xs px-6 lg:px-10 flex items-center justify-between gap-6 shrink-0 z-20 border-line bg-canvas/90"
       >
         <BrandLogo size="md" tone={isDark ? 'dark' : 'light'} />
 
-        <div className="flex items-center gap-4 lg:gap-6 text-[11.5px] font-mono-tabular text-[#666560]">
+        <div className="flex items-center gap-4 lg:gap-6 text-[11.5px] font-mono-tabular text-ink-2">
           <span className="hidden sm:inline">EPSG:4326 / 4526</span>
-          <span className="hidden md:inline text-[#C9C6BE]" aria-hidden="true">
+          <span className="hidden md:inline text-ink-3" aria-hidden="true">
             /
           </span>
           <span className="hidden md:inline">7-CLASS LAND COVER</span>
@@ -190,11 +184,7 @@ export function LoginPage() {
                       : '/tasks',
                 )
               }
-              className={`group inline-flex items-center gap-1.5 font-sans font-medium transition-colors cursor-pointer ${
-                isDark
-                  ? 'text-slate-100 hover:text-sky-400'
-                  : 'text-[#141413] hover:text-[#1B4965]'
-              }`}
+              className="group inline-flex items-center gap-1.5 font-sans font-medium transition-colors cursor-pointer text-ink hover:text-accent-ink"
             >
               <span>
                 {t('back_to_workbench')}（{currentUser.display_name ?? currentUser.username}）
@@ -209,9 +199,7 @@ export function LoginPage() {
       <main className="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[calc(100vh-3.5rem)]">
         {/* LEFT 7 COLS: Live Interactive Cartographic Drafting Canvas */}
         <section
-          className={`lg:col-span-7 relative min-h-[380px] lg:min-h-0 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r ${
-            isDark ? 'border-slate-800' : 'border-[#DCDAD4]'
-          }`}
+          className="lg:col-span-7 relative min-h-[380px] lg:min-h-0 flex flex-col justify-between overflow-hidden border-b lg:border-b-0 lg:border-r border-line"
         >
           <div className="absolute inset-0">
             <CartographicCanvas
@@ -228,9 +216,7 @@ export function LoginPage() {
                 initial={{ y: '100%' }}
                 animate={{ y: 0 }}
                 transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
-                className={`text-[clamp(1.75rem,3vw,2.75rem)] font-semibold tracking-[-0.03em] leading-[1.12] ${
-                  isDark ? 'text-slate-100' : 'text-[#141413]'
-                }`}
+                className="text-[clamp(1.75rem,3vw,2.75rem)] font-semibold tracking-[-0.03em] leading-[1.12] text-ink"
               >
                 {t('hero_line1')}
               </motion.h1>
@@ -240,9 +226,7 @@ export function LoginPage() {
                 initial={{ y: '100%' }}
                 animate={{ y: 0 }}
                 transition={{ duration: 0.65, delay: 0.08, ease: EASE_EDITORIAL }}
-                className={`text-[clamp(1.75rem,3vw,2.75rem)] font-medium tracking-[-0.03em] leading-[1.12] ${
-                  isDark ? 'text-slate-400' : 'text-[#666560]'
-                }`}
+                className="text-[clamp(1.75rem,3vw,2.75rem)] font-medium tracking-[-0.03em] leading-[1.12] text-ink-2"
               >
                 {t('hero_line2')}
               </motion.p>
@@ -252,9 +236,7 @@ export function LoginPage() {
           {/* Bottom Interactive 7-Class Optical Filter Bar */}
           <div className="relative z-10 mt-auto px-6 pb-6 lg:px-10 lg:pb-7">
             <div
-              className={`border-t pt-3 flex flex-wrap items-center justify-between gap-3 ${
-                isDark ? 'border-slate-700/80' : 'border-[#141413]/15'
-              }`}
+              className="border-t pt-3 flex flex-wrap items-center justify-between gap-3 border-line"
             >
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {LAND_COVER_CLASSES.map((cls) => {
@@ -281,19 +263,15 @@ export function LoginPage() {
                         className="w-2.5 h-2.5 shrink-0 transition-transform duration-150 group-hover:scale-125"
                         style={{
                           backgroundColor: cls.color,
-                          outline: isLocked
-                            ? `1.5px solid ${isDark ? '#F1F5F9' : '#141413'}`
-                            : 'none',
+                          outline: isLocked ? '1.5px solid var(--gis-ink)' : 'none',
                           outlineOffset: '1.5px',
                         }}
                       />
                       <span
                         className={`font-mono-tabular text-[10.5px] ${
                           isHighlighted
-                            ? isDark
-                              ? 'text-slate-100'
-                              : 'text-[#141413]'
-                            : 'text-[#8C8A83]'
+                            ? 'text-ink'
+                            : 'text-ink-3'
                         }`}
                       >
                         0{cls.class_id}
@@ -301,12 +279,8 @@ export function LoginPage() {
                       <span
                         className={`${
                           isHighlighted
-                            ? isDark
-                              ? 'text-slate-100 font-medium'
-                              : 'text-[#141413] font-medium'
-                            : isDark
-                              ? 'text-slate-400'
-                              : 'text-[#52514D]'
+                            ? 'text-ink font-medium'
+                            : 'text-ink-2'
                         }`}
                       >
                         {classLabel(cls.class_id)}
@@ -316,7 +290,7 @@ export function LoginPage() {
                 })}
               </div>
 
-              <span className="text-[11px] font-mono-tabular text-[#7A7872] hidden xl:inline">
+              <span className="text-[11px] font-mono-tabular text-ink-3 hidden xl:inline">
                 {lockedClassId ? t('canvas_hint_locked') : t('canvas_hint_hover')}
               </span>
             </div>
@@ -325,16 +299,12 @@ export function LoginPage() {
 
         {/* RIGHT 5 COLS: Editorial Architectural Access Column */}
         <section
-          className={`lg:col-span-5 px-7 py-10 lg:px-14 lg:py-12 flex flex-col justify-between ${
-            isDark ? 'bg-[#141B25]' : 'bg-white'
-          }`}
+          className="lg:col-span-5 px-7 py-10 lg:px-14 lg:py-12 flex flex-col justify-between bg-surface"
         >
           <div className="w-full max-w-[390px] mx-auto my-auto">
             {/* Shared-Layout Animated Mode Switcher */}
             <div
-              className={`flex items-center gap-8 border-b ${
-                isDark ? 'border-slate-800' : 'border-[#E7E5DF]'
-              }`}
+              className="flex items-center gap-8 border-b border-line"
             >
               {(
                 [
@@ -353,12 +323,8 @@ export function LoginPage() {
                     }}
                     className={`relative pb-3 text-[14px] inline-flex items-baseline gap-2 transition-colors cursor-pointer ${
                       active
-                        ? isDark
-                          ? 'text-slate-100 font-medium'
-                          : 'text-[#141413] font-medium'
-                        : isDark
-                          ? 'text-slate-500 hover:text-slate-200'
-                          : 'text-[#8C8A83] hover:text-[#141413]'
+                        ? 'text-ink font-medium'
+                        : 'text-ink-3 hover:text-ink'
                     }`}
                   >
                     <span className="font-mono-tabular text-[11px] opacity-65">{tab.index}</span>
@@ -368,7 +334,7 @@ export function LoginPage() {
                         layoutId="auth-tab-rule"
                         transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
                         className={`absolute left-0 right-0 bottom-[-1px] h-[2px] ${
-                          isDark ? 'bg-sky-400' : 'bg-[#141413]'
+                          isDark ? 'bg-accent' : 'bg-ink'
                         }`}
                       />
                     )}
@@ -392,7 +358,7 @@ export function LoginPage() {
                   <motion.div
                     initial={{ opacity: 0, y: -4 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="text-xs text-rose-500 pb-2 border-b border-rose-400/50"
+                    className="text-xs text-danger pb-2 border-b border-danger/40"
                   >
                     {errorMsg}
                   </motion.div>
@@ -400,7 +366,7 @@ export function LoginPage() {
 
                 {mode === 'login' ? (
                   <fieldset aria-describedby="auth-role-hint" className="min-w-0 space-y-2">
-                    <legend className={`pb-2 text-xs font-medium ${isDark ? 'text-slate-300' : 'text-[#52514D]'}`}>
+                    <legend className="pb-2 text-xs font-medium text-ink-2">
                       {lang === 'en' ? 'Preview workspaces (optional)' : '工作台预览（可选）'}
                     </legend>
                     <div className="flex flex-wrap gap-2">
@@ -413,14 +379,10 @@ export function LoginPage() {
                             aria-pressed={selected}
                             disabled={busy}
                             onClick={() => setRoleIntent((previous) => previous === role ? null : role)}
-                            className={`min-h-9 flex-1 basis-20 border px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 disabled:opacity-60 cursor-pointer ${
+                            className={`min-h-9 flex-1 basis-20 border px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 cursor-pointer ${
                               selected
-                                ? isDark
-                                  ? 'border-sky-400 bg-sky-950 text-sky-200'
-                                  : 'border-[#1B4965] bg-[#EEF5F8] text-[#1B4965]'
-                                : isDark
-                                  ? 'border-slate-700 text-slate-300 hover:border-slate-400'
-                                  : 'border-[#DCDAD4] text-[#52514D] hover:border-[#8C8A83]'
+                                ? 'border-accent bg-accent-soft text-accent-ink'
+                                : 'border-line text-ink-2 hover:border-ink-3'
                             }`}
                           >
                             {roleLabel(role)}
@@ -428,7 +390,7 @@ export function LoginPage() {
                         );
                       })}
                     </div>
-                    <p id="auth-role-hint" aria-live="polite" className={`text-xs leading-5 ${isDark ? 'text-slate-400' : 'text-[#666560]'}`}>
+                    <p id="auth-role-hint" aria-live="polite" className="text-xs leading-5 text-ink-2">
                       {roleIntent && `${roleBrief[roleIntent]}${lang === 'en' ? '. ' : '。'}`}
                       {lang === 'en'
                         ? 'Sign-in opens the workspace assigned to your account.'
@@ -436,7 +398,7 @@ export function LoginPage() {
                     </p>
                   </fieldset>
                 ) : (
-                  <p className={`text-xs leading-5 ${isDark ? 'text-slate-400' : 'text-[#666560]'}`}>
+                  <p className="text-xs leading-5 text-ink-2">
                     {lang === 'en'
                       ? 'Registration creates a surveyor account. An administrator can assign other roles in Accounts.'
                       : '注册后可进入调查工作台。审核员和管理员权限由管理员在「账号权限」中分配。'}
@@ -446,7 +408,7 @@ export function LoginPage() {
                 <div className="relative">
                   <label
                     htmlFor="auth-username"
-                    className="block text-[11.5px] font-medium tracking-[0.02em] text-[#666560] mb-1"
+                    className="block text-[11.5px] font-medium tracking-[0.02em] text-ink-2 mb-1"
                   >
                     {t('username')}
                   </label>
@@ -465,15 +427,11 @@ export function LoginPage() {
                           ? '3–32 letters, digits or _'
                           : '3–32 位字母、数字或下划线'
                     }
-                    className={`w-full h-10 bg-transparent text-[14px] leading-normal border-b focus:outline-none ${
-                      isDark
-                        ? 'text-slate-100 placeholder:text-slate-600 border-slate-700'
-                        : 'text-[#141413] placeholder:text-[#B4B2AA] border-[#DCDAD4]'
-                    }`}
+                    className="w-full h-10 bg-transparent text-[14px] leading-normal border-b focus:outline-none text-ink placeholder:text-ink-3 border-line"
                   />
                   <span
                     className={`pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] origin-left transition-transform duration-200 ease-out ${
-                      isDark ? 'bg-sky-400' : 'bg-[#141413]'
+                      isDark ? 'bg-accent' : 'bg-ink'
                     }`}
                     style={{ transform: focusedField === 'username' ? 'scaleX(1)' : 'scaleX(0)' }}
                   />
@@ -483,7 +441,7 @@ export function LoginPage() {
                   <div className="relative">
                     <label
                       htmlFor="auth-display-name"
-                      className="block text-[11.5px] font-medium tracking-[0.02em] text-[#666560] mb-1"
+                      className="block text-[11.5px] font-medium tracking-[0.02em] text-ink-2 mb-1"
                     >
                       {t('display_name')}
                     </label>
@@ -495,15 +453,11 @@ export function LoginPage() {
                       onBlur={() => setFocusedField(null)}
                       onChange={(e) => setDisplayName(e.target.value)}
                       placeholder={lang === 'en' ? 'e.g. Lin Zhiyuan' : '例如：林致远'}
-                      className={`w-full h-10 bg-transparent text-[14px] leading-normal border-b focus:outline-none ${
-                        isDark
-                          ? 'text-slate-100 placeholder:text-slate-600 border-slate-700'
-                          : 'text-[#141413] placeholder:text-[#B4B2AA] border-[#DCDAD4]'
-                      }`}
+                      className="w-full h-10 bg-transparent text-[14px] leading-normal border-b focus:outline-none text-ink placeholder:text-ink-3 border-line"
                     />
                     <span
                       className={`pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] origin-left transition-transform duration-200 ease-out ${
-                        isDark ? 'bg-sky-400' : 'bg-[#141413]'
+                        isDark ? 'bg-accent' : 'bg-ink'
                       }`}
                       style={{
                         transform: focusedField === 'displayName' ? 'scaleX(1)' : 'scaleX(0)',
@@ -515,7 +469,7 @@ export function LoginPage() {
                 <div className="relative">
                   <label
                     htmlFor="auth-password"
-                    className="block text-[11.5px] font-medium tracking-[0.02em] text-[#666560] mb-1"
+                    className="block text-[11.5px] font-medium tracking-[0.02em] text-ink-2 mb-1"
                   >
                     {t('password')}
                   </label>
@@ -537,16 +491,12 @@ export function LoginPage() {
                             ? 'Enter password'
                             : '输入密码'
                       }
-                      className={`w-full h-10 pr-8 bg-transparent text-[14px] leading-normal border-b focus:outline-none ${
-                        isDark
-                          ? 'text-slate-100 placeholder:text-slate-600 border-slate-700'
-                          : 'text-[#141413] placeholder:text-[#B4B2AA] border-[#DCDAD4]'
-                      }`}
+                      className="w-full h-10 pr-8 bg-transparent text-[14px] leading-normal border-b focus:outline-none text-ink placeholder:text-ink-3 border-line"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPwd((v) => !v)}
-                      className="absolute right-0 p-1.5 text-[#8C8A83] hover:text-[#141413] transition-colors cursor-pointer"
+                      className="absolute right-0 p-1.5 text-ink-3 hover:text-ink transition-colors cursor-pointer"
                       aria-label={showPwd ? 'Hide password' : 'Show password'}
                     >
                       {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -554,7 +504,7 @@ export function LoginPage() {
                   </div>
                   <span
                     className={`pointer-events-none absolute left-0 right-0 bottom-0 h-[1.5px] origin-left transition-transform duration-200 ease-out ${
-                      isDark ? 'bg-sky-400' : 'bg-[#141413]'
+                      isDark ? 'bg-accent' : 'bg-ink'
                     }`}
                     style={{ transform: focusedField === 'password' ? 'scaleX(1)' : 'scaleX(0)' }}
                   />
@@ -566,12 +516,12 @@ export function LoginPage() {
                     type="submit"
                     disabled={busy}
                     className={`group relative w-full h-11 overflow-hidden text-[13.5px] font-medium tracking-[0.02em] disabled:opacity-50 cursor-pointer ${
-                      isDark ? 'bg-sky-500 text-slate-950' : 'bg-[#141413] text-white'
+                      isDark ? 'bg-accent text-on-accent' : 'bg-ink text-on-accent'
                     }`}
                   >
                     <span
                       className={`absolute inset-0 translate-y-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 ${
-                        isDark ? 'bg-sky-400' : 'bg-[#1B4965]'
+                        isDark ? 'bg-accent-hover' : 'bg-accent'
                       }`}
                       aria-hidden="true"
                     />
@@ -593,27 +543,19 @@ export function LoginPage() {
             {/* Unboxed Editorial Demo Identity Directory */}
             {USE_MOCK && (
               <div
-                className={`mt-10 pt-6 border-t ${
-                  isDark ? 'border-slate-800' : 'border-[#E7E5DF]'
-                }`}
+                className="mt-10 pt-6 border-t border-line"
               >
                 <div className="flex items-baseline justify-between mb-3">
                   <span
-                    className={`text-xs font-medium ${
-                      isDark ? 'text-slate-200' : 'text-[#141413]'
-                    }`}
+                    className="text-xs font-medium text-ink"
                   >
                     {t('demo_access')}
                   </span>
-                  <span className="text-[11px] font-mono-tabular text-[#8C8A83]">4 PROFILES</span>
+                  <span className="text-[11px] font-mono-tabular text-ink-3">4 PROFILES</span>
                 </div>
 
                 <div
-                  className={`divide-y border-t border-b ${
-                    isDark
-                      ? 'divide-slate-800 border-slate-800'
-                      : 'divide-[#ECEAE4] border-[#ECEAE4]'
-                  }`}
+                  className="divide-y border-t border-b divide-line border-line"
                 >
                   {DEMO_USERS.map((u, idx) => {
                     const isCurrent = currentUser?.id === u.id;
@@ -623,37 +565,31 @@ export function LoginPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => handleDemoSignIn(u.username)}
-                        className={`group w-full py-2.5 px-1.5 text-left flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer ${
-                          isDark ? 'hover:bg-slate-800/70' : 'hover:bg-[#F4F3EF]'
-                        }`}
+                        className={`group w-full py-2.5 px-1.5 text-left flex items-center justify-between gap-3 transition-colors duration-150 cursor-pointer hover:bg-subtle`}
                       >
                         <div className="flex items-baseline gap-3 min-w-0">
-                          <span className="font-mono-tabular text-[11px] text-[#9E9B93] shrink-0">
+                          <span className="font-mono-tabular text-[11px] text-ink-3 shrink-0">
                             0{idx + 1}
                           </span>
                           <div className="min-w-0">
                             <div className="flex items-baseline gap-2">
                               <span
-                                className={`text-[13px] font-medium ${
-                                  isDark ? 'text-slate-100' : 'text-[#141413]'
-                                }`}
+                                className="text-[13px] font-medium text-ink"
                               >
                                 {u.display_name ?? u.username}
                               </span>
-                              <span className="text-[11.5px] text-[#666560]">
+                              <span className="text-[11.5px] text-ink-2">
                                 {roleLabel(u.role)}
                               </span>
                               {isCurrent && (
                                 <span
-                                  className={`text-[10.5px] font-mono-tabular ${
-                                    isDark ? 'text-sky-400' : 'text-[#1B4965]'
-                                  }`}
+                                  className="text-[10.5px] font-mono-tabular text-accent-ink"
                                 >
                                   {t('current_badge')}
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-[#8C8A83] truncate mt-0.5">
+                            <div className="text-[11px] text-ink-3 truncate mt-0.5">
                               {roleBrief[u.role]}
                             </div>
                           </div>
@@ -661,16 +597,12 @@ export function LoginPage() {
 
                         <div className="flex items-center gap-2 shrink-0">
                           <span
-                            className={`font-mono-tabular text-[11px] text-[#8C8A83] transition-colors ${
-                              isDark ? 'group-hover:text-slate-100' : 'group-hover:text-[#141413]'
-                            }`}
+                            className="font-mono-tabular text-[11px] text-ink-3 transition-colors group-hover:text-ink"
                           >
                             {u.username}
                           </span>
                           <ArrowUpRight
-                            className={`w-3.5 h-3.5 text-[#8C8A83] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
-                              isDark ? 'group-hover:text-slate-100' : 'group-hover:text-[#141413]'
-                            }`}
+                            className="w-3.5 h-3.5 text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-ink"
                           />
                         </div>
                       </button>

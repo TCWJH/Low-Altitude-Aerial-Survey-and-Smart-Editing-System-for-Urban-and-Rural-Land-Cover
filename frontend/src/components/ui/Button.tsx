@@ -5,14 +5,12 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'succ
 export type ButtonSize = 'xs' | 'sm' | 'md';
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary:
-    'bg-[var(--gis-accent)] text-white border border-transparent hover:bg-[var(--gis-accent-hover)]',
-  secondary:
-    'bg-[var(--gis-surface)] text-[var(--gis-ink)] border border-[var(--gis-border-strong)] hover:bg-[var(--gis-surface-subtle)]',
+  primary: 'bg-accent text-on-accent border border-transparent hover:bg-accent-hover',
+  secondary: 'bg-surface text-ink border border-line hover:bg-subtle',
   ghost:
-    'bg-transparent text-[var(--gis-ink-secondary)] border border-transparent hover:bg-[var(--gis-surface-subtle)] hover:text-[var(--gis-ink)]',
-  danger: 'bg-[#B42318] text-white border border-transparent hover:bg-[#912018]',
-  success: 'bg-[#067647] text-white border border-transparent hover:bg-[#04563A]',
+    'bg-transparent text-ink-2 border border-transparent hover:bg-subtle hover:text-ink',
+  danger: 'bg-danger text-on-accent border border-transparent hover:bg-danger/90',
+  success: 'bg-success text-on-accent border border-transparent hover:bg-success/90',
 };
 
 const SIZE: Record<ButtonSize, string> = {

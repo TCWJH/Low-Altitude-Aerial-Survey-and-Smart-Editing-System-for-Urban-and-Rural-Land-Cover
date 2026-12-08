@@ -33,29 +33,29 @@ export function BuildingStatsPanel({ task }: { task: Task }) {
   const userId = useAuthStore((state) => state.user?.id);
   const stats = useQuery({ queryKey: ['building-stats', userId, task.id], queryFn: () => buildingsApi.stats(task.id), enabled: !!userId });
   const format = (value: number) => value.toLocaleString(lang === 'zh' ? 'zh-CN' : 'en', { maximumFractionDigits: 2 });
-  return <section className="mt-5 space-y-3 rounded border border-slate-200 bg-white p-4" aria-labelledby="building-stats-heading">
+  return <section className="mt-5 space-y-3 rounded border border-line bg-surface p-4" aria-labelledby="building-stats-heading">
     <header className="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <h2 id="building-stats-heading" className="inline-flex items-center gap-2 text-[14px] font-semibold text-slate-900">
-          <Building2 className="h-4 w-4 text-[#0F4C81]" aria-hidden="true" />{text.heading}
+        <h2 id="building-stats-heading" className="inline-flex items-center gap-2 text-[14px] font-semibold text-ink">
+          <Building2 className="h-4 w-4 text-accent-ink" aria-hidden="true" />{text.heading}
         </h2>
-        <p className="text-xs text-slate-600">{text.intro}</p>
+        <p className="text-xs text-ink-2">{text.intro}</p>
       </div>
       <Link to={workspaceLink(task.id)} className="text-xs font-semibold underline">{text.start}</Link>
     </header>
-    {stats.isPending && <p className="text-sm text-slate-600" role="status">{text.loading}</p>}
-    {stats.isError && <p className="text-sm text-red-700" role="alert">
+    {stats.isPending && <p className="text-sm text-ink-2" role="status">{text.loading}</p>}
+    {stats.isError && <p className="text-sm text-danger" role="alert">
       {text.error} · {stats.error.message} <button type="button" className="ml-2 underline" onClick={() => void stats.refetch()}>{text.retry}</button>
     </p>}
-    {stats.data?.items.length === 0 && <p className="text-sm text-slate-600">{text.empty}</p>}
+    {stats.data?.items.length === 0 && <p className="text-sm text-ink-2">{text.empty}</p>}
     {Boolean(stats.data?.items.length) && <div className="overflow-x-auto">
       <table className="w-full min-w-[680px] text-left text-xs" aria-labelledby="building-stats-heading">
-        <thead className="border-y border-slate-200 bg-slate-50 text-slate-700"><tr>
+        <thead className="border-y border-line bg-subtle text-ink-2"><tr>
           {[text.image, text.model, text.parameters, text.candidates, text.retained, text.area, text.actions].map((label) => (
             <th scope="col" key={label} className="px-2.5 py-2 font-medium">{label}</th>
           ))}
         </tr></thead>
-        <tbody className="divide-y divide-slate-200">
+        <tbody className="divide-y divide-line">
           {stats.data?.items.map((row) => <tr key={row.image_id}>
             <th scope="row" className="max-w-48 break-words px-2.5 py-2 font-medium">{row.filename}</th>
             <td className="max-w-40 break-words px-2.5 py-2">{row.model}</td>

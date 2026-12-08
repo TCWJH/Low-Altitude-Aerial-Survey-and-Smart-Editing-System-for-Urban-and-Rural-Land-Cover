@@ -91,6 +91,7 @@
 | 基期质量门（A-2） | 四项结构性规则（背景占比/单类占比/最大图斑/低置信度）写 `review_issues(source=quality_gate)`，不阻断流程；实测 2018 基期报出"水体占已分类 63%、平均置信度 0.79"这种低置信度规则抓不到的问题 | `QualityGateIT`（3 条）；§11.1 |
 | 任务看板 | 按状态分五列拖拽（提交/通过/退回），非法迁移弹回并说明原因 | 前端 `/board` |
 | 前端可用性 | 九项交互改造：未保存守卫、两层 ErrorBoundary、统一 Modal（Esc/焦点陷阱/回归/滚动锁）、`InputDialog` 取代 `window.prompt`、列表三态、列表批量操作、审核键盘流（j/k/a/r/f/1–7/?）、推理进度与取消、`Ctrl+K` 命令面板；弹窗 `topInset` 让出顶栏，不再遮挡撤销/提交按钮 | `tsc` 0、Vitest 15、e2e 20/20；报告 §14 |
+| 主题 token（暗色重做） | 删掉 `html.dark .bg-white { !important }` 覆盖层，改用 light/dark 双套语义 token + `@theme inline`；48 个文件 2,112 处硬编码色收敛为 0；ECharts/Leaflet 经 `chartTheme()` 跟随主题重绘；`npm run check:colors` 防回归 | `check:colors` 0 违规、`tsc` 0、Vitest 15、e2e 20/20；报告 §14.1 |
 
 - **TTA**：推理请求可带 `"tta": true`，对 4 个翻转分别推理再平均（约 2.3× 耗时，图斑碎片 188→102）。后端不再对学习型模型强制关闭该开关。
 - **模型按需加载**：`/infer/health` 返回 `models[]`，不可用的权重返回 503「所选地表分割权重未安装或无法加载」，不会静默降级。

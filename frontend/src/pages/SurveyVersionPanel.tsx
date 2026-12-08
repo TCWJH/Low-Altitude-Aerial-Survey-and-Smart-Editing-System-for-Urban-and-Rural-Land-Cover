@@ -10,6 +10,10 @@ import { SurveyMap } from '../components/SurveyMap';
 import { mainButton, panel, toolButton, VersionSelect } from '../components/SurveyControls';
 import type { Task } from '../types/api';
 
+function token(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
 export function SurveyVersionPanel({ task }: { task: Task }) {
   const user = useAuthStore((s) => s.user);
   const client = useQueryClient();
@@ -49,7 +53,7 @@ export function SurveyVersionPanel({ task }: { task: Task }) {
       <div className="flex flex-wrap items-center gap-4">
         <VersionSelect label="基准" current={task.current_version} value={from} onChange={(v) => {resetSelection();setFrom(v);}}/>
         <VersionSelect label="对照" current={task.current_version} value={to} onChange={(v) => {resetSelection();setTo(v);}}/>
-        <span className="text-sm text-slate-600">从基准到对照，按图斑编号逐一比对。</span>
+        <span className="text-sm text-ink-2">从基准到对照，按图斑编号逐一比对。</span>
       </div>
       {before.data && after.data && <div className="flex flex-wrap gap-2">{summaries.map((f) =>
         <button key={f} className={filter === f ? mainButton : toolButton} aria-pressed={filter===f}
@@ -61,16 +65,16 @@ export function SurveyVersionPanel({ task }: { task: Task }) {
         <SurveyMap task={task} focus={focused?.after?.geometry ?? focused?.before?.geometry}>
           {filtered.map((c) => <ChangeLayers key={[from,to,c.id].join('-')} change={c} selected={selected === c.id} onSelect={() => select(c.id)}/>)}
         </SurveyMap>
-        <div className="flex flex-wrap gap-4 text-sm"><span className="text-rose-700">虚线 · 基准边界</span><span className="text-teal-800">实线 · 对照边界</span></div>
+        <div className="flex flex-wrap gap-4 text-sm"><span className="text-danger">虚线 · 基准边界</span><span className="text-success">实线 · 对照边界</span></div>
       </section>
       <section className={panel}><h2 className="font-semibold">图斑变更清单</h2>
-        <p className="text-xs text-slate-600">点击图斑可定位。修改包括类别、边界或来源属性的变化。</p>
+        <p className="text-xs text-ink-2">点击图斑可定位。修改包括类别、边界或来源属性的变化。</p>
         {before.isPending || after.isPending ? <p>正在读取快照…</p> : !error && filtered.length === 0 ?
           <p className="text-sm">{from === to ? '两个选择指向同一版本。' : '所选条件下没有图斑差异。'}</p> : null}
         <div className="max-h-72 overflow-auto">{slice.map((c) => <button key={c.id} onClick={() => select(c.id)}
-          className={'block w-full border-b border-slate-100 px-2 py-2 text-left text-sm hover:bg-slate-50 ' + (c.id === selected ? 'bg-sky-50' : '')}>
+          className={'block w-full border-b border-line px-2 py-2 text-left text-sm hover:bg-raised ' + (c.id === selected ? 'bg-accent-soft' : '')}>
           <strong>{c.kind}</strong> · {classLabel(c)} {c.labels.join('、')}
-          <span className="block font-mono text-xs text-slate-500">{c.id}</span></button>)}</div>
+          <span className="block font-mono text-xs text-ink-3">{c.id}</span></button>)}</div>
         {filtered.length > 20 && <div className="flex items-center gap-2 text-xs"><button className={toolButton} disabled={page === 0} onClick={() => setPage(page-1)}>上一页</button>
           {page+1} / {Math.ceil(filtered.length/20)}<button className={toolButton} disabled={(page+1)*20 >= filtered.length} onClick={() => setPage(page+1)}>下一页</button></div>}
       </section>
@@ -89,10 +93,10 @@ export function SurveyVersionPanel({ task }: { task: Task }) {
     {notice && <p role="status" className={panel}>{notice}</p>}
     <section className={panel}><h2 className="font-semibold">版本与审核记录</h2>
       {history.error && <p role="alert">{history.error.message}</p>}
-      <ol className="max-h-72 overflow-auto divide-y divide-slate-100">{history.data?.items.map((entry,i) =>
+      <ol className="max-h-72 overflow-auto divide-y divide-line">{history.data?.items.map((entry,i) =>
         <li key={i} className="flex flex-wrap gap-x-3 gap-y-1 py-2 text-sm"><strong>v{entry.version}</strong>
           <span>{CHANGE_TYPE_LABELS[entry.change_type]}</span><span>{entry.change_log}</span>
-          <span className="text-slate-500">{entry.changed_by?.username ?? '系统'} · {new Date(entry.changed_at).toLocaleString()}</span></li>)}</ol>
+          <span className="text-ink-3">{entry.changed_by?.username ?? '系统'} · {new Date(entry.changed_at).toLocaleString()}</span></li>)}</ol>
     </section>
   </>;
 }
@@ -100,7 +104,7 @@ export function SurveyVersionPanel({ task }: { task: Task }) {
 function ChangeLayers({change,selected,onSelect}: {change: ParcelChange; selected: boolean; onSelect: () => void}) {
   const events = {click:onSelect};
   return <>
-    {change.after && <GeoJSON data={change.after.geometry} style={{color:'#087e74',fillOpacity:selected?0.42:0.2,weight:selected?4:2}} eventHandlers={events}/>}
-    {change.before && <GeoJSON data={change.before.geometry} style={{color:'#be3153',fillOpacity:change.after?0:0.15,weight:selected?4:2,dashArray:'6 5'}} eventHandlers={events}/>}
+    {change.after && <GeoJSON data={change.after.geometry} style={{color:token('--gis-success'),fillOpacity:selected?0.42:0.2,weight:selected?4:2}} eventHandlers={events}/>}
+    {change.before && <GeoJSON data={change.before.geometry} style={{color:token('--gis-danger'),fillOpacity:change.after?0:0.15,weight:selected?4:2,dashArray:'6 5'}} eventHandlers={events}/>}
   </>;
 }

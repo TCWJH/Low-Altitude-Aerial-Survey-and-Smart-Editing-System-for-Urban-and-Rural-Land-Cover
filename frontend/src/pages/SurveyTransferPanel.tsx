@@ -11,10 +11,14 @@ import { canEditTaskPolygons, LAND_COVER_MAP } from '../constants/landCover';
 import { useAuthStore } from '../stores/authStore';
 import type { Task } from '../types/api';
 
-const card = 'survey-panel space-y-4 rounded border border-slate-200 bg-white p-4 md:p-5';
-const field = 'min-h-9 rounded border border-slate-300 bg-transparent px-2 text-sm';
-const primary = 'inline-flex min-h-9 items-center justify-center gap-2 rounded bg-[#1B4965] px-3 text-sm font-medium text-white hover:bg-[#163c54] disabled:cursor-not-allowed disabled:opacity-50';
-const secondary = 'inline-flex min-h-9 items-center justify-center gap-2 rounded border border-slate-300 px-3 text-sm hover:border-[#1B4965] disabled:cursor-not-allowed disabled:opacity-50';
+function token(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+const card = 'survey-panel space-y-4 rounded border border-line bg-surface p-4 md:p-5';
+const field = 'min-h-9 rounded border border-line-strong bg-transparent px-2 text-sm';
+const primary = 'inline-flex min-h-9 items-center justify-center gap-2 rounded bg-accent px-3 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50';
+const secondary = 'inline-flex min-h-9 items-center justify-center gap-2 rounded border border-line-strong px-3 text-sm hover:border-accent disabled:cursor-not-allowed disabled:opacity-50';
 
 export function SurveyTransferPanel({ task }: { task: Task }) {
   const user = useAuthStore((state) => state.user);
@@ -81,7 +85,7 @@ export function SurveyTransferPanel({ task }: { task: Task }) {
     <div className={canImport ? 'grid gap-4 lg:grid-cols-2' : ''}>
       {canImport && <section className={card}>
         <h2 className="flex items-center gap-2 font-semibold"><FileUp size={18} /> 导入已有调查图斑</h2>
-        <p className="text-sm text-slate-600">选择 WGS 84 的 GeoJSON 面文件。每批最多 500 个图斑、5 MB。系统按 <code>class_id</code> 或 <code>cls_id</code> 读取类别。</p>
+        <p className="text-sm text-ink-2">选择 WGS 84 的 GeoJSON 面文件。每批最多 500 个图斑、5 MB。系统按 <code>class_id</code> 或 <code>cls_id</code> 读取类别。</p>
         <label className="grid gap-1 text-sm">
           GeoJSON 文件
           <input ref={fileInput} type="file" accept=".geojson,.json" className="block w-full text-sm"
@@ -116,26 +120,26 @@ export function SurveyTransferPanel({ task }: { task: Task }) {
             {importCall.isPending ? '正在写入…' : `导入 ${plan.accepted} 个图斑`}
           </button>}
         </div>
-        {plan && <p role="status" className="rounded bg-slate-50 p-3 text-sm">
+        {plan && <p role="status" className="rounded bg-subtle p-3 text-sm">
           {planIsCurrent ? `可新增 ${plan.accepted} 个，跳过 ${plan.duplicates} 个重合图斑。导入记录在一个新版本中。`
             : '当前成果版本已变化，请重新校验文件。'}
         </p>}
-        {(fileError || importCall.error) && <p role="alert" className="text-sm text-red-700">{fileError || importCall.error?.message}</p>}
-        {feedback && <p role="status" className="text-sm text-emerald-700">{feedback}{' '}
+        {(fileError || importCall.error) && <p role="alert" className="text-sm text-danger">{fileError || importCall.error?.message}</p>}
+        {feedback && <p role="status" className="text-sm text-success">{feedback}{' '}
           <Link className="inline-flex items-center gap-1 underline" to={`/tasks/${task.id}/edit`}>查看地图 <ArrowUpRight size={14} /></Link>
         </p>}
       </section>}
       <section className={card}>
         <h2 className="flex items-center gap-2 font-semibold"><Archive size={18} /> 下载成果交付包</h2>
-        <p className="text-sm text-slate-600">一个 ZIP 包含 GIS 图斑、分类面积表、中文报告和版本清单。已保存调查边界时附上质检图层，当前版本附上审核问题和已登记的巡查点。</p>
+        <p className="text-sm text-ink-2">一个 ZIP 包含 GIS 图斑、分类面积表、中文报告和版本清单。已保存调查边界时附上质检图层，当前版本附上审核问题和已登记的巡查点。</p>
         <label className="grid gap-1 text-sm sm:max-w-xs">
           成果版本
           <input className={field} type="number" min={1} max={task.current_version} step={1}
             disabled={download.isPending} value={versionText || task.current_version}
             onChange={(event) => setVersionText(event.currentTarget.value)} />
         </label>
-        {versionValid && preflight.isPending && <p role="status" className="text-sm text-slate-600">正在检查成果…</p>}
-        {preflight.error && <p role="alert" className="text-sm text-red-700">{preflight.error.message}</p>}
+        {versionValid && preflight.isPending && <p role="status" className="text-sm text-ink-2">正在检查成果…</p>}
+        {preflight.error && <p role="alert" className="text-sm text-danger">{preflight.error.message}</p>}
         {preflight.data && <DeliveryPreflight taskId={task.id} result={preflight.data} />}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={primary}
@@ -152,13 +156,13 @@ export function SurveyTransferPanel({ task }: { task: Task }) {
             重新检查
           </button>
         </div>
-        {download.error && <p role="alert" className="text-sm text-red-700">{download.error.message}</p>}
+        {download.error && <p role="alert" className="text-sm text-danger">{download.error.message}</p>}
       </section>
     </div>
     {plan?.preview && plan.accepted > 0 && planIsCurrent && <section className={card}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold">待导入图斑与现有影像</h2>
-        <ul aria-label="导入类别" className="flex flex-wrap gap-3 text-sm text-slate-700">
+        <ul aria-label="导入类别" className="flex flex-wrap gap-3 text-sm text-ink-2">
           {plan.classes.map(({ class_id, count }) => <li key={class_id} className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: LAND_COVER_MAP[class_id]?.color }} />
             {LAND_COVER_MAP[class_id]?.label} {count} 个
@@ -167,7 +171,7 @@ export function SurveyTransferPanel({ task }: { task: Task }) {
       </div>
       <SurveyMap task={task}>
         <GeoJSON data={plan.preview} style={(feature) => ({
-          color: LAND_COVER_MAP[feature?.properties.class_id ?? 1]?.color ?? '#1B4965',
+          color: LAND_COVER_MAP[feature?.properties.class_id ?? 1]?.color ?? token('--gis-accent'),
           weight: 2, fillOpacity: .22,
         })} />
       </SurveyMap>

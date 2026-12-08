@@ -30,7 +30,7 @@ export function SurveyWorkspacePage({ tool }: { tool: Tool }) {
         <h1>{titles[tool]}</h1></div><div className="survey-meta"><span>{TASK_STATUS_META[task.status].label}</span><span>v{task.current_version}</span><span>{task.image_count} 景影像</span></div></div>
       <SurveyToolsNav task={task}/>
     </header>
-    {USE_MOCK ? <p className="rounded border bg-white p-4">此工具需要连接项目后端。请使用本地联调版打开此任务。</p>
+    {USE_MOCK ? <p className="rounded border bg-surface p-4">此工具需要连接项目后端。请使用本地联调版打开此任务。</p>
       : tool === 'quality' ? <SurveyQualityPanel key={id} task={task}/>
       : !canViewTaskPolygons(task) || task.current_version < 1 ? <p>完成影像分析或开始人工绘图后，可以查看此任务的成果版本。</p>
       : tool === 'versions' ? <SurveyVersionPanel key={id} task={task}/>

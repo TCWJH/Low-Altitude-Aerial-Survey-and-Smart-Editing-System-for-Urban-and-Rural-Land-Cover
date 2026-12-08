@@ -63,7 +63,7 @@ export function LandTransitionMatrix({ result, selected, onSelect }: Props) {
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div>
         <h2 id={id + '-title'} className="font-semibold">地类转移矩阵</h2>
-        <p id={id + '-note'} className="mt-1 text-xs text-slate-600">
+        <p id={id + '-note'} className="mt-1 text-xs text-ink-2">
           纵向为基期地类，横向为对照期。选择变化单元可筛选地图和巡查候选。
         </p>
       </div>
@@ -130,7 +130,7 @@ export function LandTransitionMatrix({ result, selected, onSelect }: Props) {
         </tfoot>
       </table>
     </div>
-    <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
+    <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-2">
       <span className="land-matrix-legend land-matrix-legend-flow">地类转移</span>
       <span className="land-matrix-legend land-matrix-legend-stable">地类一致</span>
       <span>合计单位为公顷 · 剔除类别冲突和待补测面积</span>
@@ -145,15 +145,15 @@ export function LandTransitionMatrix({ result, selected, onSelect }: Props) {
           {active ? '清除筛选' : '筛选此类'}
         </button>
       </div>
-      <p className="mt-1 text-xs text-slate-600" role="status">
+      <p className="mt-1 text-xs text-ink-2" role="status">
         {squareMetres.format(first.area_m2)} ㎡{fullMatrix && ` · 占基期同类对比范围 ${shareLabel(first.area_m2, start[first.from_class])}`}
         {active && ` · 地图候选 ${shownCandidates} 处`}
       </p>
     </div>}
     <div>
-      <h3 className="mb-2 text-xs font-semibold">各地类面积净增减 <span className="font-normal text-slate-600">对照期减基期 · 公顷</span></h3>
+      <h3 className="mb-2 text-xs font-semibold">各地类面积净增减 <span className="font-normal text-ink-2">对照期减基期 · 公顷</span></h3>
       {maxNet === 0
-        ? <p className="text-xs text-slate-600">各地类净变化为 0。</p>
+        ? <p className="text-xs text-ink-2">各地类净变化为 0。</p>
         : <ul className="space-y-1.5" aria-label="各地类面积净增减">
           {classes.map(({ class_id, label }) => {
             const difference = end[class_id] - start[class_id];

@@ -67,14 +67,14 @@ export function PrecisionSlider({
         disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
       }`}
     >
-      <div className="w-full h-1.5 rounded-full bg-[#E2E8F0] overflow-hidden">
+      <div className="w-full h-1.5 rounded-full bg-line-strong overflow-hidden">
         <div
-          className="h-full bg-[#1B4965] rounded-full"
+          className="h-full bg-accent rounded-full"
           style={{ width: `${ratio * 100}%` }}
         />
       </div>
       <div
-        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-[#1B4965] shadow-xs"
+        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-surface border-2 border-accent shadow-xs"
         style={{ left: `${ratio * 100}%` }}
       />
     </div>

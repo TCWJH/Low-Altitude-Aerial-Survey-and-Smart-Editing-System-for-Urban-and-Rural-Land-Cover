@@ -14,10 +14,10 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 const STATUS_META: Record<ReviewIssue['status'], { label: string; cls: string }> = {
-  open: { label: '待整改', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
-  fixed: { label: '待复核', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  resolved: { label: '已解决', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  cancelled: { label: '已取消', cls: 'bg-zinc-100 text-zinc-500 border-zinc-200' },
+  open: { label: '待整改', cls: 'bg-danger-soft text-danger border-danger/30' },
+  fixed: { label: '待复核', cls: 'bg-warning-soft text-warning border-warning/30' },
+  resolved: { label: '已解决', cls: 'bg-success-soft text-success border-success/30' },
+  cancelled: { label: '已取消', cls: 'bg-inset text-ink-3 border-line' },
 };
 
 function centroidOf(feature: PolygonFeature | null | undefined): [number, number] | null {
@@ -58,13 +58,13 @@ function IssueFixForm({ issueId }: { issueId: string }) {
         onChange={(e) => setNote(e.target.value)}
         maxLength={500}
         placeholder="处理说明（必填）"
-        className="flex-1 min-w-0 h-7 px-2 text-[11px] leading-normal bg-white border border-[#D0D5DD] rounded focus:outline-none focus:border-[#1B4965]"
+        className="flex-1 min-w-0 h-7 px-2 text-[11px] leading-normal bg-surface border border-line-strong rounded focus:outline-none focus:border-accent"
       />
       <button
         type="button"
         disabled={!note.trim() || fixMutation.isPending}
         onClick={() => fixMutation.mutate()}
-        className="shrink-0 h-7 px-2 text-[11px] font-medium text-white bg-[#1B4965] hover:bg-[#153A50] disabled:opacity-50 rounded cursor-pointer"
+        className="shrink-0 h-7 px-2 text-[11px] font-medium text-on-accent bg-accent hover:bg-accent-hover disabled:opacity-50 rounded cursor-pointer"
       >
         送复核
       </button>
@@ -169,17 +169,17 @@ export function ReviewIssuesPanel({
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
-        <div className="text-[11px] font-semibold text-[#18181B]">
+        <div className="text-[11px] font-semibold text-ink">
           审核问题
           {unresolved > 0 && (
-            <span className="ml-1.5 text-rose-700 font-mono-tabular">{unresolved} 未解决</span>
+            <span className="ml-1.5 text-danger font-mono-tabular">{unresolved} 未解决</span>
           )}
         </div>
       </div>
 
       {mode === 'review' && (
-        <div className="p-2.5 rounded border border-[#E4E7EC] bg-[#F8FAFC] space-y-2">
-          <div className="text-[10.5px] text-[#64748B]">
+        <div className="p-2.5 rounded border border-line bg-subtle space-y-2">
+          <div className="text-[10.5px] text-ink-3">
             定位点：
             {selectedFeature
               ? `已选图斑（取中心）${selectedFeature.id.slice(0, 8)}…`
@@ -192,7 +192,7 @@ export function ReviewIssuesPanel({
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full h-8 px-2 text-[12px] leading-normal bg-white border border-[#D0D5DD] rounded focus:outline-none focus:border-[#1B4965] cursor-pointer"
+            className="w-full h-8 px-2 text-[12px] leading-normal bg-surface border border-line-strong rounded focus:outline-none focus:border-accent cursor-pointer"
           >
             {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -206,15 +206,15 @@ export function ReviewIssuesPanel({
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder="问题说明（例如：核对村道东侧绿色条带，疑似农田误画）"
-            className="w-full px-2.5 py-2 text-[11.5px] leading-relaxed bg-white border border-[#D0D5DD] rounded focus:outline-none focus:border-[#1B4965] resize-none"
+            className="w-full px-2.5 py-2 text-[11.5px] leading-relaxed bg-surface border border-line-strong rounded focus:outline-none focus:border-accent resize-none"
           />
           <div className="flex items-center justify-between">
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-[#3F3F46] cursor-pointer select-none">
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-ink-2 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={blocking}
                 onChange={(e) => setBlocking(e.target.checked)}
-                className="accent-rose-600"
+                className="accent-danger"
               />
               <span>阻断通过</span>
             </label>
@@ -222,7 +222,7 @@ export function ReviewIssuesPanel({
               type="button"
               disabled={!comment.trim() || createMutation.isPending}
               onClick={() => createMutation.mutate()}
-              className="h-7 px-3 text-[11px] font-medium text-white bg-[#1B4965] hover:bg-[#153A50] disabled:opacity-50 rounded cursor-pointer"
+              className="h-7 px-3 text-[11px] font-medium text-on-accent bg-accent hover:bg-accent-hover disabled:opacity-50 rounded cursor-pointer"
             >
               {createMutation.isPending ? '提交中…' : '提交问题'}
             </button>
@@ -231,33 +231,33 @@ export function ReviewIssuesPanel({
       )}
 
       {issues.length === 0 ? (
-        <div className="py-4 text-center text-[11px] text-[#A1A1AA]">暂无审核问题</div>
+        <div className="py-4 text-center text-[11px] text-ink-3">暂无审核问题</div>
       ) : (
         <div className="space-y-2">
           {issues.map((issue) => {
             const meta = STATUS_META[issue.status];
             return (
-              <div key={issue.id} className="rounded border border-[#E4E7EC] bg-white p-2.5 space-y-1.5">
+              <div key={issue.id} className="rounded border border-line bg-surface p-2.5 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-[#18181B]">
+                  <span className="text-[11px] font-medium text-ink">
                     {CATEGORY_LABELS[issue.category] ?? issue.category}
                     {issue.blocking && (
-                      <span className="ml-1 text-[10px] text-rose-600">阻断</span>
+                      <span className="ml-1 text-[10px] text-danger">阻断</span>
                     )}
                   </span>
                   <span className={`px-1.5 py-0.5 rounded text-[10px] border ${meta.cls}`}>
                     {meta.label}
                   </span>
                 </div>
-                <div className="text-[11px] text-[#3F3F46] leading-snug break-words">
+                <div className="text-[11px] text-ink-2 leading-snug break-words">
                   {issue.comment}
                 </div>
                 {issue.fix_note && (
-                  <div className="text-[10.5px] text-[#64748B] leading-snug">
+                  <div className="text-[10.5px] text-ink-3 leading-snug">
                     整改：{issue.fix_note}（v{issue.fixed_version}）
                   </div>
                 )}
-                <div className="flex items-center justify-between text-[10px] font-mono-tabular text-[#A1A1AA]">
+                <div className="flex items-center justify-between text-[10px] font-mono-tabular text-ink-3">
                   <span>{anchorDesc(issue)}</span>
                   <span>{issue.raised_by.username}</span>
                 </div>
@@ -265,7 +265,7 @@ export function ReviewIssuesPanel({
                   <button
                     type="button"
                     onClick={() => onLocate(issue)}
-                    className="inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium text-[#1B4965] bg-white border border-[#1B4965]/30 rounded hover:bg-[#1B4965]/6 cursor-pointer"
+                    className="inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium text-accent-ink bg-surface border border-accent/30 rounded hover:bg-accent/6 cursor-pointer"
                   >
                     <MapPin className="w-3 h-3" />
                     <span>定位</span>
@@ -279,7 +279,7 @@ export function ReviewIssuesPanel({
                         type="button"
                         disabled={resolveMutation.isPending}
                         onClick={() => resolveMutation.mutate({ id: issue.id, action: 'confirm' })}
-                        className="inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded cursor-pointer"
+                        className="inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium text-success bg-success-soft hover:bg-success/20 rounded cursor-pointer"
                       >
                         <Check className="w-3 h-3" />
                         <span>确认解决</span>
@@ -288,7 +288,7 @@ export function ReviewIssuesPanel({
                         type="button"
                         disabled={resolveMutation.isPending}
                         onClick={() => resolveMutation.mutate({ id: issue.id, action: 'return' })}
-                        className="inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium text-[#B45309] bg-amber-50 border border-amber-300 rounded hover:bg-amber-100 cursor-pointer"
+                        className="inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium text-warning bg-warning-soft border border-warning/30 rounded hover:bg-warning-soft cursor-pointer"
                       >
                         <Undo2 className="w-3 h-3" />
                         <span>退回</span>
@@ -300,7 +300,7 @@ export function ReviewIssuesPanel({
                       type="button"
                       disabled={cancelMutation.isPending}
                       onClick={() => cancelMutation.mutate(issue.id)}
-                      className="inline-flex items-center gap-1 h-7 px-2 text-[11px] text-[#52525B] bg-white border border-[#D0D5DD] rounded hover:bg-[#F1F3F5] cursor-pointer"
+                      className="inline-flex items-center gap-1 h-7 px-2 text-[11px] text-ink-2 bg-surface border border-line-strong rounded hover:bg-raised cursor-pointer"
                     >
                       <X className="w-3 h-3" />
                       <span>取消</span>

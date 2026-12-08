@@ -44,23 +44,23 @@ export function MapTaskPickerPage() {
       ) : data && (
         <>
           {data.total === 0 ? (
-            <div className="rounded border border-[#E4E7EC] bg-white p-5">
+            <div className="rounded border border-line bg-surface p-5">
               <p>{reviewer
                 ? (isEn ? 'No task maps are available for review yet.' : '目前还没有可审阅的任务地图。')
                 : (isEn ? 'Upload a GeoTIFF to a survey task and run prediction to generate an editable map.' : '请先在调查任务中上传 GeoTIFF 并完成模型预测，生成图斑后即可编辑地图。')}</p>
-              <Link className="mt-3 inline-block text-[#1B4965] underline" to={home}>
+              <Link className="mt-3 inline-block text-accent-ink underline" to={home}>
                 {t(reviewer ? 'nav_reviews' : 'nav_tasks')}
               </Link>
             </div>
           ) : (
             <>
-              <p className="mb-2 text-sm text-[#52525B]">{isEn ? 'Select a task to open its map.' : '选择要打开地图的任务。'}</p>
-              <ul className="divide-y divide-[#E4E7EC] rounded border border-[#E4E7EC] bg-white">
+              <p className="mb-2 text-sm text-ink-2">{isEn ? 'Select a task to open its map.' : '选择要打开地图的任务。'}</p>
+              <ul className="divide-y divide-line rounded border border-line bg-surface">
                 {data.items.map((task) => (
                   <li key={task.id}>
-                    <Link to={mapUrl(task.id)} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-[#F7F8FA]">
+                    <Link to={mapUrl(task.id)} className="flex items-center justify-between gap-4 px-4 py-3 hover:bg-raised">
                       <span className="font-medium">{task.name}</span>
-                      <span className="shrink-0 text-xs text-[#52525B]">
+                      <span className="shrink-0 text-xs text-ink-2">
                         {task.status === 'done' ? (isEn ? 'Archived · Read only' : '已归档 · 只读') : statusLabel(task.status)}
                       </span>
                     </Link>
