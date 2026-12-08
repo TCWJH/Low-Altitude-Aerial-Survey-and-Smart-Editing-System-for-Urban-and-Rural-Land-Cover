@@ -15,8 +15,11 @@ export function ToastContainer() {
   if (items.length === 0) return null;
 
   return (
+    // 瞬时层落点：画布区域底部居中，距底边 56px（让开地图底部状态条）。
+    // 顶栏、右侧检查器、底部工具条都是"常驻层"，toast 不再压在上面——
+    // 之前固定 top-4 right-4 会盖住右栏标签和顶栏按钮，是"浮层没有契约"的直接后果。
     <div
-      className="fixed top-4 right-4 z-[2000] flex flex-col gap-2 w-[360px] max-w-[calc(100vw-2rem)] pointer-events-none"
+      className="fixed inset-x-0 bottom-14 z-[1250] mx-auto flex w-full max-w-[420px] flex-col gap-2 px-4 pointer-events-none"
       role="status" aria-live="polite"
       aria-label="系统通知"
     >

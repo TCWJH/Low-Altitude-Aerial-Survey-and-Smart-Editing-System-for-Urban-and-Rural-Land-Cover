@@ -1682,7 +1682,7 @@ export function ReviewWorkspacePage({ mode }: ReviewWorkspacePageProps = {}) {
                 setMapZoom(z);
               }}
               onDrawComplete={() => {}}
-              onGeometryCommit={() => {}}
+              onGeometryDraft={() => {}}
               onEraseFeature={() => {}}
               onInvalidGeometry={() => {}}
               commandRef={mapCmdRef}

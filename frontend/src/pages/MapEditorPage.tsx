@@ -69,6 +69,7 @@ import {
   BASEMAP_OPTIONS,
   GisMapCanvas,
   type BasemapId,
+  type GeometryDraftCause,
   type MapCommandHandle,
   type MapToolMode,
 } from '../components/map/GisMapCanvas';
@@ -141,9 +142,12 @@ export function MapEditorPage() {
   const [viewportBBox, setViewportBBox] = useState<BBox | null>(null);
   const [statsScope, setStatsScope] = useState<'task' | 'bbox' | 'ids'>('task');
 
-  // Draft class edit in right panel
+  // 编辑草稿：几何（顶点/平移）与类别都先落在本地，点「保存修改」时一次提交。
+  // 这样一次编辑只生成一个版本、一条审计，版本历史里能读到"为什么改"。
   const [draftClassId, setDraftClassId] = useState<ClassId>(2);
   const [draftReason, setDraftReason] = useState('');
+  const [draftGeometry, setDraftGeometry] = useState<Polygon | MultiPolygon | null>(null);
+  const [draftGeometryCause, setDraftGeometryCause] = useState<GeometryDraftCause | null>(null);
 
   // Dialogs & conflict banner
   const [pendingDrawGeom, setPendingDrawGeom] = useState<Polygon | MultiPolygon | null>(null);
@@ -178,39 +182,7 @@ export function MapEditorPage() {
   // 用 auto/on/off 三态，是为了让用户能对大图斑"强行开"、也能对小图斑"关掉"。
   const [vertexEditOverride, setVertexEditOverride] = useState<'auto' | 'on' | 'off'>('auto');
 
-  // 离开守卫：批量勾选、待确认的新多边形、审核弹窗都是"还没落地"的状态。
-  // 关标签/刷新走 beforeunload；站内跳转（导航栏、返回列表）在捕获阶段拦一次，
-  // 否则用户勾了 50 个图斑再点导航，一页辛苦全没了。
-  const hasPendingWork =
-    (batchMode && batchIds.size > 0) ||
-    Boolean(pendingDrawGeom) ||
-    Boolean(reviewDialogMode) ||
-    batchDeleteOpen;
 
-  useEffect(() => {
-    if (!hasPendingWork) return;
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [hasPendingWork]);
-
-  useEffect(() => {
-    if (!hasPendingWork) return;
-    const onClickCapture = (event: MouseEvent) => {
-      const anchor = (event.target as HTMLElement | null)?.closest('a[href]');
-      if (!anchor) return;
-      const href = anchor.getAttribute('href') ?? '';
-      if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
-      if (window.confirm('还有未确认的批量选择或正在编辑的图斑，离开后不会保留，确定离开？')) return;
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    document.addEventListener('click', onClickCapture, true);
-    return () => document.removeEventListener('click', onClickCapture, true);
-  }, [hasPendingWork]);
 
   // Close dev dropdown on outside click
   useEffect(() => {
@@ -358,6 +330,70 @@ export function MapEditorPage() {
     [selectedFeature],
   );
 
+  const geometryDirty = draftGeometry !== null;
+  const classDirty =
+    !!selectedFeature && draftClassId !== selectedFeature.properties.class_id;
+  const draftDirty = geometryDirty || classDirty;
+
+  // 草稿一旦"变脏"，就把默认原因填进去：顶点/类别各自说清楚，两个都改就合成一句。
+  // 用户仍然可以改；留空保存时也用这一句，保证版本审计里不会出现空原因。
+  const draftSuggestion = useMemo(() => {
+    if (!selectedFeature || !draftDirty) return '';
+    const fromLabel = LAND_COVER_MAP[selectedFeature.properties.class_id].label;
+    const toLabel = LAND_COVER_MAP[draftClassId].label;
+    const parts: string[] = [];
+    if (geometryDirty) {
+      parts.push(draftGeometryCause === 'drag' ? '平移地块边界' : '修正地块顶点边界');
+    }
+    if (classDirty) parts.push(`类别 ${fromLabel} → ${toLabel}`);
+    return parts.join('；');
+  }, [selectedFeature, draftDirty, geometryDirty, classDirty, draftGeometryCause, draftClassId]);
+
+  const prevDraftDirtyRef = useRef(false);
+  useEffect(() => {
+    // 只在"从干净变脏"的瞬间补默认原因；用户随后清空输入是自己要写，
+    // 不能在这里一直回填，否则光标还没落下就被覆盖。
+    if (draftDirty && !prevDraftDirtyRef.current && !draftReason.trim() && draftSuggestion) {
+      setDraftReason(draftSuggestion);
+    }
+    prevDraftDirtyRef.current = draftDirty;
+  }, [draftDirty, draftSuggestion, draftReason]);
+
+  // 离开守卫：批量勾选、待确认的新多边形、审核弹窗、未保存的编辑草稿
+  // 都是"还没落地"的状态。关标签/刷新走 beforeunload；站内跳转（导航栏、返回列表）
+  // 在捕获阶段拦一次，否则用户勾了 50 个图斑、或改了边界没点保存，一页辛苦全没了。
+  const hasPendingWork =
+    (batchMode && batchIds.size > 0) ||
+    Boolean(pendingDrawGeom) ||
+    Boolean(reviewDialogMode) ||
+    batchDeleteOpen ||
+    draftDirty;
+
+  useEffect(() => {
+    if (!hasPendingWork) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hasPendingWork]);
+
+  useEffect(() => {
+    if (!hasPendingWork) return;
+    const onClickCapture = (event: MouseEvent) => {
+      const anchor = (event.target as HTMLElement | null)?.closest('a[href]');
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') ?? '';
+      if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+      if (window.confirm('还有未确认的批量选择或正在编辑的图斑，离开后不会保留，确定离开？')) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    document.addEventListener('click', onClickCapture, true);
+    return () => document.removeEventListener('click', onClickCapture, true);
+  }, [hasPendingWork]);
+
   // 切换选中图斑时回到默认策略：小图斑直接可编辑，大图斑先关着等用户确认。
   useEffect(() => {
     setVertexEditOverride('auto');
@@ -399,6 +435,9 @@ export function MapEditorPage() {
       setDraftClassId(selectedFeature.properties.class_id);
       setDraftReason('');
     }
+    // 切换图斑等于换了一个编辑对象，上一张的几何草稿不能带过去
+    setDraftGeometry(null);
+    setDraftGeometryCause(null);
   }, [selectedFeature?.id, selectedFeature?.properties.class_id]);
 
   // Reset toolMode to select if permission drops (e.g. role switched or task approved)
@@ -498,6 +537,10 @@ export function MapEditorPage() {
     onSuccess: ({ res, vars }) => {
       setConflictMessage(null);
       setDraftReason('');
+      // 保存成功后草稿清零：几何与类别都以服务端返回为准，避免"已保存还显示未保存"。
+      setDraftGeometry(null);
+      setDraftGeometryCause(null);
+      setDraftClassId(res.feature.properties.class_id);
       pushUndo(taskId, {
         type: 'update',
         label: vars.label,
@@ -519,8 +562,12 @@ export function MapEditorPage() {
     },
     onError: (err) => {
       handleWriteError(err);
-      // Reload clean geometry if drag/vertex edit failed on conflict
+      // 保存失败（多为 409 版本冲突）：丢掉几何草稿、重新拉一次，
+      // 让画布回到服务端的真实状态，避免"看起来改了其实没写进去"。
+      setDraftGeometry(null);
+      setDraftGeometryCause(null);
       queryClient.invalidateQueries({ queryKey: ['task-polygons', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['polygons', taskId] });
     },
   });
 
@@ -547,6 +594,37 @@ export function MapEditorPage() {
     },
     onError: handleWriteError,
   });
+
+  // 保存一次"修改"：几何（顶点/平移）与类别在同一个 PATCH 里提交，
+  // 后端只升一个版本、只写一条审计，原因也只有一个。
+  const saveDraft = () => {
+    if (!selectedFeature || !draftDirty || updatePolygonMutation.isPending) return;
+    const fromLabel = LAND_COVER_MAP[selectedFeature.properties.class_id].label;
+    const toLabel = LAND_COVER_MAP[draftClassId].label;
+    const parts: string[] = [];
+    if (geometryDirty) {
+      parts.push(draftGeometryCause === 'drag' ? '平移地块边界' : '修正地块顶点边界');
+    }
+    if (classDirty) parts.push(`类别 ${fromLabel} → ${toLabel}`);
+    updatePolygonMutation.mutate({
+      before: selectedFeature,
+      class_id: classDirty ? draftClassId : undefined,
+      geometry: draftGeometry ?? undefined,
+      reason: draftReason.trim() || parts.join('；'),
+      label: parts.join(' · '),
+    });
+  };
+
+  // 放弃草稿：本地状态清空之外，必须重新拉一次几何——
+  // 画布上的图形是 Leaflet 直接改过的，不清掉服务端数据不会自己复原。
+  const discardDraft = useCallback(() => {
+    setDraftGeometry(null);
+    setDraftGeometryCause(null);
+    setDraftReason('');
+    if (selectedFeature) setDraftClassId(selectedFeature.properties.class_id);
+    queryClient.invalidateQueries({ queryKey: ['task-polygons', taskId] });
+    queryClient.invalidateQueries({ queryKey: ['polygons', taskId] });
+  }, [selectedFeature, queryClient, taskId]);
 
   // 批量编辑：点选切换集合成员；退出时清空，避免下次进入残留上一次的选择
   const toggleBatchId = (featureId: string) => {
@@ -864,6 +942,13 @@ export function MapEditorPage() {
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
+        // 草稿优先：Ctrl+Z 先撤掉本地未保存的几何/类别改动，
+        // 而不是把上一条已提交的版本回退掉（那样会额外生成一个版本）。
+        if (draftDirty) {
+          discardDraft();
+          pushToast('info', '已放弃未保存的修改', '画布已恢复到服务端版本，未生成新版本');
+          return;
+        }
         if (e.shiftKey) {
           executeRedo();
         } else {
@@ -901,7 +986,7 @@ export function MapEditorPage() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editAllowed, executeUndo, executeRedo, batchMode]);
+  }, [editAllowed, executeUndo, executeRedo, batchMode, draftDirty, discardDraft, pushToast]);
 
   const toggleClassVisibility = (cid: ClassId) => {
     setVisibleClasses((prev) => {
@@ -1018,7 +1103,7 @@ export function MapEditorPage() {
                 type="button"
                 disabled={undoCount === 0 || undoBusy}
                 onClick={executeUndo}
-                title={`${t('undo')} (Ctrl+Z)`}
+                title={`${t('undo')}（回退到上一版本，会生成新版本） (Ctrl+Z)`}
                 className="h-full inline-flex items-center gap-1 px-2.5 text-xs text-ink-2 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Undo2Icon />
@@ -1744,6 +1829,15 @@ export function MapEditorPage() {
                   if (id) toggleBatchId(id);
                   return;
                 }
+                // 有未保存的草稿时不许直接换图斑：草稿会丢，而且用户往往没意识到
+                if (draftDirty && id !== selectedId) {
+                  pushToast(
+                    'warning',
+                    '当前图斑有未保存的修改',
+                    '请先点「保存修改」，或点「放弃」后再切换图斑',
+                  );
+                  return;
+                }
                 setSelectedId(id);
                 if (id) setRightTab('attributes');
               }}
@@ -1757,13 +1851,19 @@ export function MapEditorPage() {
                 setMapZoom(z);
               }}
               onDrawComplete={(geom) => setPendingDrawGeom(geom)}
-              onGeometryCommit={(feature, geometry, defaultReason) => {
-                updatePolygonMutation.mutate({
-                  before: feature,
-                  geometry,
-                  reason: defaultReason,
-                  label: `${defaultReason}（${LAND_COVER_MAP[feature.properties.class_id].label}）`,
-                });
+              onGeometryDraft={(feature, geometry, cause) => {
+                // 只记草稿：不请求、不升版本。真正写库在右侧「保存修改」。
+                if (draftDirty && feature.id !== selectedId) {
+                  pushToast('warning', '另一个图斑有未保存的修改', '请先保存或放弃，再编辑这个图斑');
+                  return;
+                }
+                setDraftGeometry(geometry);
+                setDraftGeometryCause(cause);
+                if (feature.id !== selectedId) {
+                  setSelectedId(feature.id);
+                  setRightTab('attributes');
+                  setVertexEditOverride('auto');
+                }
               }}
               onEraseFeature={(feature) => {
                 deletePolygonMutation.mutate({
@@ -2058,9 +2158,52 @@ export function MapEditorPage() {
                       </div>
                     )}
 
-                    {/* Class Edit Form (only if editAllowed) */}
+                    {/* 修改：几何与类别都先落草稿，点「保存修改」才一次性写库 */}
                     {editAllowed ? (
                       <div className="space-y-3 pt-1">
+                        <div className="rounded border border-line bg-subtle px-2.5 py-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-medium text-ink">修改</span>
+                            {draftDirty ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning-soft px-2 py-0.5 text-[10px] font-medium text-warning">
+                                <span
+                                  className="h-1.5 w-1.5 rounded-full bg-warning"
+                                  aria-hidden="true"
+                                />
+                                未保存
+                              </span>
+                            ) : (
+                              <span className="text-[10px] text-ink-3">未修改</span>
+                            )}
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[10px] ${
+                                geometryDirty
+                                  ? 'border-accent/40 bg-accent/10 text-accent-ink'
+                                  : 'border-line bg-surface text-ink-3'
+                              }`}
+                            >
+                              边界{geometryDirty ? ' 已调整' : ' 未改'}
+                            </span>
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[10px] ${
+                                classDirty
+                                  ? 'border-accent/40 bg-accent/10 text-accent-ink'
+                                  : 'border-line bg-surface text-ink-3'
+                              }`}
+                            >
+                              类别{' '}
+                              {classDirty
+                                ? `${LAND_COVER_MAP[selectedFeature.properties.class_id].label} → ${LAND_COVER_MAP[draftClassId].label}`
+                                : '未改'}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 text-[10px] leading-relaxed text-ink-3">
+                            几何与类别一起提交只生成一个版本；不点保存不会写库。
+                          </div>
+                        </div>
+
                         <div className="flex items-center justify-between gap-2 rounded border border-line bg-subtle px-2.5 py-2">
                           <div className="min-w-0">
                             <div className="text-[11px] font-medium text-ink">顶点编辑</div>
@@ -2069,16 +2212,29 @@ export function MapEditorPage() {
                               {selectedVertexCount > vertexEditThreshold && !vertexEditEnabled
                                 ? ' · 顶点较多，已默认关闭以保证流畅'
                                 : vertexEditEnabled
-                                  ? ' · 拖动白色手柄调整边界'
+                                  ? ' · 拖动白色手柄调整边界（改动先存草稿）'
                                   : ' · 已关闭'}
                             </div>
                           </div>
                           <button
                             type="button"
                             aria-pressed={vertexEditEnabled}
-                            onClick={() =>
-                              setVertexEditOverride(vertexEditEnabled ? 'off' : 'on')
-                            }
+                            onClick={() => {
+                              if (vertexEditEnabled) {
+                                setVertexEditOverride('off');
+                                return;
+                              }
+                              // 8000+ 个顶点会被渲染成上万个句柄 DOM，先让用户确认再打开。
+                              if (
+                                selectedVertexCount > 4000 &&
+                                !window.confirm(
+                                  `该图斑有 ${selectedVertexCount.toLocaleString('zh-CN')} 个顶点，开启顶点编辑可能明显卡顿，确定继续？`,
+                                )
+                              ) {
+                                return;
+                              }
+                              setVertexEditOverride('on');
+                            }}
                             className={`shrink-0 rounded border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                               vertexEditEnabled
                                 ? 'border-line bg-surface text-ink-2 hover:bg-raised'
@@ -2088,6 +2244,7 @@ export function MapEditorPage() {
                             {vertexEditEnabled ? '关闭' : '开启'}
                           </button>
                         </div>
+
                         <div>
                           <div className="font-medium text-ink mb-2">修正地表类别</div>
                           <div className="grid grid-cols-2 gap-1.5">
@@ -2134,33 +2291,40 @@ export function MapEditorPage() {
                             maxLength={200}
                             value={draftReason}
                             onChange={(e) => setDraftReason(e.target.value)}
-                            placeholder="例如：AI 误判加油站顶棚为裸地，改为建筑"
+                            placeholder={
+                              draftSuggestion
+                                ? draftSuggestion
+                                : '例如：AI 误判加油站顶棚为裸地，改为建筑'
+                            }
                             className="w-full px-2.5 py-1.5 text-xs bg-surface border border-line-strong rounded focus:outline-none focus:border-accent"
                           />
+                          <div className="mt-1 text-[10px] text-ink-3">
+                            {draftSuggestion
+                              ? `留空将记为：${draftSuggestion}`
+                              : '改完边界或类别后会自动带出建议原因，可自行改写。'}
+                          </div>
                         </div>
 
                         <div className="flex items-center gap-2 pt-1">
                           <button
                             type="button"
-                            disabled={
-                              updatePolygonMutation.isPending ||
-                              (draftClassId === selectedFeature.properties.class_id &&
-                                !draftReason.trim())
-                            }
-                            onClick={() => {
-                              const fromLabel =
-                                LAND_COVER_MAP[selectedFeature.properties.class_id].label;
-                              const toLabel = LAND_COVER_MAP[draftClassId].label;
-                              updatePolygonMutation.mutate({
-                                before: selectedFeature,
-                                class_id: draftClassId,
-                                reason: draftReason.trim() || `类别修正：${fromLabel} → ${toLabel}`,
-                                label: `修改类别：${fromLabel} → ${toLabel}`,
-                              });
-                            }}
-                            className="flex-1 py-1.5 px-3 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover disabled:opacity-45 rounded transition-colors cursor-pointer"
+                            disabled={!draftDirty || updatePolygonMutation.isPending}
+                            onClick={saveDraft}
+                            className="flex-1 py-1.5 px-3 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover disabled:opacity-45 disabled:cursor-not-allowed rounded transition-colors cursor-pointer"
                           >
-                            {updatePolygonMutation.isPending ? '正在保存...' : '保存类别修改'}
+                            {updatePolygonMutation.isPending
+                              ? '正在保存...'
+                              : draftDirty
+                                ? `保存修改（生成 v${baseVersion + 1}）`
+                                : '保存修改'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!draftDirty || updatePolygonMutation.isPending}
+                            onClick={discardDraft}
+                            className="py-1.5 px-2.5 text-xs font-medium rounded border border-line bg-surface text-ink-2 hover:bg-raised disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                          >
+                            放弃
                           </button>
 
                           <button

@@ -394,3 +394,25 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 **尚未迁移**：成果交付、审计日志、作业总览、任务看板仍是各自手写骨架（下一步逐步替换为同一套 `PageHeader + Toolbar + DataTable`）。
 
 已知限制：没有 React 组件级测试与 Playwright 视觉回归，交互项靠手工清单；审核键盘流只在 `/reviews/:id` 生效（该路由不套 `AppShell`，与 `Ctrl+K` 无冲突）。
+
+### 14.3 浮层分层与"编辑草稿"（几何 + 类别一次提交）
+
+**问题（用户实测反馈）**：① toast 浮在顶栏按钮和右侧检查器标签之间，把"撤销/重做/提交审核"和右栏 tab 压住；② 拖动顶点会**自动保存**——拖一次产生一个版本，而修改类别走另一个按钮，同一块地块的"边界 + 类别"被拆成两条版本记录；③ 用户评语："这种修法治标不治本"。
+
+**浮层分层契约**（`frontend/src/components/ToastContainer.tsx`）：页面按三层管理，不再逐个加偏移。
+
+| 层 | 成员 | 规则 |
+| --- | --- | --- |
+| 常驻层 | 顶栏、左侧工具栏、右侧检查器、底部状态条 | 永不被浮层覆盖 |
+| 瞬时层 | toast | `fixed inset-x-0 bottom-14 z-[1250] mx-auto max-w-[420px] pointer-events-none`，落在画布底部居中、让开状态条 |
+| 模态层 | `ui/Modal` | 遮罩从 `topInset` 开始（地图页传 48 = 顶栏高度），常驻层始终可点 |
+
+**编辑草稿**（`frontend/src/components/map/GisMapCanvas.tsx` + `frontend/src/pages/MapEditorPage.tsx`）：
+
+- 画布不再提交：`onGeometryCommit(feature, geometry, reason)` → `onGeometryDraft(feature, geometry, cause: 'vertex' | 'drag')`，`pm:edit` / `pm:dragend` 防抖 300ms 后只把几何写进页面草稿状态，**不发请求**。
+- 右栏合成一块「修改」卡片：脏徽章（`未保存` / `未修改`）+ 两个状态胶囊（`边界 已调整/未改`、`类别 A → B/未改`）+ 自动带出的建议原因（可改写）+ `保存修改（生成 v${baseVersion+1}）` / `放弃`。
+- 保存走原来的 `PATCH /api/v1/polygons/{id}`，一次带 `base_version + class_id + geometry + reason`：**只升一个版本、一条审计**。后端 `PolygonUpdate` 本来就支持三字段，未改接口。
+- 草稿态保护：切换图斑前必须保存或放弃；`Ctrl/Cmd+Z` 在草稿脏时放弃草稿（不写库）；`beforeunload` 与站内跳转守卫把"草稿脏"也算作未保存；顶栏原来的「撤销/重做」是**版本级**操作，文案改为「回退一步/重做」以区分。
+- 顶点编辑仍按顶点数门控（>400 默认关闭）；手动「开启」时若顶点数 >4000 先弹确认（8,514 个顶点会生成上万句柄 DOM）。
+
+**验证**：`tsc` 0、`check:colors` 0、`npm test` 15/15、`build` 11.26 s、部署后 `e2e` 20/20；新增 `frontend/scripts/verify-draft-drag.mjs <taskId>`——无头 Edge + CDP 选中图斑、在右栏改类，断言面板变 `未保存` / `保存修改（生成 v2）` 且 **`window.fetch` 记录的非 GET 请求为空**（`VERDICT OK`），截图 `.tmp-out/editor-draft-dark.png`。`frontend/scripts/screenshot-editor.mjs <taskId>` 用于人工核对浮层落点与面板形态。

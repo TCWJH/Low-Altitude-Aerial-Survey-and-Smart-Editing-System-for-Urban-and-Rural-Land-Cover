@@ -74,6 +74,9 @@ export const BASEMAP_OPTIONS: Array<{
   },
 ];
 
+/** 几何草稿的来源：拖动顶点 / 整体平移；只用于生成审计原因文案 */
+export type GeometryDraftCause = 'vertex' | 'drag';
+
 interface GisMapCanvasProps {
   bbox: BBox;
   images: ImageItem[];
@@ -102,10 +105,12 @@ interface GisMapCanvasProps {
   onCursorMove: (lngLat: [number, number] | null, zoom: number) => void;
   onViewportChange: (bbox: BBox, zoom: number) => void;
   onDrawComplete: (geometry: Polygon | MultiPolygon) => void;
-  onGeometryCommit: (
+  // 顶点/拖拽产生的几何改动**不直接提交**：画布只把草稿交给页面，
+  // 由页面攒成一次"修改"（几何 + 类别 + 原因）再显式保存，保证一次编辑只有一个版本。
+  onGeometryDraft: (
     feature: PolygonFeature,
     geometry: Polygon | MultiPolygon,
-    defaultReason: string,
+    cause: GeometryDraftCause,
   ) => void;
   onEraseFeature: (feature: PolygonFeature) => void;
   onInvalidGeometry: (message: string) => void;
@@ -238,7 +243,7 @@ function GeomanVectorController({
   onCursorMove,
   onViewportChange,
   onDrawComplete,
-  onGeometryCommit,
+  onGeometryDraft,
   onEraseFeature,
   onInvalidGeometry,
   commandRef,
@@ -251,14 +256,14 @@ function GeomanVectorController({
   const groupRef = useRef<L.FeatureGroup | null>(null);
   const layersByIdRef = useRef<Map<string, L.Polygon>>(new Map());
   const featureByIdRef = useRef<Map<string, PolygonFeature>>(new Map());
-  const geometryCommitTimersRef = useRef<Map<string, number>>(new Map());
+  const geometryDraftTimersRef = useRef<Map<string, number>>(new Map());
   const callbacksRef = useRef({
     onSelectFeature,
     onHoverFeature,
     onCursorMove,
     onViewportChange,
     onDrawComplete,
-    onGeometryCommit,
+    onGeometryDraft,
     onEraseFeature,
     onInvalidGeometry,
   });
@@ -268,7 +273,7 @@ function GeomanVectorController({
     onCursorMove,
     onViewportChange,
     onDrawComplete,
-    onGeometryCommit,
+    onGeometryDraft,
     onEraseFeature,
     onInvalidGeometry,
   };
@@ -494,11 +499,11 @@ function GeomanVectorController({
       layersByIdRef.current.set(feature.id, layer);
       featureByIdRef.current.set(feature.id, feature);
 
-      // 顶点编辑 / 拖拽的提交是"防抖"的：Geoman 的 pm:edit 会在拖顶点过程中反复触发，
-      // 每触发一次就 PATCH + 版本号 +1，既卡又会让版本链瞬间多出几十条。
-      // 这里等手停 500ms 再提交一次，几何验证失败也不提交。
-      const bindGeometryCommit = (reason: string) => {
-        const timers = geometryCommitTimersRef.current;
+      // 顶点编辑 / 拖拽只产出"草稿"：Geoman 的 pm:edit 会在拖动过程中反复触发，
+      // 但这里既不请求也不升版本，只做 300ms 防抖后把最新几何交给页面草稿。
+      // 版本由页面在用户点「保存修改」时一次生成（几何 + 类别 + 原因同一个事务）。
+      const bindGeometryDraft = (cause: GeometryDraftCause) => {
+        const timers = geometryDraftTimersRef.current;
         const previous = timers.get(feature.id);
         if (previous) window.clearTimeout(previous);
         const timer = window.setTimeout(() => {
@@ -510,17 +515,17 @@ function GeomanVectorController({
               callbacksRef.current.onInvalidGeometry(check.reason ?? '顶点编辑导致几何非法');
               return;
             }
-            callbacksRef.current.onGeometryCommit(feature, newGeom, reason);
+            callbacksRef.current.onGeometryDraft(feature, newGeom, cause);
           } catch (err) {
             callbacksRef.current.onInvalidGeometry(
               err instanceof Error ? err.message : '无法解析编辑后的几何',
             );
           }
-        }, 500);
+        }, 300);
         timers.set(feature.id, timer);
       };
-      layer.on('pm:edit', () => bindGeometryCommit('调整多边形顶点边界'));
-      layer.on('pm:dragend', () => bindGeometryCommit('平移多边形位置'));
+      layer.on('pm:edit', () => bindGeometryDraft('vertex'));
+      layer.on('pm:dragend', () => bindGeometryDraft('drag'));
     }
   }, [features, isDark]);
 
@@ -582,7 +587,7 @@ function GeomanVectorController({
 
   // 卸载时清掉待提交的几何防抖定时器，避免组件已经不在还去 PATCH
   useEffect(() => {
-    const timers = geometryCommitTimersRef.current;
+    const timers = geometryDraftTimersRef.current;
     return () => {
       timers.forEach((timer) => window.clearTimeout(timer));
       timers.clear();
@@ -668,7 +673,7 @@ export function GisMapCanvas(props: GisMapCanvasProps) {
         onCursorMove={props.onCursorMove}
         onViewportChange={props.onViewportChange}
         onDrawComplete={props.onDrawComplete}
-        onGeometryCommit={props.onGeometryCommit}
+        onGeometryDraft={props.onGeometryDraft}
         onEraseFeature={props.onEraseFeature}
         onInvalidGeometry={props.onInvalidGeometry}
         commandRef={props.commandRef}

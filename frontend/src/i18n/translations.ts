@@ -110,7 +110,7 @@ const MESSAGES = {
     // Map workbench common
     back_to_tasks: '任务列表',
     back_to_reviews: '审核工作台',
-    undo: '撤销',
+    undo: '回退一步',
     redo: '重做',
     submit_review: '提交审核',
     approve: '通过',
