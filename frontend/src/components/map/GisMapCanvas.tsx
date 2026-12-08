@@ -141,6 +141,56 @@ function OfflineSurveyGridLayer({ active, isDark }: { active: boolean; isDark: b
 }
 
 /**
+ * 图斑样式只依赖"选中/勾选/悬停/透明度"这些轻量状态。
+ * 抽成纯函数后，样式变化只需给已有图层 setStyle，不必整层重建——
+ * 重建 159 个 SVG 多边形会让悬停和拖动明显掉帧。
+ */
+function resolvePolygonStyle(
+  feature: PolygonFeature,
+  state: {
+    selected: boolean;
+    batchSelected: boolean;
+    hovered: boolean;
+    eraseHover: boolean;
+    lowConfidence: boolean;
+    vectorOpacity: number;
+  },
+): L.PathOptions {
+  const meta = LAND_COVER_MAP[feature.properties.class_id];
+  const highlighted = state.selected || state.batchSelected;
+  const opacity = state.vectorOpacity;
+  return {
+    color: state.eraseHover
+      ? '#BE123C'
+      : highlighted
+        ? '#0F172A'
+        : state.lowConfidence
+          ? '#DC2626'
+          : meta.borderColor,
+    weight: highlighted
+      ? 2.6
+      : state.eraseHover
+        ? 2.4
+        : state.lowConfidence
+          ? 2.2
+          : state.hovered
+            ? 2
+            : 1.2,
+    dashArray: state.eraseHover
+      ? '6 4'
+      : state.lowConfidence && !highlighted
+        ? '5 4'
+        : undefined,
+    fillColor: state.eraseHover ? '#E11D48' : meta.color,
+    fillOpacity: highlighted
+      ? Math.min(0.82, opacity + 0.16)
+      : state.hovered
+        ? Math.min(0.78, opacity + 0.1)
+        : opacity,
+  };
+}
+
+/**
  * 内部 Leaflet + Geoman 引擎桥接组件：
  * - 统一处理 Geoman 画笔 / 顶点编辑 / 移动 / 橡皮
  * - 仅在此地图层完成 EPSG:4326 [lng, lat] <-> Leaflet [lat, lng] 转换
@@ -171,6 +221,8 @@ function GeomanVectorController({
   const map = useMap();
   const groupRef = useRef<L.FeatureGroup | null>(null);
   const layersByIdRef = useRef<Map<string, L.Polygon>>(new Map());
+  const featureByIdRef = useRef<Map<string, PolygonFeature>>(new Map());
+  const geometryCommitTimersRef = useRef<Map<string, number>>(new Map());
   const callbacksRef = useRef({
     onSelectFeature,
     onHoverFeature,
@@ -219,11 +271,20 @@ function GeomanVectorController({
       );
     };
 
+    // 光标位置只用来更新底部状态条，没必要每一帧都 setState：
+    // mousemove 在 Leaflet 里是 60Hz，整页（含上百个图斑与右侧检查器）跟着重渲染就是卡顿的主因。
+    let lastCursorAt = 0;
+    let lastCursorKey = '';
     const handleMouseMove = (e: L.LeafletMouseEvent) => {
-      callbacksRef.current.onCursorMove(
-        [Number(e.latlng.lng.toFixed(6)), Number(e.latlng.lat.toFixed(6))],
-        map.getZoom(),
-      );
+      const now = performance.now();
+      if (now - lastCursorAt < 100) return;
+      const lng = Number(e.latlng.lng.toFixed(6));
+      const lat = Number(e.latlng.lat.toFixed(6));
+      const key = `${lng},${lat}`;
+      if (key === lastCursorKey) return;
+      lastCursorAt = now;
+      lastCursorKey = key;
+      callbacksRef.current.onCursorMove([lng, lat], map.getZoom());
     };
     const handleMouseOut = () => {
       callbacksRef.current.onCursorMove(null, map.getZoom());
@@ -361,39 +422,28 @@ function GeomanVectorController({
     });
     group.clearLayers();
     layersByIdRef.current.clear();
+    featureByIdRef.current.clear();
 
     for (const feature of features) {
-      const meta = LAND_COVER_MAP[feature.properties.class_id];
-      const isSelected = feature.id === selectedId;
-      // 批量勾选只换高亮样式；顶点编辑仍只挂在单选 selectedId 上，避免误改多个图形
-      const isBatchSelected = selectedIds?.has(feature.id) ?? false;
-      const isHighlighted = isSelected || isBatchSelected;
-      const isHovered = feature.id === hoveredId;
-      const isLowConf =
-        highlightLowConfidence &&
-        feature.properties.confidence !== null &&
-        feature.properties.confidence < 0.5;
-
       const positions = geometryToLeafletPositions(feature.geometry);
-      const isEraseHighlight = canEdit && toolMode === 'erase' && isHovered;
+      const isSelected = feature.id === selectedId;
+      const isBatchSelected = selectedIds?.has(feature.id) ?? false;
+      const isHovered = feature.id === hoveredId;
 
-      const layer = L.polygon(positions, {
-        color: isEraseHighlight
-          ? '#BE123C'
-          : isHighlighted
-            ? '#0F172A'
-            : isLowConf
-              ? '#DC2626'
-              : meta.borderColor,
-        weight: isHighlighted ? 2.6 : isEraseHighlight ? 2.4 : isLowConf ? 2.2 : isHovered ? 2 : 1.2,
-        dashArray: isEraseHighlight ? '6 4' : isLowConf && !isHighlighted ? '5 4' : undefined,
-        fillColor: isEraseHighlight ? '#E11D48' : meta.color,
-        fillOpacity: isHighlighted
-          ? Math.min(0.82, vectorOpacity + 0.16)
-          : isHovered
-            ? Math.min(0.78, vectorOpacity + 0.1)
-            : vectorOpacity,
-      });
+      const layer = L.polygon(
+        positions,
+        resolvePolygonStyle(feature, {
+          selected: isSelected,
+          batchSelected: isBatchSelected,
+          hovered: isHovered,
+          eraseHover: canEdit && toolMode === 'erase' && isHovered,
+          lowConfidence:
+            highlightLowConfidence &&
+            feature.properties.confidence !== null &&
+            feature.properties.confidence < 0.5,
+          vectorOpacity,
+        }),
+      );
 
       layer.on('mouseover', () => {
         callbacksRef.current.onHoverFeature(feature);
@@ -412,15 +462,17 @@ function GeomanVectorController({
 
       layer.addTo(group);
       layersByIdRef.current.set(feature.id, layer);
+      featureByIdRef.current.set(feature.id, feature);
 
-      // Enable Geoman vertex editing on selected polygon in Select mode ('S')
-      if (canEdit && toolMode === 'select' && isSelected && layer.pm) {
-        layer.pm.enable({
-          allowSelfIntersection: false,
-          snappable: true,
-          snapDistance: 12,
-        });
-        layer.on('pm:edit', () => {
+      // 顶点编辑 / 拖拽的提交是"防抖"的：Geoman 的 pm:edit 会在拖顶点过程中反复触发，
+      // 每触发一次就 PATCH + 版本号 +1，既卡又会让版本链瞬间多出几十条。
+      // 这里等手停 500ms 再提交一次，几何验证失败也不提交。
+      const bindGeometryCommit = (reason: string) => {
+        const timers = geometryCommitTimersRef.current;
+        const previous = timers.get(feature.id);
+        if (previous) window.clearTimeout(previous);
+        const timer = window.setTimeout(() => {
+          timers.delete(feature.id);
           try {
             const newGeom = leafletLatLngsToGeoJSON(layer.getLatLngs());
             const check = validatePolygonGeometry(newGeom);
@@ -428,35 +480,39 @@ function GeomanVectorController({
               callbacksRef.current.onInvalidGeometry(check.reason ?? '顶点编辑导致几何非法');
               return;
             }
-            callbacksRef.current.onGeometryCommit(feature, newGeom, '调整多边形顶点边界');
+            callbacksRef.current.onGeometryCommit(feature, newGeom, reason);
           } catch (err) {
             callbacksRef.current.onInvalidGeometry(
               err instanceof Error ? err.message : '无法解析编辑后的几何',
             );
           }
-        });
-      }
-
-      // Enable Geoman layer dragging on all polygons in Move mode ('M')
-      if (canEdit && toolMode === 'move' && layer.pm) {
-        layer.pm.enableLayerDrag();
-        layer.on('pm:dragend', () => {
-          try {
-            const newGeom = leafletLatLngsToGeoJSON(layer.getLatLngs());
-            const check = validatePolygonGeometry(newGeom);
-            if (!check.valid) {
-              callbacksRef.current.onInvalidGeometry(check.reason ?? '移动后几何非法');
-              return;
-            }
-            callbacksRef.current.onGeometryCommit(feature, newGeom, '平移多边形位置');
-          } catch (err) {
-            callbacksRef.current.onInvalidGeometry(
-              err instanceof Error ? err.message : '无法解析移动后的几何',
-            );
-          }
-        });
-      }
+        }, 500);
+        timers.set(feature.id, timer);
+      };
+      layer.on('pm:edit', () => bindGeometryCommit('调整多边形顶点边界'));
+      layer.on('pm:dragend', () => bindGeometryCommit('平移多边形位置'));
     }
+  }, [features]);
+
+  // 只更新样式：选中、勾选、悬停、透明度、低置信度高亮都不需要重建图层
+  useEffect(() => {
+    layersByIdRef.current.forEach((layer, id) => {
+      const feature = featureByIdRef.current.get(id);
+      if (!feature) return;
+      layer.setStyle(
+        resolvePolygonStyle(feature, {
+          selected: id === selectedId,
+          batchSelected: selectedIds?.has(id) ?? false,
+          hovered: id === hoveredId,
+          eraseHover: canEdit && toolMode === 'erase' && id === hoveredId,
+          lowConfidence:
+            highlightLowConfidence &&
+            feature.properties.confidence !== null &&
+            feature.properties.confidence < 0.5,
+          vectorOpacity,
+        }),
+      );
+    });
   }, [
     features,
     selectedId,
@@ -467,6 +523,36 @@ function GeomanVectorController({
     vectorOpacity,
     highlightLowConfidence,
   ]);
+
+  // 顶点编辑只挂在"单选"的那一个图层上；切换选择时先把其他图层的编辑态关掉，
+  // 否则停在上一个图斑上的 Geoman 顶点手柄会残留在画面上（看起来像两个都在编辑）。
+  useEffect(() => {
+    const wantEdit = canEdit && toolMode === 'select';
+    layersByIdRef.current.forEach((layer, id) => {
+      if (!layer.pm) return;
+      const shouldEnable = wantEdit && id === selectedId;
+      if (shouldEnable && !layer.pm.enabled()) {
+        layer.pm.enable({ allowSelfIntersection: false, snappable: true, snapDistance: 12 });
+      } else if (!shouldEnable && layer.pm.enabled()) {
+        layer.pm.disable();
+      }
+      const shouldDrag = canEdit && toolMode === 'move';
+      if (shouldDrag && !layer.pm.layerDragEnabled()) {
+        layer.pm.enableLayerDrag();
+      } else if (!shouldDrag && layer.pm.layerDragEnabled()) {
+        layer.pm.disableLayerDrag();
+      }
+    });
+  }, [features, selectedId, toolMode, canEdit]);
+
+  // 卸载时清掉待提交的几何防抖定时器，避免组件已经不在还去 PATCH
+  useEffect(() => {
+    const timers = geometryCommitTimersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   return null;
 }

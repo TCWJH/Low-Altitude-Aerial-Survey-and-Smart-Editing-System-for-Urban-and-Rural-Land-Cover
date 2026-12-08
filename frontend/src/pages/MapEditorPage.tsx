@@ -75,7 +75,7 @@ import {
 import { MiniStatsChart } from '../components/map/MiniStatsChart';
 import { NewPolygonDialog, ReviewActionDialog } from '../components/map/MapDialogs';
 import { PrecisionSlider } from '../components/map/PrecisionSlider';
-import { formatImageResolution } from '../utils/geo';
+import { formatImageResolution, geometryIntersectsBBox } from '../utils/geo';
 
 const DEFAULT_FALLBACK_BBOX: BBox = [120.0082, 30.3668, 120.0252, 30.3792];
 
@@ -265,14 +265,27 @@ export function MapEditorPage() {
     setVersion(serverVersion);
   }, [serverVersion]);
 
-  // Derived filtered features for map display
+  // Derived filtered features for map display.
+  // 视口裁剪很关键：调到 Z18 时只看得见十几块，但任务里有 159 块（甚至更多），
+  // 全量渲染会让每次重建都创建上百个 SVG 图层，拖动和悬停明显掉帧。
   const filteredFeatures = useMemo(() => {
     return allFeatures.filter((f) => {
       if (!visibleClasses.has(f.properties.class_id)) return false;
       if (onlyManual && f.properties.source !== 'manual') return false;
+      if (viewportBBox && !geometryIntersectsBBox(f.geometry, viewportBBox)) return false;
       return true;
     });
-  }, [allFeatures, visibleClasses, onlyManual]);
+  }, [allFeatures, visibleClasses, onlyManual, viewportBBox]);
+
+  const classFilteredCount = useMemo(
+    () =>
+      allFeatures.filter((f) => {
+        if (!visibleClasses.has(f.properties.class_id)) return false;
+        if (onlyManual && f.properties.source !== 'manual') return false;
+        return true;
+      }).length,
+    [allFeatures, visibleClasses, onlyManual],
+  );
 
   const classCounts = useMemo(() => {
     const map = new Map<ClassId, number>();
@@ -1746,8 +1759,8 @@ export function MapEditorPage() {
             <span className="text-[#CBD5E1] hidden sm:inline" aria-hidden="true">
               |
             </span>
-            <span className="hidden sm:inline">
-              显示 {filteredFeatures.length}/{allFeatures.length} 块
+            <span className="hidden sm:inline" title="已按当前视口裁剪，缩放或平移后自动更新">
+              显示 {filteredFeatures.length}/{classFilteredCount} 块
             </span>
           </div>
         </div>
