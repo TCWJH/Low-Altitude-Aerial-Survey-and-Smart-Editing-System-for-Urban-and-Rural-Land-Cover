@@ -1,0 +1,2 @@
+{"v":1,"task":"fe-build","pct":60,"msg":"重建前端镜像（npm install 较慢）","at":1796572476958}
+{"v":1,"task":"fe-build","state":"done","pct":100,"msg":"前端镜像已重建并启动，http://localhost:3000 返回 200","at":1796576463886}

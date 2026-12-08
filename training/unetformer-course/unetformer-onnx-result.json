@@ -1,0 +1,170 @@
+{
+  "tensors": {
+    "rgb": [
+      1,
+      3,
+      512,
+      512
+    ],
+    "probabilities": [
+      1,
+      7,
+      512,
+      512
+    ]
+  },
+  "profile": {
+    "input": "RGB [0,1]; ImageNet normalization in graph",
+    "opset": 17,
+    "runtime": "1.28.0",
+    "single_tile_cpu_seconds": 0.0731,
+    "probability_min": 0.001134246471337974,
+    "probability_max": 0.9301685690879822,
+    "max_probability_sum_delta": 2.384185791015625e-07,
+    "max_abs_onnx_torch_delta": 7.152557373046875e-07,
+    "onnx_torch_argmax_match": 1.0
+  },
+  "selected_training_epoch": {
+    "epoch": 7,
+    "seconds": 104.43,
+    "train_tiles": 80,
+    "val_tiles": 16,
+    "training_loss": 1.9524185180664062,
+    "metrics": {
+      "mIoU": 0.398696,
+      "pixels": 16545536,
+      "accuracy": 0.600517,
+      "class_iou": {
+        "background": 0.390314,
+        "building": 0.384323,
+        "road": 0.339247,
+        "water": 0.596071,
+        "barren": 0.269915,
+        "forest": 0.293276,
+        "agricultural": 0.517726
+      },
+      "class_true_pixels": {
+        "background": 5162715,
+        "building": 1604080,
+        "road": 764908,
+        "water": 1111535,
+        "barren": 912580,
+        "forest": 861757,
+        "agricultural": 6127961
+      }
+    }
+  },
+  "independent_spot_check": {
+    "urban": {
+      "provenance": {
+        "split": "audit",
+        "scene": "Urban",
+        "tile": "3514",
+        "source": "https://zenodo.org/records/5706578/files/Val.zip?download=1",
+        "image": {
+          "entry": "Val/Urban/images_png/3514.png",
+          "file": "audit/Urban/3514-image.png",
+          "bytes": 1752104,
+          "sha256": "eecc41fb413377f7db763de598b304afdeaae8a6f5414e3eb6413b4e617e7a18"
+        },
+        "mask": {
+          "entry": "Val/Urban/masks_png/3514.png",
+          "file": "audit/Urban/3514-mask.png",
+          "bytes": 4843,
+          "sha256": "10bef79004a689205fc7761fda4b8c09c71f3b635622001ac7f066c8cb441d32"
+        }
+      },
+      "metrics": {
+        "mIoU": 0.239007,
+        "pixels": 1048576,
+        "accuracy": 0.822117,
+        "class_iou": {
+          "background": 0.169868,
+          "building": 0.0,
+          "road": 0.671092,
+          "water": 0.015735,
+          "barren": 0.0,
+          "forest": 0.0,
+          "agricultural": 0.816353
+        },
+        "class_true_pixels": {
+          "background": 19074,
+          "building": 0,
+          "road": 49500,
+          "water": 109563,
+          "barren": 0,
+          "forest": 0,
+          "agricultural": 870439
+        }
+      }
+    },
+    "rural": {
+      "provenance": {
+        "split": "audit",
+        "scene": "Rural",
+        "tile": "2522",
+        "source": "https://zenodo.org/records/5706578/files/Val.zip?download=1",
+        "image": {
+          "entry": "Val/Rural/images_png/2522.png",
+          "file": "audit/Rural/2522-image.png",
+          "bytes": 1775940,
+          "sha256": "f3cd05870385bd7f978b345b703d407cca757d909fc7be64011449ca711b19fd"
+        },
+        "mask": {
+          "entry": "Val/Rural/masks_png/2522.png",
+          "file": "audit/Rural/2522-mask.png",
+          "bytes": 18404,
+          "sha256": "b7b8c33a91c6e30ce27a80d59f3ff8d3c3a9929b9ad739e520004769e9230068"
+        }
+      },
+      "metrics": {
+        "mIoU": 0.433197,
+        "pixels": 1048576,
+        "accuracy": 0.665247,
+        "class_iou": {
+          "background": 0.235899,
+          "building": 0.486693,
+          "road": 0.574553,
+          "water": 0.639633,
+          "barren": 0.0,
+          "agricultural": 0.662403
+        },
+        "class_true_pixels": {
+          "background": 201102,
+          "building": 114777,
+          "road": 80990,
+          "water": 78168,
+          "barren": 40337,
+          "forest": 0,
+          "agricultural": 533202
+        }
+      }
+    },
+    "combined": {
+      "mIoU": 0.336448,
+      "pixels": 2097152,
+      "accuracy": 0.743682,
+      "class_iou": {
+        "background": 0.229226,
+        "building": 0.478542,
+        "road": 0.612734,
+        "water": 0.276336,
+        "barren": 0.0,
+        "forest": 0.0,
+        "agricultural": 0.758296
+      },
+      "class_true_pixels": {
+        "background": 220176,
+        "building": 114777,
+        "road": 130490,
+        "water": 187731,
+        "barren": 40337,
+        "forest": 0,
+        "agricultural": 1403641
+      }
+    }
+  },
+  "path": "unetformer-loveda.onnx",
+  "bytes": 47215809,
+  "sha256": "f5d673af536e4fb0291cf05c504efb40e4d47e4bd1bc2fc3af84bd895bcd9ec6"
+}

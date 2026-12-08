@@ -1,0 +1,121 @@
+package com.lailcs.repo;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lailcs.common.ApiException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.UUID;
+
+@Repository
+public class LandChangeRepository {
+    private static final int MAP_LIMIT = 200;
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper json;
+
+    public LandChangeRepository(JdbcTemplate jdbc, ObjectMapper json) {
+        this.jdbc = jdbc;
+        this.json = json;
+    }
+
+    public JsonNode compare(UUID first, int firstVersion, UUID second, int secondVersion,
+                            Integer firstScopeRevision, Integer secondScopeRevision, double minArea) {
+        String result = jdbc.queryForObject("""
+                WITH periods(epoch, task_id, version, scope_revision) AS (
+                    VALUES (0, ?::uuid, ?::int, ?::int), (1, ?::uuid, ?::int, ?::int)
+                ), footprints AS (
+                    SELECT p.epoch, p.task_id, p.scope_revision, ST_Union(i.bbox) AS geom
+                    FROM periods p LEFT JOIN images i ON p.task_id = i.task_id
+                    GROUP BY p.epoch, p.task_id, p.scope_revision
+                ), period_scope AS (
+                    SELECT f.epoch, COALESCE(a.revision, 0) AS revision,
+                           CASE WHEN a.geometry IS NULL THEN f.geom ELSE ST_Intersection(f.geom, a.geometry) END AS geom
+                    FROM footprints f LEFT JOIN LATERAL (
+                        SELECT revision, geometry FROM task_survey_areas WHERE task_id = f.task_id
+                          AND (f.scope_revision IS NULL OR revision = f.scope_revision)
+                        ORDER BY revision DESC LIMIT 1
+                    ) a ON true
+                ), common_scope AS MATERIALIZED (
+                    SELECT ST_CollectionExtract(ST_Intersection(a.geom, b.geom), 3) AS geom,
+                           a.revision AS baseline_revision, b.revision AS comparison_revision
+                    FROM period_scope a CROSS JOIN period_scope b WHERE a.epoch = 0 AND b.epoch = 1
+                ), class_layers AS MATERIALIZED (
+                    SELECT t.epoch, p.class_id,
+                        ST_CollectionExtract(ST_Union(ST_Intersection(p.geometry, s.geom)), 3) AS geom
+                    FROM periods t JOIN polygons p ON t.task_id = p.task_id
+                    CROSS JOIN common_scope s
+                    WHERE p.valid_from <= t.version AND (p.valid_to IS NULL OR p.valid_to > t.version)
+                        AND p.class_id BETWEEN 2 AND 7 AND p.geometry && s.geom
+                    GROUP BY t.epoch, p.class_id
+                ), ambiguous AS MATERIALIZED (
+                    SELECT COALESCE(ST_Union(ST_CollectionExtract(ST_Intersection(a.geom, b.geom), 3)),
+                                    ST_GeomFromText('MULTIPOLYGON EMPTY', 4326)) AS geom
+                    FROM class_layers a JOIN class_layers b
+                      ON a.epoch = b.epoch AND a.class_id < b.class_id AND a.geom && b.geom
+                ), clear_layers AS MATERIALIZED (
+                    SELECT epoch, class_id, ST_CollectionExtract(ST_Difference(c.geom, a.geom), 3) AS geom
+                    FROM class_layers c CROSS JOIN ambiguous a
+                ), paired AS MATERIALIZED (
+                    SELECT a.class_id AS from_class, b.class_id AS to_class,
+                        ST_CollectionExtract(ST_Intersection(a.geom, b.geom), 3) AS geom
+                    FROM clear_layers a JOIN clear_layers b ON a.epoch = 0 AND b.epoch = 1 AND a.geom && b.geom
+                ), totals AS (
+                    SELECT from_class, to_class, fn_survey_area_m2(geom) AS area FROM paired
+                    WHERE NOT ST_IsEmpty(geom)
+                ), known AS (
+                    SELECT COALESCE(ST_Union(geom), ST_GeomFromText('MULTIPOLYGON EMPTY', 4326)) AS geom FROM paired
+                ), unclassified AS (
+                    SELECT ST_CollectionExtract(ST_Difference(ST_Difference(s.geom, a.geom), k.geom), 3) AS geom
+                    FROM common_scope s CROSS JOIN ambiguous a CROSS JOIN known k
+                ), patch_geometry AS (
+                    SELECT from_class, to_class, (ST_Dump(geom)).geom AS geom FROM paired
+                    WHERE from_class <> to_class AND NOT ST_IsEmpty(geom)
+                ), eligible AS MATERIALIZED (
+                    SELECT from_class, to_class, geom, fn_survey_area_m2(geom) AS area FROM patch_geometry
+                    WHERE fn_survey_area_m2(geom) >= ?
+                ), ranked AS (
+                    SELECT *, row_number() OVER (ORDER BY area DESC, from_class, to_class, ST_XMin(geom), ST_YMin(geom)) AS id
+                    FROM eligible
+                    ORDER BY id LIMIT ?
+                )
+                SELECT jsonb_build_object(
+                    'common_area_m2', COALESCE(fn_survey_area_m2(s.geom), 0),
+                    'unchanged_area_m2', COALESCE((SELECT sum(area) FROM totals WHERE from_class = to_class), 0),
+                    'changed_area_m2', COALESCE((SELECT sum(area) FROM totals WHERE from_class <> to_class), 0),
+                    'unclassified_area_m2', COALESCE(fn_survey_area_m2(u.geom), 0),
+                    'ambiguous_area_m2', fn_survey_area_m2(a.geom),
+                    'baseline_scope_revision', s.baseline_revision,
+                    'comparison_scope_revision', s.comparison_revision,
+                    'scope', ST_AsGeoJSON(s.geom, 8)::jsonb,
+                    'unclassified', CASE WHEN ST_IsEmpty(u.geom) THEN NULL ELSE ST_AsGeoJSON(u.geom, 8)::jsonb END,
+                    'ambiguous', CASE WHEN ST_IsEmpty(a.geom) THEN NULL ELSE ST_AsGeoJSON(a.geom, 8)::jsonb END,
+                    'class_matrix', COALESCE((
+                        SELECT jsonb_agg(jsonb_build_object('from_class', from_class, 'to_class', to_class, 'area_m2', area)
+                                         ORDER BY from_class, to_class)
+                        FROM totals WHERE area > 0
+                    ), '[]'::jsonb),
+                    'transitions', COALESCE((
+                        SELECT jsonb_agg(jsonb_build_object('from_class', from_class, 'to_class', to_class, 'area_m2', area)
+                                         ORDER BY area DESC, from_class, to_class)
+                        FROM totals WHERE area > 0 AND from_class <> to_class
+                    ), '[]'::jsonb),
+                    'patch_count', (SELECT count(*) FROM eligible),
+                    'patches', COALESCE((
+                        SELECT jsonb_agg(jsonb_build_object('id', id, 'from_class', from_class, 'to_class', to_class,
+                          'area_m2', area, 'geometry', ST_AsGeoJSON(geom,8)::jsonb,
+                          'point', jsonb_build_array(ST_X(ST_PointOnSurface(geom)), ST_Y(ST_PointOnSurface(geom))))
+                          ORDER BY id) FROM ranked
+                    ), '[]'::jsonb)
+                )::text
+                FROM common_scope s CROSS JOIN ambiguous a CROSS JOIN unclassified u
+                """, String.class, first, firstVersion, firstScopeRevision,
+                second, secondVersion, secondScopeRevision, minArea, MAP_LIMIT);
+        try {
+            return json.readTree(result);
+        } catch (JsonProcessingException e) {
+            throw ApiException.internalError();
+        }
+    }
+}

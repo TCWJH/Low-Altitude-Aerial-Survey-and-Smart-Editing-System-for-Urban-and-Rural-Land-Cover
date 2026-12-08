@@ -1,0 +1,75 @@
+server:
+  port: ${SERVER_PORT:8000}
+  shutdown: graceful
+  tomcat:
+    max-swallow-size: -1        # 上传大文件不被中断
+
+spring:
+  application:
+    name: lailcs-backend
+  jackson:
+    # 契约里全部字段是 snake_case（access_token / current_version / area_m2 ...）
+    property-naming-strategy: SNAKE_CASE
+    serialization:
+      write-dates-as-timestamps: false
+    # 契约 §3 明确写了哪些字段可以是 null（bbox / last_review / modified_by / eta_seconds ...），
+    # 所以用 always：null 字段照样输出 null，不能靠省略字段表达空值——
+    # 前端 TypeScript 类型是按字面字段写的，字段消失会变成 undefined 而不是 null。
+    default-property-inclusion: always
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://db:5432/lailcs}
+    username: ${DB_USER:lailcs}
+    password: ${DB_PASSWORD:lailcs}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 2
+      pool-name: lailcs-pool
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DB:0}
+      timeout: 3s
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 1200MB
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    default-fetch-size: 200
+
+app:
+  jwt-secret: ${JWT_SECRET:dev-secret-change-me}
+  access-token-hours: ${ACCESS_TOKEN_HOURS:24}
+  refresh-token-days: ${REFRESH_TOKEN_DAYS:7}
+  data-dir: ${DATA_DIR:/data}
+  upload-dir: ${UPLOAD_DIR:/data/uploads}
+  preview-dir: ${PREVIEW_DIR:/data/previews}
+  result-dir: ${RESULT_DIR:/data/results}
+  report-dir: ${REPORT_DIR:/data/reports}
+  max-upload-mb: ${MAX_UPLOAD_MB:200}
+  max-images-per-task: ${MAX_IMAGES_PER_TASK:50}
+  clip-enabled: ${CLIP_ENABLED:false}
+  internal-token: ${INTERNAL_TOKEN:dev-internal-token}
+  inference-url: ${INFERENCE_URL:http://inference:8001}
+  backend-internal-url: ${BACKEND_INTERNAL_URL:http://backend:8000}
+  model-variant: ${MODEL_VARIANT:mock}
+  default-model: ${DEFAULT_MODEL:loveda_convnext_base}
+  infer-timeout-seconds: ${INFER_TIMEOUT_SECONDS:1800}
+  cors-origins: ${CORS_ORIGINS:*}
+
+logging:
+  level:
+    root: INFO
+    com.lailcs: INFO
+    org.springframework.web: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{requestId:-}] %logger{36} - %msg%n"

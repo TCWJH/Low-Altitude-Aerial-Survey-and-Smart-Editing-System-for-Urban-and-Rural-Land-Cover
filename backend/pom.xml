@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.5</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.lailcs</groupId>
+    <artifactId>lailcs-backend</artifactId>
+    <version>1.0.0</version>
+    <name>lailcs-backend</name>
+    <description>LAI-LCS 低空航拍城乡地表覆盖智能调查与编辑系统 · 后端（Java / Spring Boot）</description>
+
+    <properties>
+        <java.version>17</java.version>
+        <maven.compiler.release>17</maven.compiler.release>
+        <!-- 本机默认 JDK 可能高于 17，统一按 17 编译，运行镜像用 temurin-17 -->
+        <jjwt.version>0.12.5</jjwt.version>
+        <geotools.version>30.2</geotools.version>
+    </properties>
+
+    <dependencies>
+        <!-- Web / 参数校验 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- 数据访问：JdbcTemplate（SQL 全是手写，含 PostGIS 函数与存储过程调用，ORM 反而碍事） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- Redis：推理进度 pub/sub + 报告状态 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-pool2</artifactId>
+        </dependency>
+
+        <!-- WebSocket：进度推送 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+
+        <!-- 只取 BCrypt，不引入整套 Spring Security 过滤器链（认证由自己的 JWT 拦截器实现） -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <!-- JWT -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>${jjwt.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- PDF 报告 -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>1.3.43</version>
+        </dependency>
+
+        <!-- GeoTIFF 读取 + Shapefile 导出（GeoTools 只在 OSGeo 仓库发布） -->
+        <dependency>
+            <groupId>org.geotools</groupId>
+            <artifactId>gt-geotiff</artifactId>
+            <version>${geotools.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.geotools</groupId>
+            <artifactId>gt-shapefile</artifactId>
+            <version>${geotools.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.geotools</groupId>
+            <artifactId>gt-epsg-hsql</artifactId>
+            <version>${geotools.version}</version>
+        </dependency>
+
+        <!-- GeoJSON ↔ JTS：多边形的解析与序列化（GeometryJSON） -->
+        <dependency>
+            <groupId>org.geotools</groupId>
+            <artifactId>gt-geojson</artifactId>
+            <version>${geotools.version}</version>
+        </dependency>
+
+        <!-- 测试 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- 接口测试要读取 401/409 的错误响应体：JDK 自带的 HttpURLConnection 在
+             "带请求体的 POST 收到 401" 时会抛 HttpRetryException（streaming mode 无法重试），
+             换 Apache HttpClient 才能拿到错误 JSON。 -->
+        <dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>1.19.8</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>1.19.8</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <repositories>
+        <repository>
+            <id>osgeo</id>
+            <name>OSGeo release</name>
+            <url>https://repo.osgeo.org/repository/release/</url>
+            <releases><enabled>true</enabled></releases>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+    </repositories>
+
+    <build>
+        <finalName>lailcs-backend</finalName>
+        <resources>
+            <!-- 默认资源：src/main/resources（含 fonts/NotoSansSC-Regular.otf） -->
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!--
+                把仓库根的 db/*.sql 打进 jar 的 db/ 下，供 DbInitializer 在空库时自举。
+                DDL 的唯一源仍然是仓库根 db/02-procedures.sql 等文件，这里只做打包复制，
+                避免出现"两份 SQL 各改一份"的漂移。Docker 构建时由本目录的 Dockerfile
+                把 db/ 复制到 /db（context 为仓库根），本地构建则直接用 ../db。
+            -->
+            <resource>
+                <directory>${project.basedir}/../db</directory>
+                <targetPath>db</targetPath>
+                <includes>
+                    <include>01-tables.sql</include>
+                    <include>02-procedures.sql</include>
+                    <include>03-survey-areas.sql</include>
+                    <include>04-notifications.sql</include>
+                    <include>05-review-issues.sql</include>
+                    <include>06-field-checks.sql</include>
+                    <include>07-monitoring.sql</include>
+                    <include>08-field-dispatch.sql</include>
+                </includes>
+            </resource>
+        </resources>
+        <plugins>
+            <!--
+                surefire 默认只跑 *Test，集成测试类叫 *IT 会被静默跳过（一次 `mvn test` 看着全绿、
+                其实接口级用例一条没跑）。这里显式把 *IT 也纳入，让 `mvn test` 等于全量回归。
+                集成测试需要本机有 PostgreSQL/PostGIS（docker compose up -d db）。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <includes>
+                        <include>**/*Test.java</include>
+                        <include>**/*IT.java</include>
+                    </includes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <release>17</release>
+                    <encoding>UTF-8</encoding>
+                    <compilerArgs>
+                        <arg>-parameters</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,9 @@
+name: lailcs-model-prep
+
+services:
+  prepare-models:
+    build:
+      context: ./scripts
+      dockerfile: models.Dockerfile
+    volumes:
+      - ./models:/models

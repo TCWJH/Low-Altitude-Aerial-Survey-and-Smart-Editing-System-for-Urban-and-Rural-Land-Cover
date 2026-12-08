@@ -1,0 +1,38 @@
+[
+  {
+    "split": "audit",
+    "scene": "Urban",
+    "tile": "3514",
+    "source": "https://zenodo.org/records/5706578/files/Val.zip?download=1",
+    "image": {
+      "entry": "Val/Urban/images_png/3514.png",
+      "file": "audit/Urban/3514-image.png",
+      "bytes": 1752104,
+      "sha256": "eecc41fb413377f7db763de598b304afdeaae8a6f5414e3eb6413b4e617e7a18"
+    },
+    "mask": {
+      "entry": "Val/Urban/masks_png/3514.png",
+      "file": "audit/Urban/3514-mask.png",
+      "bytes": 4843,
+      "sha256": "10bef79004a689205fc7761fda4b8c09c71f3b635622001ac7f066c8cb441d32"
+    }
+  },
+  {
+    "split": "audit",
+    "scene": "Rural",
+    "tile": "2522",
+    "source": "https://zenodo.org/records/5706578/files/Val.zip?download=1",
+    "image": {
+      "entry": "Val/Rural/images_png/2522.png",
+      "file": "audit/Rural/2522-image.png",
+      "bytes": 1775940,
+      "sha256": "f3cd05870385bd7f978b345b703d407cca757d909fc7be64011449ca711b19fd"
+    },
+    "mask": {
+      "entry": "Val/Rural/masks_png/2522.png",
+      "file": "audit/Rural/2522-mask.png",
+      "bytes": 18404,
+      "sha256": "b7b8c33a91c6e30ce27a80d59f3ff8d3c3a9929b9ad739e520004769e9230068"
+    }
+  }
+]

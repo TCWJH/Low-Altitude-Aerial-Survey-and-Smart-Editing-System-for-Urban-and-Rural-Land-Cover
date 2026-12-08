@@ -1,0 +1,78 @@
+package com.lailcs.repo;
+
+import com.lailcs.domain.Rows.ImageRow;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** images 表访问。 */
+@Repository
+public class ImageRepository {
+
+    private static final String COLS = """
+            id, task_id, filename, file_path, preview_path, size_bytes, width, height, crs, resolution_m,
+            ST_XMin(bbox) AS min_lon, ST_YMin(bbox) AS min_lat,
+            ST_XMax(bbox) AS max_lon, ST_YMax(bbox) AS max_lat,
+            patches_count, captured_at, created_at
+            """;
+
+    private static final RowMapper<ImageRow> MAP = (rs, i) -> new ImageRow(
+            rs.getObject("id", UUID.class),
+            rs.getObject("task_id", UUID.class),
+            rs.getString("filename"),
+            rs.getString("file_path"),
+            rs.getString("preview_path"),
+            rs.getLong("size_bytes"),
+            rs.getInt("width"),
+            rs.getInt("height"),
+            rs.getString("crs"),
+            (Double) rs.getObject("resolution_m"),
+            (Double) rs.getObject("min_lon"),
+            (Double) rs.getObject("min_lat"),
+            (Double) rs.getObject("max_lon"),
+            (Double) rs.getObject("max_lat"),
+            rs.getInt("patches_count"),
+            rs.getString("captured_at"),
+            rs.getObject("created_at", OffsetDateTime.class));
+
+    private final JdbcTemplate jdbc;
+
+    public ImageRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** 写入一行影像元数据；bbox 用 EWKT 文本（SRID=4326;POLYGON(...)）。 */
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NESTED)
+    public void insert(UUID id, UUID taskId, String filename, String filePath, String previewPath,
+                       long sizeBytes, int width, int height, String crs, Double resolutionM,
+                       String bboxWkt, int patchesCount, String capturedAt) {
+        jdbc.update("""
+                        INSERT INTO images (id, task_id, filename, file_path, preview_path, size_bytes,
+                                            width, height, crs, resolution_m, bbox, patches_count, captured_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ST_GeomFromEWKT(?), ?, ?)
+                        """,
+                id, taskId, filename, filePath, previewPath, sizeBytes, width, height, crs,
+                resolutionM, bboxWkt, patchesCount, capturedAt);
+    }
+
+    public List<ImageRow> listByTask(UUID taskId) {
+        return jdbc.query("SELECT " + COLS + " FROM images WHERE task_id = ? ORDER BY created_at", MAP, taskId);
+    }
+
+    public Optional<ImageRow> findById(UUID id) {
+        return jdbc.query("SELECT " + COLS + " FROM images WHERE id = ?", MAP, id).stream().findFirst();
+    }
+
+    public void updatePreviewPath(UUID id, String previewPath) {
+        jdbc.update("UPDATE images SET preview_path = ? WHERE id = ?", previewPath, id);
+    }
+
+    public void delete(UUID id) {
+        jdbc.update("DELETE FROM images WHERE id = ?", id);
+    }
+}

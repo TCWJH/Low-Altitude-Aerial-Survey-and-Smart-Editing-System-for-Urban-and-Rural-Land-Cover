@@ -1,0 +1,129 @@
+name: lailcs
+
+services:
+  db:
+    image: postgis/postgis:15-3.3
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lailcs}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 必须设置}
+      POSTGRES_DB: ${POSTGRES_DB:-lailcs}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lailcs} -d ${POSTGRES_DB:-lailcs}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7.2-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      # 上下文是仓库根：pom 的 <resources> 需要 ../db，Dockerfile 里 COPY db /db
+      context: .
+      dockerfile: backend/Dockerfile
+    image: lailcs-backend:dev
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-lailcs}
+      DB_USER: ${POSTGRES_USER:-lailcs}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?INTERNAL_TOKEN is required}
+      INFERENCE_URL: http://inference:8001
+      BACKEND_INTERNAL_URL: http://backend:8000
+      MODEL_VARIANT: ${MODEL_VARIANT:-pixel}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      CLIP_ENABLED: ${CLIP_ENABLED:-false}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/api/v1/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  worker:
+    image: lailcs-backend:dev
+    pull_policy: never
+    depends_on:
+      backend:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # 用 entrypoint 覆写：镜像 ENTRYPOINT 是 sh -c，command 会被当位置参数吞掉，
+    # 不覆写的话 worker 会退化成再起一个 Web 进程去抢 8000 端口。
+    entrypoint: ["sh", "-c", "exec java $$JAVA_OPTS -jar /app/app.jar --spring.profiles.active=worker"]
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-lailcs}
+      DB_USER: ${POSTGRES_USER:-lailcs}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?INTERNAL_TOKEN is required}
+      INFERENCE_URL: http://inference:8001
+      BACKEND_INTERNAL_URL: http://backend:8000
+      MODEL_VARIANT: ${MODEL_VARIANT:-pixel}
+      # worker 也会实例化 JwtService（校验 token 用），secret 必须与 backend 一致且 ≥32 字节
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      CLIP_ENABLED: ${CLIP_ENABLED:-false}
+      # 同一个仓库里的 server.port 配置在 worker 形态下不生效（不启 Web），这里显式关掉
+      SERVER_PORT: "8000"
+      APP_SEED_ENABLED: "false"
+      APP_AUTO_INIT_DB: "false"
+    volumes:
+      - data:/data
+
+  inference:
+    build:
+      context: ./inference
+    image: lailcs-inference:dev
+    environment:
+      REDIS_HOST: redis
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?INTERNAL_TOKEN is required}
+      MODEL_VARIANT: ${MODEL_VARIANT:-pixel}
+      PIXEL_FOURTH_BAND_NIR: ${PIXEL_FOURTH_BAND_NIR:-false}
+      LAND_COVER_MODEL_PATH: /models/hrnet-w32-loveda.onnx
+      BUILDING_MODEL_PATH: /models/hd-net-whu.onnx
+      # 后端用 snake_case 发 {inference_id, image_path, callback_url}。这里显式设置，
+      # 这样即使镜像里 application.yml 落后于源码（曾经因此 image_path 为 null → 500），
+      # 也能正确反序列化，不用为一个属性重建 14 分钟的镜像。
+      SPRING_JACKSON_PROPERTY_NAMING_STRATEGY: SNAKE_CASE
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - data:/data
+      - ./models:/models:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    image: lailcs-frontend:dev
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  data:

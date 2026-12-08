@@ -1,0 +1,8 @@
+# worker 形态：同一个 jar，不启 Web，只从 Redis 队列取推理批次
+# 启动方式：java -jar app.jar --spring.profiles.active=worker
+spring:
+  main:
+    web-application-type: none
+app:
+  worker:
+    enabled: true

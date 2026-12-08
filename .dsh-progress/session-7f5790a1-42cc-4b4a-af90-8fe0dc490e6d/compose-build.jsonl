@@ -1,0 +1,4 @@
+{"v":1,"task":"compose-build","pct":30,"msg":"构建 Java 后端与推理镜像（Maven 下载依赖中）","at":1796569812834}
+{"v":1,"task":"compose-build","pct":10,"msg":"镜像源改成 maven.aliyun.com，重建 Java 镜像","at":1796569907476}
+{"v":1,"task":"compose-build","pct":55,"msg":"Maven 下载依赖（Spring Boot + GeoTools）","at":1796570322412}
+{"v":1,"task":"compose-build","state":"done","pct":100,"msg":"Java 镜像早已构建成功，lailcs-backend:dev / lailcs-inference:dev 均在","at":1796576463885}

@@ -1,0 +1,3 @@
+{"v":1,"task":"b2-build","pct":50,"msg":"构建队友 Java 后端镜像（容器内 Maven 下载依赖）","at":1796575244213}
+{"v":1,"task":"b2-build","pct":80,"msg":"队友包编译失败：VersionService 调用了 VersionRow 不存在的 getter","at":1796575431408}
+{"v":1,"task":"b2-build","state":"done","pct":100,"msg":"验证结束：队友包能在 JDK17 下编译，但缺 @Primary 导致启动失败","at":1796576463876}

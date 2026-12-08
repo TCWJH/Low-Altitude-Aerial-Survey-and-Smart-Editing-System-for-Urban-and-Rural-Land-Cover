@@ -1,0 +1,2 @@
+{"v":1,"task":"full-test","state":"running","msg":"started: mvn -B test","at":1796577254376}
+{"v":1,"task":"full-test","state":"failed","msg":"cannot run mvn: spawn mvn ENOENT","at":1796577254377}

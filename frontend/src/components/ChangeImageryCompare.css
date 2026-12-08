@@ -1,0 +1,99 @@
+.imagery-compare {
+  display: grid;
+  min-width: 0;
+  gap: .625rem;
+}
+
+.imagery-compare-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--gis-border, #d8e0e7);
+  border-radius: .375rem;
+}
+
+.imagery-compare-frame .imagery-compare-map {
+  z-index: 0;
+  width: 100%;
+  height: clamp(310px, 51vh, 560px);
+}
+
+.imagery-compare-period {
+  position: absolute;
+  top: .75rem;
+  padding: .25rem .5rem;
+  border: 1px solid #fff5;
+  border-radius: .25rem;
+  background: #142b3ee8;
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.imagery-compare-period-before { left: 3.25rem; }
+.imagery-compare-period-after { right: .75rem; }
+
+.imagery-compare-divider {
+  position: absolute;
+  inset: 0 auto 0 var(--compare-split);
+  width: 2px;
+  transform: translateX(-50%);
+  background: #fff;
+  box-shadow: 0 0 0 1px #142b3e86, 0 2px 12px #142b3e88;
+  pointer-events: none;
+}
+
+.imagery-compare-handle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  width: 2.65rem;
+  height: 2.45rem;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fff;
+  border-radius: .5rem;
+  background: #1b4965;
+  color: #fff;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  pointer-events: auto;
+}
+
+.imagery-compare-controls,
+.imagery-compare-slider {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.imagery-compare-controls { flex-wrap: wrap; justify-content: space-between; }
+.imagery-compare-slider { flex: 1 1 14rem; font-size: .75rem; }
+.imagery-compare-slider label { white-space: nowrap; }
+.imagery-compare-range { min-width: 4rem; max-width: 14rem; flex: 1; accent-color: var(--gis-accent, #1b4965); }
+
+.imagery-compare-button {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: .25rem;
+  min-height: 1.85rem;
+  padding: .2rem .5rem;
+  border: 1px solid var(--gis-border-strong, #c4d1dc);
+  border-radius: .25rem;
+  background: var(--gis-surface, #fff);
+  color: var(--gis-ink-secondary, #324d62);
+  font-size: .75rem;
+}
+
+.imagery-compare-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .25rem .75rem;
+  color: var(--gis-ink-secondary, #405668);
+  font-size: .75rem;
+  overflow-wrap: anywhere;
+}

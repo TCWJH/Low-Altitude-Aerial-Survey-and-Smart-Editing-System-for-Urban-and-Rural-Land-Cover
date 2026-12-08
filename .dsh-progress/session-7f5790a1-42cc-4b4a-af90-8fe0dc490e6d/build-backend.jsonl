@@ -1,0 +1,3 @@
+{"v":1,"task":"build-backend","pct":40,"msg":"docker build base: apt 装 GDAL 等系统依赖中（日志 .build-base.log）","at":1796560257737}
+{"v":1,"task":"build-backend","pct":55,"msg":"重建镜像（已切国内镜像源）","at":1796560696560}
+{"v":1,"task":"build-backend","state":"done","pct":100,"msg":"already finished: image lailcs-backend:dev built, pytest 58 passed"}

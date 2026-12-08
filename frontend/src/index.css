@@ -1,0 +1,280 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+@import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --gis-canvas: #F7F8FA;
+    --gis-surface: #FFFFFF;
+    --gis-surface-subtle: #FAFAFB;
+    --gis-border: #E4E7EC;
+    --gis-border-strong: #D0D5DD;
+    --gis-ink: #18181B;
+    --gis-ink-secondary: #52525B;
+    --gis-ink-muted: #71717A;
+    --gis-accent: #1B4965;
+    --gis-accent-hover: #153A50;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    --gis-canvas: #0D1117;
+    --gis-surface: #151B23;
+    --gis-surface-subtle: #1B232E;
+    --gis-border: #26303D;
+    --gis-border-strong: #344152;
+    --gis-ink: #E6EDF3;
+    --gis-ink-secondary: #9BA7B4;
+    --gis-ink-muted: #768390;
+    --gis-accent: #2D6F96;
+    --gis-accent-hover: #3A84B0;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    color: var(--gis-ink);
+    background-color: var(--gis-canvas);
+  }
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Comprehensive Dark Theme Surface & Ink System (high-contrast scientific observatory palette) */
+html.dark .bg-white,
+html.dark .bg-white\/96,
+html.dark .bg-white\/95,
+html.dark .bg-white\/92 {
+  background-color: #151B23 !important;
+}
+
+html.dark .bg-\[\#F7F8FA\],
+html.dark .bg-\[\#F4F6F8\],
+html.dark .bg-\[\#F4F3EF\],
+html.dark .bg-\[\#F4F3EF\]\/90 {
+  background-color: #0D1117 !important;
+}
+
+html.dark .bg-\[\#FAFAFB\],
+html.dark .bg-\[\#F8FAFC\],
+html.dark .bg-\[\#F4F5F7\],
+html.dark .bg-\[\#F1F3F5\],
+html.dark .bg-\[\#E9EEF3\] {
+  background-color: #1B232E !important;
+}
+
+html.dark .hover\:bg-\[\#FAFAFB\]:hover,
+html.dark .hover\:bg-\[\#F8FAFC\]:hover,
+html.dark .hover\:bg-\[\#F7F8FA\]:hover,
+html.dark .hover\:bg-\[\#F4F5F7\]:hover,
+html.dark .hover\:bg-\[\#F4F3EF\]:hover,
+html.dark .hover\:bg-\[\#F1F5F9\]:hover,
+html.dark .hover\:bg-\[\#EDF1F5\]:hover {
+  background-color: #222C3A !important;
+}
+
+html.dark .border-\[\#E4E7EC\],
+html.dark .border-\[\#DCE2E9\],
+html.dark .border-\[\#EDF1F5\],
+html.dark .border-\[\#F1F3F5\],
+html.dark .border-\[\#DCDAD4\],
+html.dark .border-\[\#E7E5DF\],
+html.dark .border-\[\#ECEAE4\],
+html.dark .border-\[\#E2E8F0\] {
+  border-color: #26303D !important;
+}
+
+html.dark .border-\[\#D0D5DD\],
+html.dark .border-\[\#CBD5E1\] {
+  border-color: #344152 !important;
+}
+
+html.dark .divide-\[\#F1F3F5\] > :not(:last-child),
+html.dark .divide-\[\#EDF1F5\] > :not(:last-child),
+html.dark .divide-\[\#ECEAE4\] > :not(:last-child),
+html.dark .divide-\[\#E4E7EC\] > :not(:last-child),
+html.dark .divide-\[\#DCE2E9\] > :not(:last-child),
+html.dark .divide-\[\#F1F5F9\] > :not(:last-child) {
+  border-color: #26303D !important;
+}
+
+html.dark .text-\[\#18181B\],
+html.dark .text-\[\#111827\],
+html.dark .text-\[\#141413\],
+html.dark .text-\[\#3F3F46\],
+html.dark .text-\[\#334155\] {
+  color: #E6EDF3 !important;
+}
+
+html.dark .text-\[\#52525B\],
+html.dark .text-\[\#52514D\],
+html.dark .text-\[\#475569\],
+html.dark .text-\[\#666560\] {
+  color: #9BA7B4 !important;
+}
+
+html.dark .text-\[\#71717A\],
+html.dark .text-\[\#64748B\],
+html.dark .text-\[\#7A7872\],
+html.dark .text-\[\#8C8A83\],
+html.dark .text-\[\#94A3B8\],
+html.dark .text-\[\#9E9B93\] {
+  color: #7D8B99 !important;
+}
+
+html.dark .text-\[\#1B4965\] {
+  color: #6BB4DE !important;
+}
+
+html.dark .bg-\[\#141413\] {
+  background-color: #2D6F96 !important;
+}
+
+html.dark .bg-\[\#1B4965\] {
+  background-color: #25648A !important;
+}
+
+html.dark .hover\:bg-\[\#153A50\]:hover {
+  background-color: #2F79A6 !important;
+}
+
+html.dark .bg-\[\#E2E8F0\] {
+  background-color: #2B3645 !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/70 {
+  background-color: rgba(190, 18, 60, 0.14) !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/70 {
+  background-color: rgba(21, 128, 61, 0.16) !important;
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgba(217, 119, 6, 0.16) !important;
+}
+
+html.dark .border-rose-200,
+html.dark .border-rose-300 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+
+html.dark .border-emerald-200 {
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+html.dark .text-rose-700,
+html.dark .text-rose-800,
+html.dark .text-rose-900 {
+  color: #FDA4AF !important;
+}
+
+html.dark .text-emerald-800,
+html.dark .text-emerald-950 {
+  color: #6EE7B7 !important;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color: #E6EDF3;
+}
+
+html.dark select option {
+  background-color: #151B23;
+  color: #E6EDF3;
+}
+
+/* Leaflet & Geoman precision workbench adjustments */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #E8EDF2;
+  outline: none;
+}
+
+html.dark .leaflet-container {
+  background: #0F141B;
+}
+
+.leaflet-container.gis-cursor-draw {
+  cursor: crosshair !important;
+}
+
+.leaflet-container.gis-cursor-erase {
+  cursor: not-allowed !important;
+}
+
+.leaflet-container.gis-cursor-move {
+  cursor: grab !important;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #475569 !important;
+  padding: 1px 6px !important;
+}
+
+html.dark .leaflet-control-attribution {
+  background: rgba(21, 27, 35, 0.88) !important;
+  color: #9BA7B4 !important;
+}
+
+html.dark .leaflet-control-attribution a {
+  color: #6BB4DE !important;
+}
+
+/* Geoman vertex markers: crisp scientific handles */
+.marker-icon {
+  background-color: #FFFFFF !important;
+  border: 2px solid #0E5A8A !important;
+  border-radius: 2px !important;
+  width: 10px !important;
+  height: 10px !important;
+  margin-left: -5px !important;
+  margin-top: -5px !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+}
+
+.marker-icon-middle {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+  border: 1.5px solid #0E5A8A !important;
+  border-radius: 9999px !important;
+  opacity: 0.85 !important;
+}
+
+/* Custom subtle scrollbars for inspector panels */
+.gis-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.gis-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gis-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 3px;
+}
+
+html.dark .gis-scroll::-webkit-scrollbar-thumb {
+  background: #344152;
+}
+
+.gis-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}

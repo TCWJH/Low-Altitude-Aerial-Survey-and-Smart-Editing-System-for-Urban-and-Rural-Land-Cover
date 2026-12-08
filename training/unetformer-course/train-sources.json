@@ -1,0 +1,1442 @@
+[
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1680",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1680.png",
+      "file": "train/Urban/1680-image.png",
+      "bytes": 1366291,
+      "sha256": "f6417ab52309b789073c1bc87b0446c1aabecfd5c1b025ba783d3a1497cbc11e"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1680.png",
+      "file": "train/Urban/1680-mask.png",
+      "bytes": 6569,
+      "sha256": "0ca4494006a31dd3736a6e6b20f01431c27279b0a350c8341bc6fbf206c00760"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "894",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/894.png",
+      "file": "train/Rural/894-image.png",
+      "bytes": 1332831,
+      "sha256": "5b1c8ba30c1d8c1be93f50c2c4733e3f6fead0265a15bdf42f87df6912459071"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/894.png",
+      "file": "train/Rural/894-mask.png",
+      "bytes": 10774,
+      "sha256": "7ad734782126d1b471de091ede32540fd1a88bed05cd66028e39d074d9afb03e"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1843",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1843.png",
+      "file": "train/Urban/1843-image.png",
+      "bytes": 1421452,
+      "sha256": "f91769f04e804185b58e7c14a36e64cab502d8dd5f86e9a480c2bf5a0bb0c6c6"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1843.png",
+      "file": "train/Urban/1843-mask.png",
+      "bytes": 21221,
+      "sha256": "4ab413be821b0308a8dbe0c7eb9cdc8bb69b0016c15810f561454dc974369374"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "369",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/369.png",
+      "file": "train/Rural/369-image.png",
+      "bytes": 1908142,
+      "sha256": "a7a35652be8849d1e65766a07007920df8f1c0b8876af6b465ef0f9462ae3334"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/369.png",
+      "file": "train/Rural/369-mask.png",
+      "bytes": 13660,
+      "sha256": "054b03a851362f0b7e7e1fd172a5027cc191c7594ea0a4fe693bea804b365ed2"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2247",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2247.png",
+      "file": "train/Urban/2247-image.png",
+      "bytes": 1920769,
+      "sha256": "4c81c3c7329d7adada637ef64e6a723b0ec7f6c442549e54d0d2458f1cac3eab"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2247.png",
+      "file": "train/Urban/2247-mask.png",
+      "bytes": 14175,
+      "sha256": "acfc149b940867cb1daeece817197cb9fbcc5e1284bd1c4a9e16a277d63833f4"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1274",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1274.png",
+      "file": "train/Rural/1274-image.png",
+      "bytes": 2189145,
+      "sha256": "45bf0b4b5f2e6d11383bb4b7e584fb30e9cedc2203e84edd6bbf6e80fc6fcde3"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1274.png",
+      "file": "train/Rural/1274-mask.png",
+      "bytes": 10233,
+      "sha256": "b865c7fca62e7cd6b294024856c7566211756b8b6fee3ebb7e120caf85aaac90"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2150",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2150.png",
+      "file": "train/Urban/2150-image.png",
+      "bytes": 1255882,
+      "sha256": "c2d3716c661b5cf30180c72c829d09d938a4fe65079464fa8e26bfe65c1032fb"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2150.png",
+      "file": "train/Urban/2150-mask.png",
+      "bytes": 10393,
+      "sha256": "c8bb71044231c9d80e1afa251bbbb82ca555d55fff5f975578312837b1c3cc8a"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "139",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/139.png",
+      "file": "train/Rural/139-image.png",
+      "bytes": 1376015,
+      "sha256": "bc028a4c4c385e9c186758f11b801b82448d91fc7ef0f2f7da0c78105c59bede"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/139.png",
+      "file": "train/Rural/139-mask.png",
+      "bytes": 4177,
+      "sha256": "a94d5fdfecc7a14c66e7e7c9ea62569bcd875ea6fe19dac6265f864d9cfc81b8"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2139",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2139.png",
+      "file": "train/Urban/2139-image.png",
+      "bytes": 1286703,
+      "sha256": "da02680f35ee30665cf868540820de32472e3e6dd7c222116807c38839958696"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2139.png",
+      "file": "train/Urban/2139-mask.png",
+      "bytes": 9034,
+      "sha256": "ec84ef94a13af3097a360b8be5906b288a6e22c24777e11521b0712ee0916649"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "164",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/164.png",
+      "file": "train/Rural/164-image.png",
+      "bytes": 979775,
+      "sha256": "ec35906cc939df1fbee35211cc504267c3fa15ce5f21958aa1c5178094cfc349"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/164.png",
+      "file": "train/Rural/164-mask.png",
+      "bytes": 4761,
+      "sha256": "35859bb91ea991c0dfe8562b649d99e26bb0c2b561f6ad870d847f9a5b07bfe5"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2362",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2362.png",
+      "file": "train/Urban/2362-image.png",
+      "bytes": 1611825,
+      "sha256": "915ab8da85f757354d4f2c1b83accb7075c37959b947c2a25bf9374ce08b8660"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2362.png",
+      "file": "train/Urban/2362-mask.png",
+      "bytes": 4839,
+      "sha256": "b44663918cb9f6ce38d40d62fe9abe839f1f0f103954b83ead6cadacf694a355"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "377",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/377.png",
+      "file": "train/Rural/377-image.png",
+      "bytes": 1670301,
+      "sha256": "dd890e91bebebe0672ac558dc4f017efc4feb83c594b458030e893f08e1d5313"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/377.png",
+      "file": "train/Rural/377-mask.png",
+      "bytes": 9309,
+      "sha256": "77987a47f425acb1c11a028faa2c37c22e13b8bbe415d8544506bb51ca3e59fc"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1380",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1380.png",
+      "file": "train/Urban/1380-image.png",
+      "bytes": 1356136,
+      "sha256": "719b2cb2a867a516eaf6506bf364891c1eb04e7e62667a0b338d70a47b33d3c4"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1380.png",
+      "file": "train/Urban/1380-mask.png",
+      "bytes": 6549,
+      "sha256": "1c462c7abe9460ca686cc4232bb34b4a7554b13b27b3ba0140f8bf85da15911e"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "46",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/46.png",
+      "file": "train/Rural/46-image.png",
+      "bytes": 1179843,
+      "sha256": "e901bd5acd88e05142b39988724abe21007d3e79b26da124982c512292c820c8"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/46.png",
+      "file": "train/Rural/46-mask.png",
+      "bytes": 10378,
+      "sha256": "ca7cb7ac8989ca5efc05410df6ce2bd262dea0383b53a800ecc9de440b2bb8de"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2100",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2100.png",
+      "file": "train/Urban/2100-image.png",
+      "bytes": 1353934,
+      "sha256": "f3f39536ce74c577816dd7d328d06a7db80df5056a7fbe08529a3c594c971372"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2100.png",
+      "file": "train/Urban/2100-mask.png",
+      "bytes": 4839,
+      "sha256": "7f62ce3096e5d64210225faf09552e4e560cd03f5b11da286bbd5e96feae52ea"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1225",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1225.png",
+      "file": "train/Rural/1225-image.png",
+      "bytes": 1901015,
+      "sha256": "9ba8bdc6663e656190fd73475f23984cb5d71909f634edff91313ed4768d5aaa"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1225.png",
+      "file": "train/Rural/1225-mask.png",
+      "bytes": 20642,
+      "sha256": "ebdef91255b16885300f534d31ed131a9783d9fa38dd94e4b9e93ddeb6f772a3"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2410",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2410.png",
+      "file": "train/Urban/2410-image.png",
+      "bytes": 1097099,
+      "sha256": "54c9a1fb6354a0a357674cb4702d261c8abb862dd7ba34a886ba5fe130ee7307"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2410.png",
+      "file": "train/Urban/2410-mask.png",
+      "bytes": 7095,
+      "sha256": "7e9fff8d86b8173effa2f7006f2b7749af7c95773c45c756d236bee2b11fcfd6"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1302",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1302.png",
+      "file": "train/Rural/1302-image.png",
+      "bytes": 1911950,
+      "sha256": "71abaae7a709960f35d29c4e746426254f7f06305099623f5a7ba0e9ec4a182d"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1302.png",
+      "file": "train/Rural/1302-mask.png",
+      "bytes": 8381,
+      "sha256": "77da2c7d04a4c3761824ba285f3001926b865573fd0fa8917eff6631477d1a75"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1825",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1825.png",
+      "file": "train/Urban/1825-image.png",
+      "bytes": 1398558,
+      "sha256": "5fa442e55bdecf20a2b2fc3cd8e4015e09ed0058a54e8907c276d423f474196a"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1825.png",
+      "file": "train/Urban/1825-mask.png",
+      "bytes": 5403,
+      "sha256": "3cc4381a37920b49ef409bf633215e8da54c587c538c70de37c84b157e34827a"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1304",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1304.png",
+      "file": "train/Rural/1304-image.png",
+      "bytes": 1911524,
+      "sha256": "04586f3b545373eb6cc08b0b9abe91c00ff2002aa6bd4f260ea0dc3a8103af52"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1304.png",
+      "file": "train/Rural/1304-mask.png",
+      "bytes": 16467,
+      "sha256": "26fd59192f7423b0fd51bac36d93e633abb41cdfbe958001721e90d571174ca7"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2415",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2415.png",
+      "file": "train/Urban/2415-image.png",
+      "bytes": 1584062,
+      "sha256": "85ba9b974fbfad9bc4897732aa8ea891a220d941d4ae22f23b173527f39fd591"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2415.png",
+      "file": "train/Urban/2415-mask.png",
+      "bytes": 9788,
+      "sha256": "59a32d7c24c88cbb9a40705f1c0923fb71d122f3aa06c7accb15e09bcfc1e552"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "458",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/458.png",
+      "file": "train/Rural/458-image.png",
+      "bytes": 1741011,
+      "sha256": "69195140a19b80f962fe1660b68fbbbaea355d621af2dd8f8988ac9b005d6b02"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/458.png",
+      "file": "train/Rural/458-mask.png",
+      "bytes": 9534,
+      "sha256": "64bf75b6b5f15f5ed2b71d36e08475c1a6346196a02e64d602f7589d04c5028b"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1451",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1451.png",
+      "file": "train/Urban/1451-image.png",
+      "bytes": 1272263,
+      "sha256": "cc5bef78867852540fd2deeb559c445adf14b2853fe58fb135f9e74f435d873f"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1451.png",
+      "file": "train/Urban/1451-mask.png",
+      "bytes": 13169,
+      "sha256": "8da6bc860a2f7d3734d390460ace8240669304469ad7474ce69ed12d3059b506"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "969",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/969.png",
+      "file": "train/Rural/969-image.png",
+      "bytes": 1891555,
+      "sha256": "57d8e3872afdda6d8f1d4800dc0fae05c2f4601904a7b2407a0223489ecd5f2d"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/969.png",
+      "file": "train/Rural/969-mask.png",
+      "bytes": 10953,
+      "sha256": "57b533c7977e58fc7f72cc7b9193aa61a9a5b33017adc6e8513b8c6897348d22"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1788",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1788.png",
+      "file": "train/Urban/1788-image.png",
+      "bytes": 1614494,
+      "sha256": "423a3905e429a0274a111864aa4f6f67dfa5f98581aa7987372ef22966e85f83"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1788.png",
+      "file": "train/Urban/1788-mask.png",
+      "bytes": 10034,
+      "sha256": "c8af43c79fcc1834c0b708bbe2bd6cb053fb3d605ba77e379d8cd737cfc17161"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "692",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/692.png",
+      "file": "train/Rural/692-image.png",
+      "bytes": 1912813,
+      "sha256": "a7892d83af99f889c7088323fbd38154b11b45ddb6f6557c04e2a75aae37de04"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/692.png",
+      "file": "train/Rural/692-mask.png",
+      "bytes": 10882,
+      "sha256": "f0d1f5605d5799ca29a923c95ccbc43479fad1ee7638472bdc196c0402cc283a"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1554",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1554.png",
+      "file": "train/Urban/1554-image.png",
+      "bytes": 1506608,
+      "sha256": "b8b0866b68b23c45ba4bfe88f9a680fd2473d8ae8461f2d698bd4518cb50d1eb"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1554.png",
+      "file": "train/Urban/1554-mask.png",
+      "bytes": 5621,
+      "sha256": "bc737a10aa5961b6e5165f23a6ff9a799701a20d667d179462478dc9443f4457"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1037",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1037.png",
+      "file": "train/Rural/1037-image.png",
+      "bytes": 1246424,
+      "sha256": "68a9de30a6400fe2739ab8e929f410d57be21e002b3cd2f28372a1b40ae88ae3"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1037.png",
+      "file": "train/Rural/1037-mask.png",
+      "bytes": 8524,
+      "sha256": "9833bf42c8778a56870ca6141204d4b7caef66951238c7f9dd3f6a5607a29938"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2227",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2227.png",
+      "file": "train/Urban/2227-image.png",
+      "bytes": 1626025,
+      "sha256": "5b2f17630b302fe8194071055ebeb06c849455135aa697992e2ddb0e947c622b"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2227.png",
+      "file": "train/Urban/2227-mask.png",
+      "bytes": 9812,
+      "sha256": "1e3a90a20f59ea60971864530f4ca6fbfa87a28c4879b413a83be343762187d3"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "800",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/800.png",
+      "file": "train/Rural/800-image.png",
+      "bytes": 1824117,
+      "sha256": "09324fddbdec3b41cfcbb5afad099245e46c384e3ed1ccf82c5f6272f9e59d2e"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/800.png",
+      "file": "train/Rural/800-mask.png",
+      "bytes": 12414,
+      "sha256": "c96eeb683844f9ecb6d8accf70915522b111df1cd89c129f873ec55426f7b983"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2288",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2288.png",
+      "file": "train/Urban/2288-image.png",
+      "bytes": 1633171,
+      "sha256": "0dfcaa68f9d7a82a236bc5cecd4be5359a35542f75c4d588f6f81f4409eff207"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2288.png",
+      "file": "train/Urban/2288-mask.png",
+      "bytes": 14949,
+      "sha256": "cb7f16f00f255a3c0f65d1feac2d41cbf206ddfd992e95d09061f260d7b386e0"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "511",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/511.png",
+      "file": "train/Rural/511-image.png",
+      "bytes": 1240968,
+      "sha256": "ac6a91def5f278073bfc618b671310047ebcca3639badf90643712c749f94f91"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/511.png",
+      "file": "train/Rural/511-mask.png",
+      "bytes": 11380,
+      "sha256": "c2deb6a437af00f6b5e2e97acafda4ea93cecc752c10fb3ebc5a83f43fcc41d7"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1663",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1663.png",
+      "file": "train/Urban/1663-image.png",
+      "bytes": 1623922,
+      "sha256": "3cbdc66856984f4fe48398543285a9f9ca9230e30c7c1a9274dd954636ed4782"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1663.png",
+      "file": "train/Urban/1663-mask.png",
+      "bytes": 12165,
+      "sha256": "07c18ccb2609bfc3b6fe062fe7732cdfa571fa6b03b210fd1c02f273c986391d"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "328",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/328.png",
+      "file": "train/Rural/328-image.png",
+      "bytes": 1899090,
+      "sha256": "b15c8fae7ef1f1a662aab79715db02d53c2c818c695b89645e18b35f5e486758"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/328.png",
+      "file": "train/Rural/328-mask.png",
+      "bytes": 14417,
+      "sha256": "aa065a3a3746983fe6f15a2855ab9d7d2c683b73126e196492e081ff1980c58f"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1542",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1542.png",
+      "file": "train/Urban/1542-image.png",
+      "bytes": 1436032,
+      "sha256": "3b54c9f6f06c127d65b7347e227f443b84b3fa84baa3fc2813c63a09183b84be"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1542.png",
+      "file": "train/Urban/1542-mask.png",
+      "bytes": 4170,
+      "sha256": "058ce07882f92173e2dcfc84dab08981a25ba02da8ff58034265182119ab56a3"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1210",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1210.png",
+      "file": "train/Rural/1210-image.png",
+      "bytes": 1789208,
+      "sha256": "8f1ad23b128e1b1e6dec0eab2a26dcebd66f7dde4704ef91e5b70772c04da4b8"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1210.png",
+      "file": "train/Rural/1210-mask.png",
+      "bytes": 9370,
+      "sha256": "c977438abf6a9c37dab1fb050b76a1abec37a357dc07bc45d2ef4b7f5f8df0a4"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2444",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2444.png",
+      "file": "train/Urban/2444-image.png",
+      "bytes": 1542510,
+      "sha256": "0682216efcc5e5898622fb57603d6132e15df3509a4fe832d9e7ee92e9d299a4"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2444.png",
+      "file": "train/Urban/2444-mask.png",
+      "bytes": 2881,
+      "sha256": "956cc45af6fd7eabd1ff5c888a65b66fe1017c75923da02960c2546378f7a77e"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1236",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1236.png",
+      "file": "train/Rural/1236-image.png",
+      "bytes": 1742359,
+      "sha256": "158fc312aa659d93b65f89d3f4c93e2eb9e493e110f17507757e8c7434e51ff4"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1236.png",
+      "file": "train/Rural/1236-mask.png",
+      "bytes": 6050,
+      "sha256": "6a8aeb108bf918e3b216d74d34ef9714394cee0110815557cfda46cb06ff5ec1"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2174",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2174.png",
+      "file": "train/Urban/2174-image.png",
+      "bytes": 871066,
+      "sha256": "1e26d39a11e737dd379693842a814ba744e942bb9c85b19f223d183e1b0cc5e1"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2174.png",
+      "file": "train/Urban/2174-mask.png",
+      "bytes": 10449,
+      "sha256": "7d44b116fdc460741532b180f2adfceebc4fec01edb3cd2d4abd54d8cc62ac22"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "712",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/712.png",
+      "file": "train/Rural/712-image.png",
+      "bytes": 1817257,
+      "sha256": "ab7c856ba970a418b82985df3cab2f8765f23ab9ff6ae8ae94dcc4d40844f9dd"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/712.png",
+      "file": "train/Rural/712-mask.png",
+      "bytes": 7100,
+      "sha256": "3d85377377490f2093a05d7b9455625c03cd5487f72757c6dba4010d6cf529b9"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1671",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1671.png",
+      "file": "train/Urban/1671-image.png",
+      "bytes": 962381,
+      "sha256": "c1c5afafa4c30bab89ef9dc54dc05d32695ef75aa3acacb839460be48710a3f9"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1671.png",
+      "file": "train/Urban/1671-mask.png",
+      "bytes": 9992,
+      "sha256": "4ffa9472dcef6c4bbb0ff0b7f68f5c691cf33b1828799121c90e95b88198ecbe"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "575",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/575.png",
+      "file": "train/Rural/575-image.png",
+      "bytes": 1919299,
+      "sha256": "f6229825e22627359f03267e2265c9f1f3d165ff811dbf19f14fe0ff6db85baa"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/575.png",
+      "file": "train/Rural/575-mask.png",
+      "bytes": 15150,
+      "sha256": "027e4bfe0ee0755059e8520078f580a670576a8d228e648b6b35ab93f97d471e"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1937",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1937.png",
+      "file": "train/Urban/1937-image.png",
+      "bytes": 1845497,
+      "sha256": "ca519d745143674db81a066b2417f40a04e859d2c77aa489579edbb2e1b55e8e"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1937.png",
+      "file": "train/Urban/1937-mask.png",
+      "bytes": 12493,
+      "sha256": "ec20217f0e18d03e63d6ced7b4c898e24706eaa802bce407ac4a703971f92dd0"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1139",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1139.png",
+      "file": "train/Rural/1139-image.png",
+      "bytes": 1179875,
+      "sha256": "b9a3aaa60294976d2d8042255f8d92d229404f0110fda2622ab3ce29917a4241"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1139.png",
+      "file": "train/Rural/1139-mask.png",
+      "bytes": 10795,
+      "sha256": "8d2d1d17a838d9a8d7cca740ecca5094542fdf49ac485978148200720587d21d"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1763",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1763.png",
+      "file": "train/Urban/1763-image.png",
+      "bytes": 1138363,
+      "sha256": "0978e3a068e0f652a657d86624c1fa7a82663ec9001726edaa2f79fc597b8ff8"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1763.png",
+      "file": "train/Urban/1763-mask.png",
+      "bytes": 6510,
+      "sha256": "ad264c1f46feb33833fd26de7a2e8955e161a3aad368e4d72c5db47e7a1c7ead"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "151",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/151.png",
+      "file": "train/Rural/151-image.png",
+      "bytes": 1153039,
+      "sha256": "d987628c3fb6351a1e097f8b73130ff31d8ff58ce38707476eff05ad42634af5"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/151.png",
+      "file": "train/Rural/151-mask.png",
+      "bytes": 4531,
+      "sha256": "df6817d042aa46b728454cc7c04cf0850d185fd7b712ec9c0e4556e553b58bf3"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2429",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2429.png",
+      "file": "train/Urban/2429-image.png",
+      "bytes": 1905568,
+      "sha256": "5c06ce9c4428204a9166886aa969c6b509180d1ef697b7dbe0627c335ce54f28"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2429.png",
+      "file": "train/Urban/2429-mask.png",
+      "bytes": 13943,
+      "sha256": "44d1ea1b36187de69ed97b5deb55907c35ef2d2ab477897cfffa391bd9785771"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "4",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/4.png",
+      "file": "train/Rural/4-image.png",
+      "bytes": 1743746,
+      "sha256": "44b3f6cfe1ef3eb5536b6a77b32f504f9159bc62bb72c55f529b30a468a472d9"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/4.png",
+      "file": "train/Rural/4-mask.png",
+      "bytes": 6192,
+      "sha256": "c2167a2215f5858bfb6b8804d26ba5890b81a0b1a7b45c2ee34460b5469fb135"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2251",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2251.png",
+      "file": "train/Urban/2251-image.png",
+      "bytes": 1525902,
+      "sha256": "3ccf87b05b45d246cfa7919d852561e3b7aa4f145e659a3a0e9bde9b3d2a6760"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2251.png",
+      "file": "train/Urban/2251-mask.png",
+      "bytes": 8688,
+      "sha256": "9e3720136d564137089f842a14a6d90dbc9674e5f966b6c56409eb9024daf70d"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "499",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/499.png",
+      "file": "train/Rural/499-image.png",
+      "bytes": 1909941,
+      "sha256": "4b6ba2e152401414ab4be603da383b48fdc2a2415d30401fcecd965a1c775e7e"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/499.png",
+      "file": "train/Rural/499-mask.png",
+      "bytes": 22771,
+      "sha256": "79c0289759080b91fe26b267bafa0b6bcc42f318cb5898e567ff8a7cdce1ea4d"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1529",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1529.png",
+      "file": "train/Urban/1529-image.png",
+      "bytes": 1312307,
+      "sha256": "84f8d660d29c565da275c8706ab3cd4989c2b6745f62fb096786103553eaa431"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1529.png",
+      "file": "train/Urban/1529-mask.png",
+      "bytes": 8853,
+      "sha256": "ea8bb8a3da178bc11e702fada1e872e0cb05d552bdcca378a4a713c25cfa59ca"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "244",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/244.png",
+      "file": "train/Rural/244-image.png",
+      "bytes": 1941052,
+      "sha256": "4c3461d05caf250b0ecd7e98c162ed033ac4ad24b4138e32592148f5b8509436"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/244.png",
+      "file": "train/Rural/244-mask.png",
+      "bytes": 17086,
+      "sha256": "65f7fbfddff1ba0c1cf0c5fea999beedbaf7667cd0c4aa77f5a32f852db45588"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2021",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2021.png",
+      "file": "train/Urban/2021-image.png",
+      "bytes": 1659201,
+      "sha256": "325e8fb68cfe0ad1dd39f000f988c7e48d45f2c1690f4679b417b65f04e97a4d"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2021.png",
+      "file": "train/Urban/2021-mask.png",
+      "bytes": 5433,
+      "sha256": "83d832b749e379288ebfc7357a5c3c22616cc4d5ccf9e1d720e0a6dbf028019b"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "878",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/878.png",
+      "file": "train/Rural/878-image.png",
+      "bytes": 1135050,
+      "sha256": "c36f51e0e03990ea51f4654c2a38dee52b74ef0adc260cd57ea369e9928ce6f6"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/878.png",
+      "file": "train/Rural/878-mask.png",
+      "bytes": 5088,
+      "sha256": "1923fc114a043bd484ff7c3c06c202395c47175300685a51855c449997a67a9d"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1627",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1627.png",
+      "file": "train/Urban/1627-image.png",
+      "bytes": 1615652,
+      "sha256": "b31381699077a28465fd2d536dd2391bcc49596e9007d23487fd22eb3056fd89"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1627.png",
+      "file": "train/Urban/1627-mask.png",
+      "bytes": 6975,
+      "sha256": "142cf55d5728992b5ac63186534fcb56601d1207f936f3c18e0b681bb17fda09"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "676",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/676.png",
+      "file": "train/Rural/676-image.png",
+      "bytes": 2024236,
+      "sha256": "cb79aa115f4de3bc26a72cb6c6c21162817d63338410e47babfb3bb609e06359"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/676.png",
+      "file": "train/Rural/676-mask.png",
+      "bytes": 2802,
+      "sha256": "e5b920256bd384cb4d043a16eda19f3dee01d39b0491f4ecf7c3e944ce2e0328"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2398",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2398.png",
+      "file": "train/Urban/2398-image.png",
+      "bytes": 1749906,
+      "sha256": "a9528cb7458be6e89a2122bdb737e561ac8d420a981e2f397ac0dc35ca9dc0da"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2398.png",
+      "file": "train/Urban/2398-mask.png",
+      "bytes": 9356,
+      "sha256": "aeadd3924294091d32f474634609671745a9c677a5091528042000528c7b8a2c"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "851",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/851.png",
+      "file": "train/Rural/851-image.png",
+      "bytes": 1904098,
+      "sha256": "84f634586eed5a612667e9af609f6779262f2c8a74f3056b0c42730865ddeef7"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/851.png",
+      "file": "train/Rural/851-mask.png",
+      "bytes": 17270,
+      "sha256": "757bf94753c3e11e5bc1f664078ce6a090d5df11b4ef539375fe5ab179949a60"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1585",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1585.png",
+      "file": "train/Urban/1585-image.png",
+      "bytes": 1770335,
+      "sha256": "c81022afaf7fda2866b6e76af087bb26993a068c4ccc5bfe0acd9a100c3d9639"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1585.png",
+      "file": "train/Urban/1585-mask.png",
+      "bytes": 7904,
+      "sha256": "a2f4785c8ee4a2d8f26b3f5ed2ab56e0db017547eaab8c6e84cc6d1fa139b8c7"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1192",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1192.png",
+      "file": "train/Rural/1192-image.png",
+      "bytes": 1767958,
+      "sha256": "8b3a8df464e1180d77dce8f25250d6e574cb56fbfec31b642fe0fab88baa0fd5"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1192.png",
+      "file": "train/Rural/1192-mask.png",
+      "bytes": 14047,
+      "sha256": "4725038fa8ed3165fe3c79fe6916198bb0c616251c94459279d896d57263b319"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1434",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1434.png",
+      "file": "train/Urban/1434-image.png",
+      "bytes": 1770014,
+      "sha256": "f80848f0ba2ebcc6f3b4ec9e0679eb2e8b361dd9c01bd605c2eef443c1238879"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1434.png",
+      "file": "train/Urban/1434-mask.png",
+      "bytes": 9534,
+      "sha256": "e82b0de3b933821994f2b9bfd0ecc5e7322a4f758b04947e07406b8d0537679e"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "501",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/501.png",
+      "file": "train/Rural/501-image.png",
+      "bytes": 1863404,
+      "sha256": "76b4bcefd0aab06cffacd7fa0718c7be680fdae03a26c28623aab61b12d533fc"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/501.png",
+      "file": "train/Rural/501-mask.png",
+      "bytes": 14664,
+      "sha256": "f6c9480b8248d952fd8b46deab5fce6bbd0d43f27081723b6271c014bb0eceb2"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1983",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1983.png",
+      "file": "train/Urban/1983-image.png",
+      "bytes": 1574682,
+      "sha256": "5ea5d34b0bc8573957ee56f2284aa3a78edee8cdc1125949fe2799420ef93d04"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1983.png",
+      "file": "train/Urban/1983-mask.png",
+      "bytes": 11151,
+      "sha256": "808af3ed7327aa09b192b765ccfae2583b1ed4fe86bb26426184304980ad12cf"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1065",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1065.png",
+      "file": "train/Rural/1065-image.png",
+      "bytes": 1741355,
+      "sha256": "dbcae0b599a876a239ee499f1943c5110184cdc7031fb1fa8ec1d4c7c28f9d45"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1065.png",
+      "file": "train/Rural/1065-mask.png",
+      "bytes": 9467,
+      "sha256": "b8e9a3faad301ce912d290c3aa8405fafd87930b86f0b7e8be960f5d27f9172b"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1470",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1470.png",
+      "file": "train/Urban/1470-image.png",
+      "bytes": 1644202,
+      "sha256": "d624ef44ee858b5bf2d0a3214b312eab611d7431ef2cdebf37c562f00c7fea5a"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1470.png",
+      "file": "train/Urban/1470-mask.png",
+      "bytes": 6996,
+      "sha256": "1c0d46d2216752f6b4aa2809cebe9b0ece199eeb8ae0c96ff146c420e3ce2139"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "646",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/646.png",
+      "file": "train/Rural/646-image.png",
+      "bytes": 1782710,
+      "sha256": "14de58a5780bc0c6a774471a86ba8d178f3e2921eaac25436cdf87480603eef1"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/646.png",
+      "file": "train/Rural/646-mask.png",
+      "bytes": 9003,
+      "sha256": "f6a7e60f4c801605ad80a52e818a9d7f0518c2643aa7bfb6c1923d917f1e23dc"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2049",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2049.png",
+      "file": "train/Urban/2049-image.png",
+      "bytes": 1778016,
+      "sha256": "e6435797167240389c76430dc2eb6084bfcf906db91218e823307d412a69e3b3"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2049.png",
+      "file": "train/Urban/2049-mask.png",
+      "bytes": 17899,
+      "sha256": "6b5c4f7fedf8f30be2de5ab38374c711535001706da859026e34571f6a17faad"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1233",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1233.png",
+      "file": "train/Rural/1233-image.png",
+      "bytes": 1824144,
+      "sha256": "c6406506ea51e1e3edaef01b64fcd2a3eeb9a988c2a9b5151f3af50009803b7d"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1233.png",
+      "file": "train/Rural/1233-mask.png",
+      "bytes": 11514,
+      "sha256": "28fb1b2ef6daeaf51bb0c62cfaf02a592c5cdf69858c52402a9543fe0c36ff69"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2325",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2325.png",
+      "file": "train/Urban/2325-image.png",
+      "bytes": 1729756,
+      "sha256": "a86c9d5741380efebb61c07e34aaba5e6860d8ab7ac5ac6c0183b49372ffd413"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2325.png",
+      "file": "train/Urban/2325-mask.png",
+      "bytes": 14460,
+      "sha256": "f6fd1b2d865b18610a3c2db2bb80c4f1292feb2bf97cf35cf8479c432dfac446"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "705",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/705.png",
+      "file": "train/Rural/705-image.png",
+      "bytes": 1294886,
+      "sha256": "3806062eb367a87ee30efed34996b539193a742de171cad8904d17d3e473ef3d"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/705.png",
+      "file": "train/Rural/705-mask.png",
+      "bytes": 4073,
+      "sha256": "97773e3ed91c8fe8f853c8ac5811d6e689fceb7362e0c3f0be8d65c7d703e774"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2341",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2341.png",
+      "file": "train/Urban/2341-image.png",
+      "bytes": 1726161,
+      "sha256": "ad66215631c5f46faae5396c057f51755700a8af31aa99939901ae9508fb2afa"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2341.png",
+      "file": "train/Urban/2341-mask.png",
+      "bytes": 8589,
+      "sha256": "ef41431dfba54b43ec079a2a6bd1b76c2312891255ac4f62fa0c4f5ca2add3de"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1140",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1140.png",
+      "file": "train/Rural/1140-image.png",
+      "bytes": 1626014,
+      "sha256": "4ce87bf1a78f7ed00ce62f32ab42fa3aa164d205938f143f60879eba6ef27761"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1140.png",
+      "file": "train/Rural/1140-mask.png",
+      "bytes": 13402,
+      "sha256": "89e730852aaff3d0f7c4d7a2d2afbb7ce5b4236349bd84788accf67d96637d82"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2519",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2519.png",
+      "file": "train/Urban/2519-image.png",
+      "bytes": 1375414,
+      "sha256": "7f4e565b60d82bf4a8b6d3cc369ce86e6361d0ec2987ad90586d9e6379ee3756"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2519.png",
+      "file": "train/Urban/2519-mask.png",
+      "bytes": 21308,
+      "sha256": "b35b267bbc26e436a239a7cb77da3f12286fb690b05cca4282bd016983908313"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1245",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1245.png",
+      "file": "train/Rural/1245-image.png",
+      "bytes": 1924970,
+      "sha256": "884e6eceb7c9922d7b895100dc5b448b9bb0cf499529707623a4120023d34e0a"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1245.png",
+      "file": "train/Rural/1245-mask.png",
+      "bytes": 11209,
+      "sha256": "a738f98e06ac55852901d369359c12d43f72185f9224075d207795d5a5a0f01e"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "1709",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/1709.png",
+      "file": "train/Urban/1709-image.png",
+      "bytes": 1688429,
+      "sha256": "54b1cc1fa3b70f08cc990458bb0cc60561b7d7434e37f31b3b5ea14e4d128e39"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/1709.png",
+      "file": "train/Urban/1709-mask.png",
+      "bytes": 10980,
+      "sha256": "59606481a92ec92eeb424c6955894378e27af49d754ac7f5fe55146912610ab9"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "1089",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/1089.png",
+      "file": "train/Rural/1089-image.png",
+      "bytes": 1325129,
+      "sha256": "af618f1eb3e84eb7813d60a24ace4d76df131934e97a8df7ac3dd64eede9c841"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/1089.png",
+      "file": "train/Rural/1089-mask.png",
+      "bytes": 12144,
+      "sha256": "55eddc09f2d19bc6866aa090e1c35f20859649b0436fdbd30baf5d124749609a"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2234",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2234.png",
+      "file": "train/Urban/2234-image.png",
+      "bytes": 1767145,
+      "sha256": "84a7933e08990abe8665d3bb71bf13771ff7416f45527f7ff286f46e82447b34"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2234.png",
+      "file": "train/Urban/2234-mask.png",
+      "bytes": 13776,
+      "sha256": "6a6f986919fcf970d76d0afca63622a43688da0f72447f01f346cce753c76a1c"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "204",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/204.png",
+      "file": "train/Rural/204-image.png",
+      "bytes": 1883945,
+      "sha256": "8e2df689a69b1fb344510ea82786842fe1a33e599416d0bea4c3f9e4a7e839fa"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/204.png",
+      "file": "train/Rural/204-mask.png",
+      "bytes": 12505,
+      "sha256": "f8c386c99fe1b8dfc4e0586fbb9071bef558cc39289f25d6de73b210707e9d2c"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Urban",
+    "tile": "2467",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Urban/images_png/2467.png",
+      "file": "train/Urban/2467-image.png",
+      "bytes": 1324442,
+      "sha256": "7e913b29f4187f9ba008c8644d2d915c42e6627a521fdd2d74bf5808e5ae341b"
+    },
+    "mask": {
+      "entry": "Train/Urban/masks_png/2467.png",
+      "file": "train/Urban/2467-mask.png",
+      "bytes": 4322,
+      "sha256": "ef45c16773dbe8e3f750e524af42d0a31c941d0426a568ae04c2427addceafe1"
+    }
+  },
+  {
+    "split": "train",
+    "scene": "Rural",
+    "tile": "15",
+    "source": "https://zenodo.org/records/5706578/files/Train.zip?download=1",
+    "image": {
+      "entry": "Train/Rural/images_png/15.png",
+      "file": "train/Rural/15-image.png",
+      "bytes": 2020288,
+      "sha256": "198b50b546fe0652bf0a1eb0867e43b957df052a6be5d4c37f1cfe6ce19a4ebb"
+    },
+    "mask": {
+      "entry": "Train/Rural/masks_png/15.png",
+      "file": "train/Rural/15-mask.png",
+      "bytes": 12488,
+      "sha256": "8b0b0116069a6146ce0e805ce51e2bc742bb16c0657a1d01977ed5dda825197f"
+    }
+  }
+]

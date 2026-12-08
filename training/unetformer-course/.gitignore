@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+train/
+val/
+audit/
+UNetFormer.py
+GeoSeg-LICENSE
+*.pth
+*.onnx
+*.png
+*.log
+unetformer-training-log.json

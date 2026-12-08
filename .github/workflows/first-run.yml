@@ -1,0 +1,91 @@
+name: First deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      paper_models:
+        description: Download and verify the paper model setup
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'start*.bat'
+      - 'start*.cmd'
+      - 'start.sh'
+      - 'scripts/start*.ps1'
+      - 'scripts/*models*'
+      - '.env.example'
+      - 'docker-compose.yml'
+      - 'compose.models.yml'
+      - 'backend/**'
+      - 'inference/**'
+      - 'frontend/**'
+      - '**/Dockerfile'
+      - '.github/workflows/first-run.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  clean-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      WITH_MODELS: ${{ inputs.paper_models == true && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start from a fresh checkout
+        shell: pwsh
+        run: |
+          foreach ($entry in '.env', '.local-runtime', 'backend/target', 'inference/target', 'frontend/node_modules') {
+              if (Test-Path -LiteralPath $entry) { throw "Expected a fresh checkout: $entry" }
+          }
+          if ($env:WITH_MODELS -eq 'true') { ./scripts/start-compose.ps1 -WithModels -NoOpen }
+          else { ./scripts/start-compose.ps1 -NoOpen }
+      - name: Sign in, upload the included aerial image and run analysis
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=http://127.0.0.1:3000/api/v1
+          token=$(curl -fsS --json '{"username":"surveyor1","password":"123456"}' "$url/auth/login" | jq -er .access_token)
+          curl -fsS -H "Authorization: Bearer $token" "$url/auth/me" | jq -e '.role == "surveyor"'
+          if [ "$WITH_MODELS" = 'true' ]; then
+            curl -fsS -H "Authorization: Bearer $token" "$url/inference/model" | jq -e '.model_loaded and ([.models[] | select(.available)] | length >= 2)'
+            curl -fsS -H "Authorization: Bearer $token" "$url/buildings/model" | jq -e '.available'
+          else
+            curl -fsS -H "Authorization: Bearer $token" "$url/inference/model" | jq -e '.model_variant == "pixel"'
+          fi
+          task=$(curl -fsS -H "Authorization: Bearer $token" --json '{"name":"First deployment test"}' "$url/tasks" | jq -er .id)
+          image=$(curl -fsS -H "Authorization: Bearer $token" -F 'files=@测试数据/Davis-USGS-NAIP.tif;type=image/tiff' "$url/tasks/$task/images" |
+            jq -er 'select((.failed|length)==0 and (.uploaded|length)==1) | .uploaded[0].id')
+          curl -fsS -H "Authorization: Bearer $token" "$url/images/$image/preview" -o "$RUNNER_TEMP/preview.png"
+          file "$RUNNER_TEMP/preview.png" | grep 'PNG image'
+          curl -fsS -H "Authorization: Bearer $token" --json '{}' "$url/tasks/$task/infer" | jq -e '.patches_total > 0'
+          for attempt in {1..90}; do
+            status=$(curl -fsS -H "Authorization: Bearer $token" "$url/tasks/$task/progress" | jq -er .status)
+            case "$status" in succeeded) break;; failed|cancelled) exit 1;; esac
+            sleep 2
+          done
+          test "$status" = succeeded
+          curl -fsS -H "Authorization: Bearer $token" "$url/tasks/$task/export?format=geojson" | jq -e '.type == "FeatureCollection" and (.features|length)>0'
+          echo "$task" > "$RUNNER_TEMP/first-run-task"
+          sha256sum .env > "$RUNNER_TEMP/first-run-config"
+      - name: Restart with the same task and configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose down
+          if [ "$WITH_MODELS" = 'true' ]; then
+            pwsh -NoProfile -File ./scripts/start-compose.ps1 -WithModels -NoOpen
+          else
+            pwsh -NoProfile -File ./scripts/start-compose.ps1 -NoOpen
+          fi
+          sha256sum --check "$RUNNER_TEMP/first-run-config"
+          url=http://127.0.0.1:3000/api/v1
+          token=$(curl -fsS --json '{"username":"surveyor1","password":"123456"}' "$url/auth/login" | jq -er .access_token)
+          task=$(cat "$RUNNER_TEMP/first-run-task")
+          curl -fsS -H "Authorization: Bearer $token" "$url/tasks/$task" | jq -e '.image_count==1 and .current_version>0'
+      - name: Show container status on error
+        if: failure()
+        run: docker compose ps -a && docker compose logs --no-color --tail 45

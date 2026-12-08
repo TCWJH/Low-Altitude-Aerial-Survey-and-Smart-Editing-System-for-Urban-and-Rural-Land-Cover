@@ -1,0 +1,24 @@
+server:
+  port: ${SERVER_PORT:8001}
+
+spring:
+  application:
+    name: lailcs-inference
+  # 与后端同一套契约命名：worker 发过来的是 snake_case（inference_id / image_path / callback_url）
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+
+app:
+  model-variant: ${MODEL_VARIANT:mock}
+  default-model: ${DEFAULT_MODEL:loveda_convnext_base}
+  internal-token: ${INTERNAL_TOKEN:dev-internal-token}
+  mock-patch-sleep-ms: ${MOCK_PATCH_SLEEP_MS:300}
+  mock-fail-rate: ${MOCK_FAIL_RATE:0}
+
+logging:
+  level:
+    com.lailcs.inference: INFO

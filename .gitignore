@@ -1,0 +1,47 @@
+# 环境与密钥
+backend/.env
+*.env
+.env.*
+!.env.example
+
+# Java / Maven
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# Python（历史实现已移到 legacy/python-backend 分支，保留规则防误提交）
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+frontend/dist/
+
+# 数据与产物
+uploads/
+backups/
+logs/
+models/*.pth
+models/*.onnx
+models/*.onnx.data
+*.geotiff
+*.tif
+!/测试数据/Davis-USGS-NAIP.tif
+!/测试数据/蒙特雷湾测试航片/*.tif
+!/测试数据/戴维斯双期航片/*.tif
+/测试数据/*.zip
+/小组部署包/
+
+# IDE
+.idea/
+.vscode/
+
+# runtime logs
+*.log
+/.local-runtime/
+/frontend/public/assets/aistudio/

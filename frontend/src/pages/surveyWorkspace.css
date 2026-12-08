@@ -1,0 +1,66 @@
+.survey-workspace {
+  color: var(--gis-ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.survey-header {
+  border-bottom: 1px solid var(--gis-border-strong);
+  padding-bottom: 14px;
+}
+.survey-breadcrumb, .survey-breadcrumb a, .survey-heading, .survey-meta {
+  display: flex;
+  align-items: center;
+}
+.survey-breadcrumb {
+  gap: 10px;
+  color: var(--gis-ink-muted);
+  font-size: 12px;
+}
+.survey-breadcrumb a { gap: 5px; flex-shrink: 0; color: var(--gis-ink-secondary); }
+.survey-breadcrumb a:hover { color: var(--gis-accent); text-decoration: underline; }
+.survey-breadcrumb span:last-child { overflow-wrap: anywhere; }
+.survey-heading { justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 12px 0 14px; }
+.survey-heading h1 { font-size: clamp(20px,2vw,27px); line-height: 1.2; font-weight: 650; letter-spacing: -.025em; }
+.survey-tool-icon { display: grid; place-items: center; height: 38px; width: 38px; border-radius: 5px; color: var(--gis-accent); background: color-mix(in srgb,var(--gis-accent) 9%,var(--gis-surface)); }
+.survey-meta { flex-wrap: wrap; gap: 9px; font: 12px var(--font-mono); color: var(--gis-ink-secondary); }
+.survey-meta span + span { border-left: 1px solid var(--gis-border-strong); padding-left: 9px; }
+.survey-workspace .survey-panel { background: var(--gis-surface); border-color: var(--gis-border); }
+.survey-panel h2 { font-size: 15px; line-height: 1.5; letter-spacing: .005em; }
+.survey-workspace :is(button,select,input,a):focus-visible { outline: 2px solid var(--gis-accent); outline-offset: 3px; }
+.survey-workspace :is(button, a, select) { transition: background-color .15s, border-color .15s; }
+.survey-workspace button:enabled, .survey-workspace select:enabled { cursor: pointer; }
+.survey-workspace :is(input[type=checkbox],progress) { accent-color: var(--gis-accent); }
+.survey-workspace .leaflet-container { height: clamp(330px,51vh,560px); isolation: isolate; }
+.survey-workspace .survey-imagery-map {
+  background-color: color-mix(in srgb,var(--gis-surface) 86%,var(--gis-ink-muted));
+  background-image: linear-gradient(to right, color-mix(in srgb,var(--gis-ink-muted) 9%,transparent) 1px, transparent 1px),
+                    linear-gradient(to bottom, color-mix(in srgb,var(--gis-ink-muted) 9%,transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.survey-map-fit {
+  position: absolute; z-index: 2; top: 10px; right: 10px;
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--gis-surface); color: var(--gis-ink-secondary);
+  border: 1px solid var(--gis-border-strong); border-radius: 4px; padding: 5px 8px; font-size: 12px;
+}
+.survey-legend-item { display: inline-flex; align-items: center; gap: 5px; color: var(--gis-ink-secondary); }
+.survey-legend-item i { width: 10px; height: 10px; border-radius: 2px; }
+.survey-workspace .survey-coverage { height: 5px; border-radius: 2px; overflow: hidden; background: var(--gis-border); }
+.survey-workspace .survey-coverage > span { display: block; height: 100%; background: var(--gis-accent); }
+.survey-report-sheet { padding: clamp(16px,3vw,36px); border: 1px solid var(--gis-border); background: var(--gis-surface-subtle); }
+.survey-report-sheet h3 { margin: 4px 0; color: var(--gis-ink); font-weight: 650; font-size: 19px; }
+.survey-report-sheet img { width: 100%; margin-top: 18px; border: 1px solid var(--gis-border); }
+html.dark .survey-workspace :is(.text-slate-500,.text-slate-600,.text-slate-700) { color: var(--gis-ink-secondary); }
+html.dark .survey-workspace :is(.bg-slate-50,.bg-sky-50,.hover\:bg-slate-50:hover) { background-color: var(--gis-surface-subtle); }
+html.dark .survey-workspace :is(.border-slate-100,.border-slate-200,.border-slate-300) { border-color: var(--gis-border-strong); }
+html.dark .survey-workspace .text-teal-800 { color: #67d2c3; }
+html.dark .survey-workspace .text-red-700 { color: #ff929b; }
+@media (max-width: 650px) {
+  .survey-workspace .leaflet-container { height: 315px; }
+  .survey-workspace .survey-panel { padding: 12px; }
+  .survey-heading { align-items: flex-start; }
+  .survey-meta { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .survey-workspace :is(button, a, select) { transition: none; }
+}

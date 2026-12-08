@@ -1,0 +1,105 @@
+.building-extraction .survey-heading {
+  justify-content: flex-start;
+  margin: 0 0 8px;
+}
+
+.building-extraction .building-control {
+  background: var(--gis-surface);
+  border-color: var(--gis-border-strong);
+  color: var(--gis-ink);
+}
+
+.building-extraction .building-control:enabled:hover {
+  border-color: var(--gis-accent);
+}
+
+.building-extraction .building-primary {
+  background: var(--gis-accent);
+}
+
+.building-extraction .building-primary:enabled:hover {
+  background: var(--gis-accent-hover);
+}
+
+.building-status,
+.building-map-placeholder,
+.building-summary > div {
+  background: var(--gis-surface-subtle);
+  border-color: var(--gis-border);
+}
+
+.building-status[data-ready='true'] {
+  color: #146358;
+  background: #edf7f4;
+  border-color: #cbe5de;
+}
+
+html.dark .building-status[data-ready='true'] {
+  color: #83e4d6;
+  background: #143531;
+  border-color: #2c534c;
+}
+
+.building-model-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 9px;
+  padding-block: 7px;
+}
+
+.building-model-meta dt,
+.building-summary dt {
+  color: var(--gis-ink-secondary);
+}
+
+.building-model-meta dd {
+  overflow-wrap: anywhere;
+}
+
+.building-extraction input[type='range'] {
+  accent-color: var(--gis-accent);
+}
+
+.building-summary dt {
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.building-summary dd {
+  margin-top: 4px;
+  font-size: clamp(1rem, 1.65vw, 1.25rem);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.building-table th,
+.building-table td {
+  border-bottom: 1px solid var(--gis-border);
+  padding: 8px;
+}
+
+.building-table th {
+  color: var(--gis-ink-secondary);
+  font-weight: 600;
+}
+
+.building-table tr[data-selected='true'] {
+  background: color-mix(in srgb, var(--gis-accent) 11%, var(--gis-surface));
+}
+
+.building-table tr[data-excluded='true'] td:not(:last-child) {
+  color: var(--gis-ink-secondary);
+  text-decoration: line-through;
+}
+
+.building-table .building-locate:disabled {
+  text-decoration: inherit;
+}
+
+@media (max-width: 420px) {
+  .building-table th,
+  .building-table td {
+    padding: 7px 5px;
+    font-size: 12px;
+  }
+}

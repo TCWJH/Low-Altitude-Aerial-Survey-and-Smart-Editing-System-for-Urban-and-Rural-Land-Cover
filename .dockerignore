@@ -1,0 +1,9 @@
+# Backend Dockerfile builds from the repository root and reads only these paths.
+**
+!backend/
+!backend/Dockerfile
+!backend/pom.xml
+!backend/src/
+!backend/src/**
+!db/
+!db/*.sql

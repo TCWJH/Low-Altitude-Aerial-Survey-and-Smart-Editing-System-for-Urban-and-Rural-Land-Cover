@@ -1,0 +1,6 @@
+{
+  "name": "软件课设",
+  "description": "低空航拍城乡地表覆盖智能调查与编辑 Web GIS 系统（任务管理、7类地表矢量编辑、版本控制与面积统计）",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
