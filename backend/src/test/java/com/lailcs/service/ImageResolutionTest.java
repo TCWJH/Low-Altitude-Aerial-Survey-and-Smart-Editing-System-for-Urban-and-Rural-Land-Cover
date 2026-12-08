@@ -29,6 +29,6 @@ class ImageResolutionTest {
 
     private static ImageRow image(String crs, double scale, Double west, Double south, Double east, Double north) {
         return new ImageRow(null, null, "影像.tif", null, null, 0, 256, 192, crs,
-                scale, west, south, east, north, 1, null, null, null);
+                scale, west, south, east, north, 1, null, null, null, null, null, null);
     }
 }

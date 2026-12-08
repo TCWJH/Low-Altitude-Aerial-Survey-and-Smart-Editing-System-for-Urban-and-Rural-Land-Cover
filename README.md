@@ -70,7 +70,7 @@
 
 | 项目 | 结果 | 复现命令 |
 | --- | --- | --- |
-| 后端单元 + 接口集成测试 | **125 条全绿**（`Tests run: 125, Failures: 0, Errors: 0`） | `cd backend; mvn test`（需 `lailcs_it` 库与 `DB_PASSWORD`） |
+| 后端单元 + 接口集成测试 | **129 条全绿**（`Tests run: 129, Failures: 0, Errors: 0`） | `cd backend; mvn test`（需 `lailcs_it` 库与 `DB_PASSWORD`） |
 | 前端单元测试 | **15 条全绿**（坐标换序、几何预校验、版本差异） | `cd frontend; npm test` |
 | 端到端验收 | **20/20 PASS**（三角色、通知、指派、审核阻断、巡查） | `node tests/e2e-acceptance.mjs` |
 | 数据库冒烟 | `SMOKE OK: v1=3 v2=3 v3=2 回退=v4(3)` | `psql -f db/smoke.sql` |
@@ -84,6 +84,7 @@
 | 审计日志 | 每次写操作与失败请求落 `audit_logs`，管理员 `GET /audit-logs` 可查（账号/IP/request_id/结果码） | 前端「审计日志」页（仅管理员） |
 | 变化监测可信度 | 上传即测两期平均亮度，迁移级置信度按面积加权；亮度增益比越界（实测 1.10 属正常）时整体置信度按 min/max 打折并告警 | `ChangeConfidenceIT`（4 条）；界面见「变化监测」页结论置信度 |
 | 批量编辑 | 一次 `POST /tasks/{id}/polygons/batch` 只产生一个版本，最多 2000 个图斑 | `HardeningIT.batchClassifySingleVersion` |
+| 像素级辐射归一化 | 逐波段直方图匹配后重写 GeoTIFF：双期逐波段均值 152/146/137 → 128/129/115（基期 127/128/115），增益比 1.10 → **1.01**，结论置信度 0.685 → **0.733** | `RadiometryIT`（4 条）；实测表见测试报告 §8.2 |
 | 上传去重 | 同任务重复上传同一 SHA-256 → `failed[]` 里 `IMAGE_DUPLICATE` | `HardeningIT.duplicateUploadIsRejected` |
 | 覆盖度 | 统计返回 `uncovered_area_m2` / `coverage_ratio`，能看出"只调查了一小块" | `HardeningIT.statsExposeCoverage` |
 

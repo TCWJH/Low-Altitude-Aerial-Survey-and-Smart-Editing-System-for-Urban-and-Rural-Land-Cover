@@ -61,6 +61,9 @@ CREATE TABLE images (
     captured_at   timestamptz,
     sha256        char(64),                            -- 内容指纹：同一任务内重复上传会被拦下
     mean_luma     double precision,                    -- 可见波段平均亮度（0..1），双期变化可比性判断用
+    harmonized_at timestamptz,                         -- 像素级辐射归一化完成时间（NULL = 原图）
+    radiometry_method varchar(32),                     -- histogram_match / linear_gain_offset
+    radiometry_reference uuid,                         -- 作为亮度参考的任务
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_images_task ON images(task_id);

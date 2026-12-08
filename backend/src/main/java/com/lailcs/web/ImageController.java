@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -53,6 +54,16 @@ public class ImageController {
                                                @RequestParam("files") List<MultipartFile> files) throws IOException {
         TaskState.ensureAction(tasks.getForEdit(principal, taskId, true), "upload");
         return ResponseEntity.status(HttpStatus.CREATED).body(images.upload(taskId, files));
+    }
+
+    @Transactional
+    @PostMapping("/api/v1/tasks/{taskId}/harmonize")
+    public com.lailcs.dto.ImageDtos.HarmonizeResult harmonize(
+            @CurrentUser AuthPrincipal principal,
+            @PathVariable UUID taskId,
+            @jakarta.validation.Valid @RequestBody com.lailcs.dto.ImageDtos.HarmonizeIn input) throws IOException {
+        TaskState.ensureAction(tasks.getForEdit(principal, taskId, true), "upload");
+        return images.harmonize(taskId, input.referenceTaskId(), input.method());
     }
 
     @GetMapping("/api/v1/tasks/{taskId}/images")

@@ -194,6 +194,7 @@
                     <include>08-field-dispatch.sql</include>
                     <include>09-hardening.sql</include>
                         <include>10-analysis.sql</include>
+                  <include>11-radiometry.sql</include>
                 </includes>
             </resource>
         </resources>

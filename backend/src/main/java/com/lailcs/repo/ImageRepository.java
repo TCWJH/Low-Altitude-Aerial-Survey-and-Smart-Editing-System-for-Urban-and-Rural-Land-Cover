@@ -18,7 +18,7 @@ public class ImageRepository {
             id, task_id, filename, file_path, preview_path, size_bytes, width, height, crs, resolution_m,
             ST_XMin(bbox) AS min_lon, ST_YMin(bbox) AS min_lat,
             ST_XMax(bbox) AS max_lon, ST_YMax(bbox) AS max_lat,
-            patches_count, captured_at, mean_luma, created_at
+            patches_count, captured_at, mean_luma, harmonized_at, radiometry_method, radiometry_reference, created_at
             """;
 
     private static final RowMapper<ImageRow> MAP = (rs, i) -> new ImageRow(
@@ -39,6 +39,9 @@ public class ImageRepository {
             rs.getInt("patches_count"),
             rs.getString("captured_at"),
             (Double) rs.getObject("mean_luma"),
+            rs.getObject("harmonized_at", OffsetDateTime.class),
+            rs.getString("radiometry_method"),
+            rs.getObject("radiometry_reference", UUID.class),
             rs.getObject("created_at", OffsetDateTime.class));
 
     private final JdbcTemplate jdbc;
@@ -78,6 +81,22 @@ public class ImageRepository {
 
     public void updatePreviewPath(UUID id, String previewPath) {
         jdbc.update("UPDATE images SET preview_path = ? WHERE id = ?", previewPath, id);
+    }
+
+    /**
+     * 辐射归一化后改写影像行：文件指纹、亮度与归一化元信息一起更新。
+     *
+     * <p>刻意不复用 {@code updatePreviewPath}：归一化改了文件内容，若不同时更新
+     * {@code sha256}/{@code mean_luma}，去重与可比性判断都会用旧值，属于静默错误。</p>
+     */
+    public void updateRaster(UUID id, String filePath, String sha256, Double meanLuma,
+                             UUID referenceTaskId, String method) {
+        jdbc.update("""
+                UPDATE images
+                   SET file_path = ?, sha256 = ?, mean_luma = ?,
+                       harmonized_at = now(), radiometry_reference = ?, radiometry_method = ?
+                 WHERE id = ?
+                """, filePath, sha256, meanLuma, referenceTaskId, method, id);
     }
 
     public void delete(UUID id) {

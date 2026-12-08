@@ -3,6 +3,7 @@ package com.lailcs.service;
 import com.lailcs.common.ApiException;
 import com.lailcs.config.AppProperties;
 import com.lailcs.domain.Rows.ImageRow;
+import com.lailcs.dto.ImageDtos;
 import com.lailcs.dto.ImageDtos.ImageOut;
 import com.lailcs.dto.ImageDtos.UploadFailure;
 import com.lailcs.dto.ImageDtos.UploadResult;
@@ -55,13 +56,15 @@ public class ImageService {
     private final ImageRepository images;
     private final TaskRepository tasks;
     private final TaskService taskService;
+    private final com.lailcs.service.RadiometricNormalizer normalizer;
 
     public ImageService(AppProperties props, ImageRepository images, TaskRepository tasks,
-                        TaskService taskService) {
+                        TaskService taskService, com.lailcs.service.RadiometricNormalizer normalizer) {
         this.props = props;
         this.images = images;
         this.tasks = tasks;
         this.taskService = taskService;
+        this.normalizer = normalizer;
     }
 
     /** GeoTIFF 元数据。 */
@@ -89,7 +92,8 @@ public class ImageService {
                 : List.of(r.minLon(), r.minLat(), r.maxLon(), r.maxLat());
         return new ImageOut(r.id(), r.taskId(), r.filename(), r.sizeBytes(), r.width(), r.height(),
                 r.crs(), ImageResolution.metersPerPixel(r), bbox, r.patchesCount(), r.capturedAt(),
-                previewUrl(r.id()), r.createdAt());
+                previewUrl(r.id()), r.createdAt(), r.meanLuma(), r.harmonized(),
+                r.radiometryMethod(), r.radiometryReference());
     }
 
     public List<ImageRow> list(UUID taskId) {
@@ -201,6 +205,64 @@ public class ImageService {
         return new UploadResult(uploaded, failed);
     }
 
+    /**
+     * 像素级辐射归一化：把本任务所有影像的亮度分布对齐到参考期任务的第一张影像。
+     *
+     * <p>放在"分析之前"做，而不是分析之后：归一化要改的是模型看到的像素，只有重跑推理，
+     * 图斑和面积才会跟着更新。状态门用的是 upload 动作（pending/uploading/failed 允许，
+     * reviewing 之后禁止），避免在已有审核结论的版本上偷偷换掉底图。</p>
+     *
+     * <p>实现上替换 images.file_path 而不是新增一行：推理会把任务下的每张影像都跑一遍，
+     * 留两份会让图斑重复两次。原图在写库成功后删除，失败时原文件仍然有效。</p>
+     */
+    public ImageDtos.HarmonizeResult harmonize(UUID taskId, UUID referenceTaskId, String method) throws IOException {
+        var task = tasks.findById(taskId).orElseThrow(() -> ApiException.notFound("任务"));
+        com.lailcs.common.TaskState.ensureAction(task, "upload");
+        if (taskId.equals(referenceTaskId)) {
+            throw ApiException.validationError("参考期不能与当前任务相同", null);
+        }
+        List<ImageRow> target = images.listByTask(taskId);
+        if (target.isEmpty()) {
+            throw ApiException.validationError("请先上传需要归一化的影像", null);
+        }
+        List<ImageRow> reference = images.listByTask(referenceTaskId);
+        if (reference.isEmpty()) {
+            throw ApiException.validationError("参考期任务还没有影像，无法作为亮度基准", null);
+        }
+
+        Path dir = Path.of(props.getUploadDir(), taskId.toString());
+        Path previewDir = Path.of(props.getPreviewDir(), taskId.toString());
+        Files.createDirectories(dir);
+        Files.createDirectories(previewDir);
+
+        double gainSum = 0;
+        double offsetSum = 0;
+        List<ImageOut> out = new ArrayList<>();
+        String appliedMethod = method == null || method.isBlank() ? "histogram_match" : method;
+        for (ImageRow image : target) {
+            Path harmonized = dir.resolve(image.id() + "-harmonized.tif");
+            var result = normalizer.harmonize(new java.io.File(image.filePath()),
+                    new java.io.File(reference.get(0).filePath()), harmonized);
+            String sha = sha256(harmonized);
+            Path preview = previewDir.resolve(image.id() + ".png");
+            PreviewResult previewResult = makePreview(harmonized.toFile(), preview.toFile());
+            images.updateRaster(image.id(), harmonized.toString(), sha, previewResult.meanLuma(),
+                    referenceTaskId, appliedMethod);
+            // 库记录已指向新文件，原图可以删了（删不掉也不影响正确性，最多占磁盘）
+            deleteWithRetry(Path.of(image.filePath()));
+            gainSum += result.gain();
+            offsetSum += result.offset();
+            out.add(toImageOut(images.findById(image.id()).orElseThrow()));
+        }
+        tasks.refreshBbox(taskId);
+        return new ImageDtos.HarmonizeResult(out, appliedMethod,
+                round4(gainSum / target.size()), round4(offsetSum / target.size()),
+                referenceTaskId, target.size());
+    }
+
+    private static double round4(double v) {
+        return Math.round(v * 10000d) / 10000d;
+    }
     public void delete(UUID imageId) {
         ImageRow row = get(imageId);
         images.delete(imageId);
