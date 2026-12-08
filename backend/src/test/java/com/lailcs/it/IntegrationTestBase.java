@@ -99,6 +99,10 @@ public abstract class IntegrationTestBase {
         // 账号表不清空（种子账号由 SeedConfig 建），但要把上一个用例造成的影响复位：
         // 否则"停用账号"用例会把 surveyor1 关掉，后续用例随机失败（JUnit 方法顺序不保证）。
         jdbc.update("UPDATE users SET is_active = true WHERE is_active = false");
+        // 审计日志按 actor_id 引用 users，且 login 会写一条：不先清掉临时账号的审计行，
+        // 下面 DELETE users 会报 audit_logs_actor_id_fkey（只有用例里注册过账号才会触发）。
+        jdbc.update("DELETE FROM audit_logs WHERE actor_id IN "
+                + "(SELECT id FROM users WHERE username NOT IN ('admin','surveyor1','reviewer1'))");
         jdbc.update("DELETE FROM users WHERE username NOT IN ('admin','surveyor1','reviewer1')");
     }
 

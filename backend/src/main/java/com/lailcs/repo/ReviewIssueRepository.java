@@ -22,7 +22,9 @@ public class ReviewIssueRepository {
             i.fixed_by AS fixed_by_id, fu.username AS fixed_by,
             i.fixed_at,
             i.resolved_by AS resolved_by_id, su.username AS resolved_by,
-            i.resolved_at
+            i.resolved_at,
+            i.source, i.severity, i.rule_code,
+            p.confidence AS anchored_confidence
             """;
 
     private static final String FROM = """
@@ -30,6 +32,7 @@ public class ReviewIssueRepository {
             LEFT JOIN users ru ON ru.id = i.raised_by
             LEFT JOIN users fu ON fu.id = i.fixed_by
             LEFT JOIN users su ON su.id = i.resolved_by
+            LEFT JOIN polygons p ON p.id = i.feature_id AND p.valid_to IS NULL
             """;
 
     private static final RowMapper<ReviewIssueRow> MAP = (rs, i) -> new ReviewIssueRow(
@@ -53,7 +56,11 @@ public class ReviewIssueRepository {
             rs.getObject("fixed_at", OffsetDateTime.class),
             rs.getObject("resolved_by_id", UUID.class),
             rs.getString("resolved_by"),
-            rs.getObject("resolved_at", OffsetDateTime.class));
+            rs.getObject("resolved_at", OffsetDateTime.class),
+            rs.getString("source"),
+            rs.getString("severity"),
+            rs.getString("rule_code"),
+            (Double) rs.getObject("anchored_confidence"));
 
     private final JdbcTemplate jdbc;
 
@@ -63,11 +70,34 @@ public class ReviewIssueRepository {
 
     public void insert(UUID id, UUID taskId, UUID featureId, double lng, double lat, int version,
                        String category, String comment, boolean blocking, UUID raisedBy) {
+        insert(id, taskId, featureId, lng, lat, version, category, comment, blocking, raisedBy,
+                "manual", "warning", null);
+    }
+
+    /**
+     * 写一条问题（人工或自检通用）。
+     *
+     * <p>自检条目的 {@code blocking} 由调用方传 false：它们是"建议复核"，不是"必须整改"，
+     * 否则一个低置信度基期就会把整个任务卡在审核前，用户会认为系统坏了。</p>
+     */
+    public void insert(UUID id, UUID taskId, UUID featureId, double lng, double lat, int version,
+                       String category, String comment, boolean blocking, UUID raisedBy,
+                       String source, String severity, String ruleCode) {
         jdbc.update("""
                 INSERT INTO review_issues
-                    (id, task_id, feature_id, anchor, version, category, comment, blocking, raised_by)
-                VALUES (?, ?, ?, ST_SetSRID(ST_MakePoint(?, ?), 4326), ?, ?, ?, ?, ?)
-                """, id, taskId, featureId, lng, lat, version, category, comment, blocking, raisedBy);
+                    (id, task_id, feature_id, anchor, version, category, comment, blocking, raised_by,
+                     source, severity, rule_code)
+                VALUES (?, ?, ?, ST_SetSRID(ST_MakePoint(?, ?), 4326), ?, ?, ?, ?, ?, ?, ?, ?)
+                """, id, taskId, featureId, lng, lat, version, category, comment, blocking, raisedBy,
+                source, severity, ruleCode);
+    }
+
+    /** 重跑自检：先清掉上一轮的结果，避免同一规则越积越多（只删仍处于 open 的）。 */
+    public int deleteOpenQualityGate(UUID taskId) {
+        return jdbc.update("""
+                DELETE FROM review_issues
+                WHERE task_id = ? AND source = 'quality_gate' AND status = 'open'
+                """, taskId);
     }
 
     public Optional<ReviewIssueRow> findById(UUID id) {
@@ -76,16 +106,50 @@ public class ReviewIssueRepository {
 
     /** status 可空：不传返回全部；排序先未解决后已解决，同类按提出时间倒序。 */
     public List<ReviewIssueRow> listByTask(UUID taskId, String status) {
+        return listByTask(taskId, status, null, null);
+    }
+
+    /**
+     * 按来源（manual / quality_gate）与排序方式取问题。
+     *
+     * <p>{@code sort=confidence} 用于审核队列的"先看最没把握的"：按锚定图斑的置信度升序，
+     * 没锚定或人工图斑（confidence 为 NULL）排在最后——人工提出的问题通常已经带明确指向。</p>
+     */
+    public List<ReviewIssueRow> listByTask(UUID taskId, String status, String source, String sort) {
         StringBuilder sql = new StringBuilder("SELECT " + COLS + FROM + " WHERE i.task_id = ?");
         List<Object> args = new java.util.ArrayList<>(List.of(taskId));
         if (status != null && !status.isBlank()) {
             sql.append(" AND i.status = ?");
             args.add(status);
         }
-        sql.append("""
-                 ORDER BY (i.status IN ('open','fixed')) DESC, i.raised_at DESC, i.id DESC
-                """);
+        if (source != null && !source.isBlank()) {
+            sql.append(" AND i.source = ?");
+            args.add(source);
+        }
+        if ("confidence".equals(sort)) {
+            sql.append("""
+                     ORDER BY (i.status IN ('open','fixed')) DESC, p.confidence ASC NULLS LAST,
+                              i.raised_at DESC, i.id DESC
+                    """);
+        } else {
+            sql.append("""
+                     ORDER BY (i.status IN ('open','fixed')) DESC, i.raised_at DESC, i.id DESC
+                    """);
+        }
         return jdbc.query(sql.toString(), MAP, args.toArray());
+    }
+
+    /** 各来源的待处理数，供审核队列的 tab 计数。 */
+    public java.util.Map<String, Long> countOpenBySource(UUID taskId) {
+        var counts = new java.util.HashMap<String, Long>();
+        jdbc.query("""
+                SELECT source, count(*) AS n FROM review_issues
+                WHERE task_id = ? AND status IN ('open','fixed')
+                GROUP BY source
+                """, rs -> {
+            counts.put(rs.getString("source"), rs.getLong("n"));
+        }, taskId);
+        return counts;
     }
 
     /** 阻断审核通过的问题数：open 或 fixed 且 blocking。 */

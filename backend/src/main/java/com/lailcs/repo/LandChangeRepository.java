@@ -35,6 +35,14 @@ public class LandChangeRepository {
                 (Double) rs.getObject("comp")}, first, second);
     }
 
+    /** 任务的首张影像路径（证据比对只读一张；同一任务的多张影像通常是同一景的分块）。 */
+    public String firstImagePath(UUID taskId) {
+        var rows = jdbc.queryForList(
+                "SELECT file_path FROM images WHERE task_id = ?::uuid ORDER BY created_at LIMIT 1",
+                String.class, taskId);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
     /**
      * 每个"类别迁移"的面积加权置信度。
      *

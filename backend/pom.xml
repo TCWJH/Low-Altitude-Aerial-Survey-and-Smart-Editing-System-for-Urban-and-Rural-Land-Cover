@@ -195,6 +195,7 @@
                     <include>09-hardening.sql</include>
                         <include>10-analysis.sql</include>
                   <include>11-radiometry.sql</include>
+                    <include>12-quality-gate.sql</include>
                 </includes>
             </resource>
         </resources>

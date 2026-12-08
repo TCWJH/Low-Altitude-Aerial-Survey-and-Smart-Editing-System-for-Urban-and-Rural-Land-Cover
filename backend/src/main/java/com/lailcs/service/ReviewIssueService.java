@@ -85,9 +85,16 @@ public class ReviewIssueService {
         return toOut(row);
     }
 
-    public List<ReviewIssueOut> list(AuthPrincipal principal, UUID taskId, String status) {
+    public List<ReviewIssueOut> list(AuthPrincipal principal, UUID taskId, String status,
+                                     String source, String sort) {
         tasks.getForView(principal, taskId);
-        return issues.listByTask(taskId, status).stream().map(this::toOut).toList();
+        return issues.listByTask(taskId, status, source, sort).stream().map(this::toOut).toList();
+    }
+
+    /** 各来源待处理数（审核队列 tab 的计数）。 */
+    public java.util.Map<String, Long> openCounts(AuthPrincipal principal, UUID taskId) {
+        tasks.getForView(principal, taskId);
+        return issues.countOpenBySource(taskId);
     }
 
     /** 调查员整改完成：open -> fixed，通知提出问题的审核员复核。 */
@@ -162,7 +169,10 @@ public class ReviewIssueService {
                 r.fixNote(), r.fixedVersion(),
                 brief(r.raisedById(), r.raisedBy()), r.raisedAt(),
                 brief(r.fixedById(), r.fixedBy()), r.fixedAt(),
-                brief(r.resolvedById(), r.resolvedBy()), r.resolvedAt());
+                brief(r.resolvedById(), r.resolvedBy()), r.resolvedAt(),
+                r.source() == null ? "manual" : r.source(),
+                r.severity() == null ? "warning" : r.severity(),
+                r.ruleCode(), r.anchoredConfidence());
     }
 
     private static UserBrief brief(UUID id, String username) {

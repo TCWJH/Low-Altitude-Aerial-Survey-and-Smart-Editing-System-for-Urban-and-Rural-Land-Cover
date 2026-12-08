@@ -98,7 +98,7 @@ public class DeliveryPackageService {
         var qualitySummary = quality == null ? null : new QualitySummary(
                 quality.scopeM2(), quality.coveredM2(), quality.gapM2(), quality.overlapM2(), quality.outsideM2(),
                 quality.scopeM2() > 0 ? Math.min(100, 100 * quality.coveredM2() / quality.scopeM2()) : 0);
-        var review = current ? issues.list(principal, taskId, null) : List.<ReviewIssueOut>of();
+        var review = current ? issues.list(principal, taskId, null, null, null) : List.<ReviewIssueOut>of();
         var patrol = current ? fieldChecks.list(taskId) : List.<FieldCheckRepository.Check>of();
         var open = review.stream().filter(issue -> "open".equals(issue.status()) || "fixed".equals(issue.status())).toList();
         Long unresolved = current ? open.stream().filter(ReviewIssueOut::blocking).count() : null;

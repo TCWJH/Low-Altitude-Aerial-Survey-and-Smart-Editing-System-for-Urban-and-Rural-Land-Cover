@@ -21,7 +21,9 @@ public final class ReviewIssueDtos {
                                  boolean blocking, String fixNote, Integer fixedVersion,
                                  UserBrief raisedBy, OffsetDateTime raisedAt,
                                  UserBrief fixedBy, OffsetDateTime fixedAt,
-                                 UserBrief resolvedBy, OffsetDateTime resolvedAt) {
+                                 UserBrief resolvedBy, OffsetDateTime resolvedAt,
+                                 String source, String severity, String ruleCode,
+                                 Double confidence) {
     }
 
     /** 提出问题：定位点必填；锚定图斑可选。 */
@@ -42,5 +44,22 @@ public final class ReviewIssueDtos {
     public record ReviewIssueResolve(
             @NotBlank @Pattern(regexp = "^(confirm|return)$", message = "action 只能是 confirm 或 return")
             String action) {
+    }
+
+    // ---------------- 基期质量门（A-2） ----------------
+
+    /** 一条自检结果。{@code severity} 取 info/warning/severe；{@code metric} 是触发规则的实测值。 */
+    public record QualityFinding(String ruleCode, String severity, String description,
+                                 Double metric, UUID featureId, List<Double> point, UUID issueId) {
+    }
+
+    public record QualitySummary(int severe, int warning, int info, int checked,
+                                 Double coverageRatio, Double weightedConfidence) {
+    }
+
+    /** 一次自检的完整结果；{@code findings} 已落库为 source=quality_gate 的审核问题。 */
+    public record QualityGateReport(UUID taskId, int version, OffsetDateTime ranAt,
+                                    QualitySummary summary, List<QualityFinding> findings,
+                                    java.util.Map<String, Long> openBySource) {
     }
 }

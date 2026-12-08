@@ -32,16 +32,21 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/land-changes")
 public class LandChangeController {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(LandChangeController.class);
+
     private final TaskService tasks;
     private final LandChangeRepository changes;
     private final LandChangeCaseRepository cases;
+    private final com.lailcs.service.ChangeEvidenceService evidence;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public LandChangeController(TaskService tasks, LandChangeRepository changes, LandChangeCaseRepository cases,
+                               com.lailcs.service.ChangeEvidenceService evidence,
                                org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.tasks = tasks;
         this.changes = changes;
         this.cases = cases;
+        this.evidence = evidence;
         this.jdbc = jdbc;
     }
 
@@ -156,8 +161,92 @@ public class LandChangeController {
             double factor = radiometry.path("comparable").asBoolean(true) ? 1.0 : radiometry.path("discount").asDouble(1);
             result.put("change_confidence", round(weighted / weightedArea * factor));
         }
+        // 影像证据：两期原始像元在这块变化片上到底变没变（与分类置信度是两条独立证据）
+        attachEvidence(result, baseline, comparison);
         result.set("warnings", brightnessWarnings(result, baseline, comparison, radiometry));
         return result;
+    }
+
+    /**
+     * 给每块变化片补 {@code image_support}（0..1），并在结果级汇总
+     * {@code evidence{supported_patches, unsupported_patches, ...}}。
+     *
+     * <p>为什么不把不支持的变化片直接删掉：删了就"没有变化"了，那是另一句谎话。正确做法是
+     * 原样返回、带上证据强度，让前端默认隐藏、让人工决定——"标出来"永远优于"悄悄过滤"。</p>
+     */
+    private void attachEvidence(ObjectNode result, UUID baseline, UUID comparison) {
+        var node = result.objectNode();
+        var patches = result.withArray("patches");
+        String basePath = changes.firstImagePath(baseline);
+        String compPath = changes.firstImagePath(comparison);
+        if (patches.isEmpty() || basePath == null || compPath == null) {
+            node.put("threshold", com.lailcs.service.ChangeEvidenceService.THRESHOLD);
+            node.put("method", "none");
+            node.put("sampled_patches", 0);
+            node.put("supported_patches", 0);
+            node.put("unsupported_patches", 0);
+            node.put("supported_area_m2", 0.0);
+            node.put("unsupported_area_m2", 0.0);
+            result.set("evidence", node);
+            return;
+        }
+
+        var geometries = new java.util.ArrayList<com.fasterxml.jackson.databind.JsonNode>(patches.size());
+        for (var patch : patches) {
+            geometries.add(patch.path("geometry"));
+        }
+        try {
+            var evidences = evidence.evaluate(new java.io.File(basePath), new java.io.File(compPath), geometries);
+            int supported = 0;
+            int unsupported = 0;
+            int unsampled = 0;
+            double supportedArea = 0;
+            double unsupportedArea = 0;
+            for (int i = 0; i < patches.size(); i++) {
+                var patch = (ObjectNode) patches.get(i);
+                var item = evidences.get(i);
+                double area = patch.path("area_m2").asDouble();
+                if (item.support() == null) {
+                    patch.putNull("image_support");
+                    patch.put("image_support_samples", item.samples());
+                    patch.put("evidence", "unsampled");
+                    unsampled++;
+                    continue;
+                }
+                patch.put("image_support", round(item.support()));
+                patch.put("image_support_samples", item.samples());
+                patch.put("evidence", item.supported() ? "supported" : "unsupported");
+                if (item.supported()) {
+                    supported++;
+                    supportedArea += area;
+                } else {
+                    unsupported++;
+                    unsupportedArea += area;
+                }
+            }
+            node.put("threshold", com.lailcs.service.ChangeEvidenceService.THRESHOLD);
+            node.put("method", "pixel_diff");
+            node.put("sampled_patches", supported + unsupported);
+            node.put("supported_patches", supported);
+            node.put("unsupported_patches", unsupported);
+            node.put("unsampled_patches", unsampled);
+            node.put("supported_area_m2", round(supportedArea));
+            node.put("unsupported_area_m2", round(unsupportedArea));
+        } catch (Exception e) {
+            // 读影像失败不该让整个变化结论 500：标记为不可用，前端照常展示分类结果
+            log.warn("影像证据计算失败（baseline={}, comparison={}）：{}", baseline, comparison, e.toString());
+            node.put("threshold", com.lailcs.service.ChangeEvidenceService.THRESHOLD);
+            node.put("method", "unavailable");
+            node.put("sampled_patches", 0);
+            node.put("supported_patches", 0);
+            node.put("unsupported_patches", 0);
+            node.put("supported_area_m2", 0.0);
+            node.put("unsupported_area_m2", 0.0);
+            for (var patch : patches) {
+                ((ObjectNode) patch).putNull("image_support");
+            }
+        }
+        result.set("evidence", node);
     }
 
     /** 低于此值的类别迁移视为"需要人工复核的变化"。 */

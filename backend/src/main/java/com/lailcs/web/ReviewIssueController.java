@@ -30,11 +30,24 @@ public class ReviewIssueController {
         this.issues = issues;
     }
 
+    /**
+     * @param source {@code manual} 只看人工问题、{@code quality_gate} 只看自检，缺省全部
+     * @param sort   {@code confidence} 时按置信度升序（审核队列先看模型最没把握的）
+     */
     @GetMapping("/tasks/{taskId}/issues")
     public List<ReviewIssueOut> list(@CurrentUser AuthPrincipal principal,
                                      @PathVariable UUID taskId,
-                                     @RequestParam(required = false) String status) {
-        return issues.list(principal, taskId, status);
+                                     @RequestParam(required = false) String status,
+                                     @RequestParam(required = false) String source,
+                                     @RequestParam(required = false) String sort) {
+        return issues.list(principal, taskId, status, source, sort);
+    }
+
+    /** 待处理数量按来源拆分，前端"待处理 (M) / 系统自检 (N)"两个 tab 各取一个。 */
+    @GetMapping("/tasks/{taskId}/issues/counts")
+    public java.util.Map<String, Long> counts(@CurrentUser AuthPrincipal principal,
+                                              @PathVariable UUID taskId) {
+        return issues.openCounts(principal, taskId);
     }
 
     @PostMapping("/tasks/{taskId}/issues")

@@ -62,6 +62,7 @@ public class DbInitializer implements ApplicationRunner {
         runScript("db/09-hardening.sql");
             runScript("db/10-analysis.sql");
         runScript("db/11-radiometry.sql");
+        runScript("db/12-quality-gate.sql");
     }
 
     private boolean schemaReady() {

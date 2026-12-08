@@ -87,6 +87,8 @@ public final class Rows {
                                  boolean blocking, String fixNote, Integer fixedVersion,
                                  UUID raisedById, String raisedBy, OffsetDateTime raisedAt,
                                  UUID fixedById, String fixedBy, OffsetDateTime fixedAt,
-                                 UUID resolvedById, String resolvedBy, OffsetDateTime resolvedAt) {
+                                 UUID resolvedById, String resolvedBy, OffsetDateTime resolvedAt,
+                                 String source, String severity, String ruleCode,
+                                 Double anchoredConfidence) {
     }
 }

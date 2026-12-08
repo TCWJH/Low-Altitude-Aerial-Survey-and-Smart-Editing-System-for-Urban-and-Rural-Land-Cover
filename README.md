@@ -70,7 +70,7 @@
 
 | 项目 | 结果 | 复现命令 |
 | --- | --- | --- |
-| 后端单元 + 接口集成测试 | **129 条全绿**（`Tests run: 129, Failures: 0, Errors: 0`） | `cd backend; mvn test`（需 `lailcs_it` 库与 `DB_PASSWORD`） |
+| 后端单元 + 接口集成测试 | **134 条全绿**（`Tests run: 134, Failures: 0, Errors: 0`） | `cd backend; mvn test`（需 `lailcs_it` 库与 `DB_PASSWORD`） |
 | 前端单元测试 | **15 条全绿**（坐标换序、几何预校验、版本差异） | `cd frontend; npm test` |
 | 端到端验收 | **20/20 PASS**（三角色、通知、指派、审核阻断、巡查） | `node tests/e2e-acceptance.mjs` |
 | 数据库冒烟 | `SMOKE OK: v1=3 v2=3 v3=2 回退=v4(3)` | `psql -f db/smoke.sql` |
@@ -87,6 +87,9 @@
 | 像素级辐射归一化 | 逐波段直方图匹配后重写 GeoTIFF：双期逐波段均值 152/146/137 → 128/129/115（基期 127/128/115），增益比 1.10 → **1.01**，结论置信度 0.685 → **0.733** | `RadiometryIT`（4 条）；实测表见测试报告 §8.2 |
 | 上传去重 | 同任务重复上传同一 SHA-256 → `failed[]` 里 `IMAGE_DUPLICATE` | `HardeningIT.duplicateUploadIsRejected` |
 | 覆盖度 | 统计返回 `uncovered_area_m2` / `coverage_ratio`，能看出"只调查了一小块" | `HardeningIT.statsExposeCoverage` |
+| 变化双证据（A-1） | 每个变化片抽样比对两期影像：15 片里 3 片影像真的变了（占 96.5% 面积）、12 片是标签抖动（5,666 m²）；阈值敏感性见报告 §8.3 | `ChangeEvidenceIT`（2 条） |
+| 基期质量门（A-2） | 四项结构性规则（背景占比/单类占比/最大图斑/低置信度）写 `review_issues(source=quality_gate)`，不阻断流程；实测 2018 基期报出"水体占已分类 63%、平均置信度 0.79"这种低置信度规则抓不到的问题 | `QualityGateIT`（3 条）；§11.1 |
+| 任务看板 | 按状态分五列拖拽（提交/通过/退回），非法迁移弹回并说明原因 | 前端 `/board` |
 
 - **TTA**：推理请求可带 `"tta": true`，对 4 个翻转分别推理再平均（约 2.3× 耗时，图斑碎片 188→102）。后端不再对学习型模型强制关闭该开关。
 - **模型按需加载**：`/infer/health` 返回 `models[]`，不可用的权重返回 503「所选地表分割权重未安装或无法加载」，不会静默降级。
