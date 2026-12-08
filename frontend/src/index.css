@@ -43,7 +43,7 @@
     --gis-border-strong: #CBD2DC;
     --gis-ink: #14181F;
     --gis-ink-secondary: #4A5261;
-    --gis-ink-muted: #78818F;
+    --gis-ink-muted: #646D7A;
     --gis-accent: #1B4965;
     --gis-accent-hover: #153A50;
     --gis-accent-ink: #1B4965;
@@ -72,7 +72,7 @@
     --gis-border-strong: #3A4757;
     --gis-ink: #E8EEF5;
     --gis-ink-secondary: #A3B0BE;
-    --gis-ink-muted: #7E8B99;
+    --gis-ink-muted: #8E9BAA;
     --gis-accent: #2D6F96;
     --gis-accent-hover: #3A84B0;
     --gis-accent-ink: #79C0E8;
@@ -226,9 +226,9 @@ html.dark .gis-scroll::-webkit-scrollbar-thumb {
     --gis-shadow-lg: 0 16px 48px rgba(16, 24, 40, 0.22);
 
     --gis-focus: #2D6F96;
-    --gis-danger: #B42318;
-    --gis-success: #067647;
-    --gis-warning: #B54708;
+
+    /* 颜色 token 只在上面那份 :root / html.dark 里定义一次；
+       这里重复写一遍会在同层里后置覆盖，改色时容易只改一处、另一处没跟着变。 */
 
     /* 顶部固定操作条高度：弹窗用 topInset 让出这段，避免盖住撤销/提交按钮 */
     --gis-topbar-h: 48px;

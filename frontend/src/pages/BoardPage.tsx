@@ -18,6 +18,7 @@ import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { CardSkeleton } from '../components/ui/Skeleton';
+import { InputDialog } from '../components/ui/InputDialog';
 import { Toolbar } from '../components/ui/Toolbar';
 
 const COLUMNS: { status: TaskStatus; hint: string }[] = [
@@ -47,6 +48,7 @@ export function BoardPage() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [hover, setHover] = useState<TaskStatus | null>(null);
   const [notice, setNotice] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<Task | null>(null);
 
   const tasksQuery = useQuery({
     queryKey: ['tasks', 'board'],
@@ -72,7 +74,7 @@ export function BoardPage() {
   };
 
   const run = useMutation({
-    mutationFn: async (input: { task: Task; to: TaskStatus }) => {
+    mutationFn: async (input: { task: Task; to: TaskStatus; reason?: string }) => {
       if (input.to === 'reviewing') {
         return tasksApi.submit(input.task.id, '看板提交审核');
       }
@@ -80,9 +82,10 @@ export function BoardPage() {
         return tasksApi.review(input.task.id, { action: 'approve', comment: '看板审核通过' });
       }
       if (input.to === 'pending') {
-        const reason = window.prompt('退回原因（会写进审核记录）：', '请补充低置信度图斑的复核');
-        if (!reason) return null;
-        return tasksApi.review(input.task.id, { action: 'reject', comment: reason });
+        return tasksApi.review(input.task.id, {
+          action: 'reject',
+          comment: input.reason ?? '请补充低置信度图斑的复核',
+        });
       }
       return null;
     },
@@ -124,8 +127,21 @@ export function BoardPage() {
       setNotice({ tone: 'warn', text: '只有审核员或管理员可以审核任务' });
       return;
     }
+    // 退回要写原因：用对话框收集，不再用 window.prompt（原生弹窗会遮住页面且不可主题化）。
+    if (to === 'pending') {
+      setRejectTarget(task);
+      return;
+    }
     run.mutate({ task, to });
   }
+
+  const confirmReject = (reason: string) => {
+    if (!rejectTarget) return;
+    run.mutate(
+      { task: rejectTarget, to: 'pending', reason },
+      { onSettled: () => setRejectTarget(null) },
+    );
+  };
 
   return (
     <main className="mx-auto w-full max-w-[1680px] px-5 py-5 lg:px-8">
@@ -297,6 +313,27 @@ export function BoardPage() {
       <p className="mt-4 text-[11px] leading-4 text-ink-3">
         提示：审核通过后任务进入"已完成"，成果按版本冻结；退回会把任务打回"草稿"并记录原因，审查链在任务页的"版本记录"里可查。
       </p>
+
+      <InputDialog
+        open={rejectTarget !== null}
+        title="退回任务"
+        description={
+          rejectTarget
+            ? `把「${rejectTarget.name}」退回草稿。原因会写进审核记录，调查员会在通知里看到。`
+            : undefined
+        }
+        label="退回原因"
+        placeholder="请补充低置信度图斑的复核"
+        initialValue="请补充低置信度图斑的复核"
+        required
+        requiredMessage="退回必须写原因，调查员才知道要改什么"
+        maxLength={200}
+        confirmText="确认退回"
+        variant="danger"
+        submitting={run.isPending}
+        onClose={() => setRejectTarget(null)}
+        onSubmit={confirmReject}
+      />
     </main>
   );
 }

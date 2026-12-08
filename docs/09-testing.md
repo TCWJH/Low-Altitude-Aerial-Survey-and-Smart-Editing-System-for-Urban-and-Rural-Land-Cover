@@ -370,6 +370,8 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 
 **验证**：`npm run check:colors` → 0 违规（改造前 2,455 处）；`tsc` 0；`npm test` 15/15；`build` 6.85 s，产物 CSS 中确认生成 `.bg-surface` / `.text-ink-2` / `.border-line` / `.bg-overlay` 并引用 `--gis-*`；部署后 `e2e` 20/20。
 
+**复核补正（WCAG 实测）**：`--gis-ink-muted` 原先在 11–12px 小字上不达标（浅色 `#78818F`：surface 3.94 / subtle 3.57 / inset 3.41；深色 `#7E8B99` 在 subtle 上 4.34，均 < 4.5）。改为浅色 `#646D7A`（4.75 / 5.24 / 4.54）、深色 `#8E9BAA`（5.33 / 6.19 / 6.43）。同时删掉了 `@layer base` 末尾重复声明 `--gis-danger|success|warning` 的那组（同层后置会覆盖，改色时容易只改一处）。`check:colors` 用临时探针（`src/__color_probe.tsx` 写 `bg-slate-900`）实测会以退出码 1 拦下，说明守卫真在工作。
+
 **已知限制**：没有 Playwright 截图回归，暗色只做了"类名/变量层面可证"的替换与人工抽查；后续新增页面若手写 hex，`npm run check:colors` 会在 CI 前置检查里拦下（尚未接入 CI，需手动跑）。
 
 ### 14.2 页面骨架三件套（页头 / 工具条 / 数据表）
@@ -439,9 +441,19 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 - 右栏合成一块「修改」卡片：脏徽章（`未保存` / `未修改`）+ 两个状态胶囊（`边界 已调整/未改`、`类别 A → B/未改`）+ 自动带出的建议原因（可改写）+ `保存修改（生成 v${baseVersion+1}）` / `放弃`。
 - 保存走原来的 `PATCH /api/v1/polygons/{id}`，一次带 `base_version + class_id + geometry + reason`：**只升一个版本、一条审计**。后端 `PolygonUpdate` 本来就支持三字段，未改接口。
 - 草稿态保护：切换图斑前必须保存或放弃；`Ctrl/Cmd+Z` 在草稿脏时放弃草稿（不写库）；`beforeunload` 与站内跳转守卫把"草稿脏"也算作未保存；顶栏原来的「撤销/重做」是**版本级**操作，文案改为「回退一步/重做」以区分。
+- 几何草稿的时序：`pm:edit` 是拖拽过程中的高频事件，走 300ms 尾防抖；`pm:dragend`/`pm:update`/`pm:vertex*` 这些"一次拖动结束"的事件**立即**落草稿，避免用户拖完马上点保存却提交到 300ms 前的旧几何。
+- 批量与草稿互斥：进入批量编辑时若草稿脏，先放弃草稿并提示；批量提交成功后草稿状态一并清空——否则批量写库把版本推进了，旧草稿再保存一次会把批量结果覆盖掉（版本号合法，静默丢数据）。
 - 顶点编辑仍按顶点数门控（>400 默认关闭）；手动「开启」时若顶点数 >4000 先弹确认（8,514 个顶点会生成上万句柄 DOM）。
 
-**验证**：`tsc` 0、`check:colors` 0、`npm test` 15/15、`build` 11.26 s、部署后 `e2e` 20/20；新增 `frontend/scripts/verify-draft-drag.mjs <taskId>`——无头 Edge + CDP 选中图斑、在右栏改类，断言面板变 `未保存` / `保存修改（生成 v2）` 且 **`window.fetch` 记录的非 GET 请求为空**（`VERDICT OK`），截图 `.tmp-out/editor-draft-dark.png`。`frontend/scripts/screenshot-editor.mjs <taskId>` 用于人工核对浮层落点与面板形态。
+**验证**：`tsc` 0、`check:colors` 0、`npm test` 15/15、`build` 8.26 s、部署后 `e2e` 20/20；三个无头脚本：
+
+| 脚本 | 断言 |
+| --- | --- |
+| `frontend/scripts/verify-draft-drag.mjs <taskId>` | 改类别后只出现草稿态（`未保存`、`保存修改（生成 v2）`），**非 GET 请求为空** |
+| `frontend/scripts/verify-vertex-draft.mjs <taskId>` | 拖顶点后 `边界 已调整` 立即出现、保存可点、无写请求；放弃后回到干净态（`VERDICT OK`） |
+| `frontend/scripts/verify-batch-draft.mjs <taskId>` | 带草稿点「批量编辑」→ 草稿被放弃、toast 提示、无写请求（`VERDICT OK`） |
+
+截图：`.tmp-out/editor-draft-dark.png`、`editor-vertex-draft-dark.png`、`editor-batch-draft-dark.png`；`frontend/scripts/screenshot-editor.mjs <taskId>` 用于人工核对浮层落点与面板形态。
 
 ### 14.4 地图编辑页为什么**不**套页面骨架
 

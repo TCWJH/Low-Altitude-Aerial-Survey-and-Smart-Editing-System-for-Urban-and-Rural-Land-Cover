@@ -47,22 +47,34 @@ export function DeliveryCenterPage() {
       </div>
     );
   } else if (!filtered.length) {
+    // 区分"库里就没有成果"和"筛选筛没了"：前者说清楚怎么才会出现，后者给一键清除。
+    const noData = available.length === 0;
     content = (
       <EmptyState
         icon={<Inbox className="h-6 w-6" />}
-        title="没有匹配的调查成果"
-        description="当前筛选条件下没有可交付的成果。清除筛选可查看全部调查任务。"
+        title={noData ? '还没有可交付的调查成果' : '没有匹配的调查成果'}
+        description={
+          noData
+            ? '任务在完成推理、产生至少一个版本后才会出现在这里；已通过审核的成果可以直接下载。'
+            : '当前筛选条件下没有可交付的成果。清除筛选可查看全部调查任务。'
+        }
         action={
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              setSearch('');
-              setApprovedOnly(false);
-            }}
-          >
-            清除筛选
-          </Button>
+          noData ? (
+            <Button variant="secondary" size="sm" onClick={() => void tasks.refetch()}>
+              刷新
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setSearch('');
+                setApprovedOnly(false);
+              }}
+            >
+              清除筛选
+            </Button>
+          )
         }
       />
     );

@@ -69,6 +69,8 @@ export function CommandPalette() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        // 弹窗里按 Ctrl+K 不打开命令面板：两个浮层叠在一起时焦点陷阱会互相抢焦点。
+        if (document.querySelector('[aria-modal="true"]')) return;
         event.preventDefault();
         setOpen((prev) => !prev);
       }

@@ -18,6 +18,17 @@ const SHOTS = [
   { path: '/deliveries', user: 'surveyor1', pass: '123456', name: 'page-deliveries-light', theme: 'light' },
   { path: '/maps', user: 'surveyor1', pass: '123456', name: 'page-maps-dark' },
   { path: '/maps', user: 'surveyor1', pass: '123456', name: 'page-maps-light', theme: 'light' },
+  // 统计页用来验证 chartTheme 的 watchTheme 桥：先浅色截一张，再原地切到暗色截一张，
+  // 两张图的柱/环/网格应该是不同配色（证明主题切换时 echarts 会重绘）。
+  { path: '/stats', user: 'surveyor1', pass: '123456', name: 'page-stats-light', theme: 'light' },
+  {
+    path: '/stats',
+    user: 'surveyor1',
+    pass: '123456',
+    name: 'page-stats-dark-after-toggle',
+    theme: 'light',
+    toggleClass: 'dark',
+  },
 ];
 
 mkdirSync(OUT, { recursive: true });
@@ -123,6 +134,16 @@ try {
       current = key;
     }
     await navigate(item.path, 3400);
+    if (item.toggleClass) {
+      // 只切 documentElement 的 class：CSS 变量与 chartTheme 的 MutationObserver 都应立即响应。
+      const applied = await evaluate(`(() => {
+        document.documentElement.classList.add('${item.toggleClass}');
+        document.documentElement.style.colorScheme = '${item.toggleClass}';
+        return document.documentElement.classList.contains('${item.toggleClass}');
+      })()`);
+      if (!applied) throw new Error(`toggle ${item.toggleClass} failed on ${item.path}`);
+      await sleep(1200);
+    }
     await shot(item.name);
   }
 } catch (error) {

@@ -500,32 +500,52 @@ function GeomanVectorController({
       featureByIdRef.current.set(feature.id, feature);
 
       // 顶点编辑 / 拖拽只产出"草稿"：Geoman 的 pm:edit 会在拖动过程中反复触发，
-      // 但这里既不请求也不升版本，只做 300ms 防抖后把最新几何交给页面草稿。
+      // 但这里既不请求也不升版本，只把最新几何交给页面草稿。
       // 版本由页面在用户点「保存修改」时一次生成（几何 + 类别 + 原因同一个事务）。
-      const bindGeometryDraft = (cause: GeometryDraftCause) => {
+      //
+      // pm:edit 用 300ms 防抖，避免拖动过程里每帧都 setState 重渲染整页；
+      // 拖动结束类事件（pm:vertexdragend / pm:markerdragend / pm:dragend）必须**立即**落草稿，
+      // 否则用户拖完马上点「保存修改」，会读到 300ms 前的旧几何（保存按钮看似没保存边界）。
+      const emitGeometryDraft = (cause: GeometryDraftCause) => {
+        try {
+          const newGeom = leafletLatLngsToGeoJSON(layer.getLatLngs());
+          const check = validatePolygonGeometry(newGeom);
+          if (!check.valid) {
+            callbacksRef.current.onInvalidGeometry(check.reason ?? '顶点编辑导致几何非法');
+            return;
+          }
+          callbacksRef.current.onGeometryDraft(feature, newGeom, cause);
+        } catch (err) {
+          callbacksRef.current.onInvalidGeometry(
+            err instanceof Error ? err.message : '无法解析编辑后的几何',
+          );
+        }
+      };
+
+      const bindGeometryDraft = (cause: GeometryDraftCause, immediate = false) => {
         const timers = geometryDraftTimersRef.current;
         const previous = timers.get(feature.id);
         if (previous) window.clearTimeout(previous);
+        if (immediate) {
+          timers.delete(feature.id);
+          emitGeometryDraft(cause);
+          return;
+        }
         const timer = window.setTimeout(() => {
           timers.delete(feature.id);
-          try {
-            const newGeom = leafletLatLngsToGeoJSON(layer.getLatLngs());
-            const check = validatePolygonGeometry(newGeom);
-            if (!check.valid) {
-              callbacksRef.current.onInvalidGeometry(check.reason ?? '顶点编辑导致几何非法');
-              return;
-            }
-            callbacksRef.current.onGeometryDraft(feature, newGeom, cause);
-          } catch (err) {
-            callbacksRef.current.onInvalidGeometry(
-              err instanceof Error ? err.message : '无法解析编辑后的几何',
-            );
-          }
+          emitGeometryDraft(cause);
         }, 300);
         timers.set(feature.id, timer);
       };
       layer.on('pm:edit', () => bindGeometryDraft('vertex'));
-      layer.on('pm:dragend', () => bindGeometryDraft('drag'));
+      layer.on('pm:dragend', () => bindGeometryDraft('drag', true));
+      layer.on('pm:update', () => bindGeometryDraft('vertex', true));
+      // Geoman 3.x：拖顶点手柄结束时只发 pm:markerdragend（不同版本里还有 pm:vertexdragend）；
+      // 点边中点新增顶点 / 删除顶点分别是 pm:vertexadded / pm:vertexremoved。
+      layer.on('pm:markerdragend', () => bindGeometryDraft('vertex', true));
+      layer.on('pm:vertexdragend', () => bindGeometryDraft('vertex', true));
+      layer.on('pm:vertexadded', () => bindGeometryDraft('vertex', true));
+      layer.on('pm:vertexremoved', () => bindGeometryDraft('vertex', true));
     }
   }, [features, isDark]);
 

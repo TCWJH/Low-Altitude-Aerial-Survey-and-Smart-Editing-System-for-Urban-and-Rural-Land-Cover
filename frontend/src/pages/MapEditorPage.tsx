@@ -388,7 +388,12 @@ export function MapEditorPage() {
       if (!anchor) return;
       const href = anchor.getAttribute('href') ?? '';
       if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
-      if (window.confirm('还有未确认的批量选择或正在编辑的图斑，离开后不会保留，确定离开？')) return;
+      if (
+        window.confirm(
+          '还有未保存的修改、未确认的批量选择或正在编辑的图斑，离开后不会保留，确定离开？',
+        )
+      )
+        return;
       event.preventDefault();
       event.stopPropagation();
     };
@@ -644,6 +649,12 @@ export function MapEditorPage() {
   };
 
   const enterBatchMode = () => {
+    // 草稿和批量是两条独立的写入路径：带着未保存的草稿进批量，
+    // 批量提交后画布已被服务端数据刷新，草稿里的旧几何/旧类别再保存一次就会把批量结果覆盖掉。
+    if (draftDirty) {
+      discardDraft();
+      pushToast('info', '已放弃未保存的修改', '批量编辑会整批写库，先放弃草稿避免覆盖批量结果');
+    }
     // 绘制/擦除模式会和点选抢事件，进入批量时强制回到选择工具
     setToolMode('select');
     setSelectedId(null);
@@ -673,6 +684,11 @@ export function MapEditorPage() {
       }),
     onSuccess: (res, vars) => {
       setConflictMessage(null);
+      // 批量写库后服务端状态整体前移，本地草稿立即作废，否则后续「保存修改」会把旧值写回去
+      setDraftGeometry(null);
+      setDraftGeometryCause(null);
+      setDraftReason('');
+      setDraftClassId(selectedFeature?.properties.class_id ?? draftClassId);
       // 后端返回的版本立即成为后续单条/批量写操作的 base_version，不能等 query 刷新
       setLastBatch({
         action: vars.action,
@@ -2260,6 +2276,7 @@ export function MapEditorPage() {
                                 <button
                                   key={cls.class_id}
                                   type="button"
+                                  aria-pressed={active}
                                   onClick={() => setDraftClassId(cls.class_id)}
                                   className={`flex items-center gap-2 px-2.5 py-1.5 rounded border text-left transition-colors cursor-pointer ${
                                     active
