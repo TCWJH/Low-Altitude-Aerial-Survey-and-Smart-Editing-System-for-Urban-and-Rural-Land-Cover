@@ -27,6 +27,8 @@ export interface EditorModifyCardProps {
   vertexCount: number;
   vertexEditEnabled: boolean;
   vertexEditThreshold: number;
+  /** 缩远时列表加载的是抽稀几何，此时不允许改顶点 */
+  geometryLocked: boolean;
   onSelectClass: (classId: ClassId) => void;
   onReasonChange: (reason: string) => void;
   onToggleVertexEdit: () => void;
@@ -58,6 +60,7 @@ export function EditorModifyCard({
   vertexCount,
   vertexEditEnabled,
   vertexEditThreshold,
+  geometryLocked,
   onSelectClass,
   onReasonChange,
   onToggleVertexEdit,
@@ -77,8 +80,9 @@ export function EditorModifyCard({
     ? LAND_COVER_MAP[selectedFeature.properties.class_id].label
     : '';
   const toLabel = LAND_COVER_MAP[draftClassId].label;
-  const vertexHint =
-    vertexCount > vertexEditThreshold && !vertexEditEnabled
+  const vertexHint = geometryLocked
+    ? '抽稀视图下不可编辑，请放大到 15 级以上'
+    : vertexCount > vertexEditThreshold && !vertexEditEnabled
       ? '顶点较多，已默认关闭以保证流畅'
       : vertexEditEnabled
         ? '拖动白色手柄调整边界（改动先存草稿）'
@@ -121,6 +125,8 @@ export function EditorModifyCard({
           size="xs"
           variant={vertexEditEnabled ? 'secondary' : 'primary'}
           aria-pressed={vertexEditEnabled}
+          disabled={geometryLocked}
+          title={geometryLocked ? '缩远时加载的是抽稀轮廓，放大到 15 级以上才能改顶点' : undefined}
           onClick={onToggleVertexEdit}
           className="shrink-0"
         >

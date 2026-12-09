@@ -60,8 +60,8 @@ export function AdminSettingsPage() {
         </h1>
         <p className="text-xs text-ink-3 mt-0.5">
           {isEn
-            ? 'Assign surveyor, reviewer, and administrator responsibilities across the team (Contract §4.8 GET /users & PATCH /users/{id}).'
-            : '维护外业调查员、独立审核员与管理员角色边界及账号启停状态（对接契约 §4.8 GET /users 与 PATCH /users/{id}）。'}
+            ? 'Assign surveyor, reviewer, and administrator responsibilities across the team, and suspend accounts that should no longer sign in.'
+            : '维护外业调查员、独立审核员与管理员的角色边界和账号启停；停用后该账号不能再登录，但历史记录保留。'}
         </p>
       </div>
 

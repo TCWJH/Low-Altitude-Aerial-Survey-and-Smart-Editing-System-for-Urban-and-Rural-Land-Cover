@@ -278,6 +278,11 @@ function GeomanVectorController({
     onInvalidGeometry,
   };
 
+  // 图层只重建一次（依赖 features），但点击行为必须跟着"当前工具/能否编辑"走：
+  // 否则切到橡皮后不移动视角就点不出删除（闭包捕获的是建图层时的旧值）。
+  const interactionRef = useRef({ canEdit, toolMode });
+  interactionRef.current = { canEdit, toolMode };
+
   // Configure Geoman global options once & bind map events
   useEffect(() => {
     const group = L.featureGroup().addTo(map);
@@ -488,7 +493,8 @@ function GeomanVectorController({
       });
       layer.on('click', (e: L.LeafletMouseEvent) => {
         L.DomEvent.stopPropagation(e);
-        if (canEdit && toolMode === 'erase') {
+        const { canEdit: editable, toolMode: mode } = interactionRef.current;
+        if (editable && mode === 'erase') {
           callbacksRef.current.onEraseFeature(feature);
           return;
         }

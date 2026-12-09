@@ -63,7 +63,7 @@ BEGIN
             ELSE
                 RAISE EXCEPTION 'GEOMETRY_INVALID';
             END IF;
-            IF ST_IsEmpty(v_geom) OR NOT ST_IsValid(v_geom) THEN
+            IF v_geom IS NULL OR ST_IsEmpty(v_geom) OR NOT ST_IsValid(v_geom) THEN
                 RAISE EXCEPTION 'GEOMETRY_INVALID';
             END IF;
 

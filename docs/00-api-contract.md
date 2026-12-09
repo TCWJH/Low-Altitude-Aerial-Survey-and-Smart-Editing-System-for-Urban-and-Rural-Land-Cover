@@ -416,8 +416,11 @@ Query：`page`、`page_size`、`status`（可多选，逗号分隔）、`keyword
 
 #### 9. `DELETE /tasks/{id}` — 删除任务（P1）
 
-级联删除影像文件、推理记录、多边形和版本。只有 owner 或 admin 可以删；`inferring` 状态下返回 409。
-响应 **204** 无 body。
+**软删除**：任务进入回收站（`deleted_at` 置位、任务名让出唯一约束），30 天内可用
+`POST /tasks/{id}/restore` 恢复，到期由 `TrashSweeper` 物理清理影像与图斑。
+`done` 状态不允许删除，只能用 `POST /tasks/{id}/archive` 归档；`inferring` 状态下删除返回 409。
+只有 owner 或 admin 可以删。
+响应 **204** 无 body。相关端点：`GET /tasks/trash`、`POST /tasks/{id}/restore|archive|unarchive`。
 
 #### 10. `POST /tasks/{id}/submit` — 提交审核 [扩展]（P0）
 

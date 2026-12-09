@@ -36,7 +36,6 @@ import java.sql.Statement;
 public class DbInitializer implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DbInitializer.class);
-    private static final String[] SCRIPTS = {"db/01-tables.sql", "db/02-procedures.sql"};
 
     private final DataSource dataSource;
     private final JdbcTemplate jdbc;
@@ -49,10 +48,11 @@ public class DbInitializer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         if (!schemaReady()) {
-            for (String script : SCRIPTS) {
-                runScript(script);
-            }
+            runScript("db/01-tables.sql");
         }
+        // 02 是 CREATE OR REPLACE，每次启动都重放：否则存储过程的修复永远到不了已有库
+        // （只建表一次、过程只跑一次的写法，会让"修好 sp_commit_version"这类上线无效）。
+        runScript("db/02-procedures.sql");
         runScript("db/03-survey-areas.sql");
         runScript("db/04-notifications.sql");
         runScript("db/05-review-issues.sql");
@@ -60,9 +60,10 @@ public class DbInitializer implements ApplicationRunner {
         runScript("db/07-monitoring.sql");
         runScript("db/08-field-dispatch.sql");
         runScript("db/09-hardening.sql");
-            runScript("db/10-analysis.sql");
+        runScript("db/10-analysis.sql");
         runScript("db/11-radiometry.sql");
         runScript("db/12-quality-gate.sql");
+        runScript("db/13-perf-indexes.sql");
     }
 
     private boolean schemaReady() {

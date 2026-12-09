@@ -63,6 +63,8 @@ public class ImageController {
             @PathVariable UUID taskId,
             @jakarta.validation.Valid @RequestBody com.lailcs.dto.ImageDtos.HarmonizeIn input) throws IOException {
         TaskState.ensureAction(tasks.getForEdit(principal, taskId, true), "upload");
+        // 参考期也必须可见：否则可以用别人的任务做辐射基准，等于跨任务读他人影像。
+        tasks.getForView(principal, input.referenceTaskId());
         return images.harmonize(taskId, input.referenceTaskId(), input.method());
     }
 

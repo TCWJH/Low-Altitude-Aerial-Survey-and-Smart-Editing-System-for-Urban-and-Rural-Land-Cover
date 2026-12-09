@@ -7,6 +7,7 @@ import { buildingsApi } from '../api/buildings';
 import { fieldwork, type FieldCategory, type FieldCheck, type FieldDraft, type FieldStatus } from '../api/fieldwork';
 import { imagesApi, USE_MOCK } from '../api/endpoints';
 import { SurveyMap } from '../components/SurveyMap';
+import { EmptyState } from '../components/ui/EmptyState';
 import { useAuthStore } from '../stores/authStore';
 import type { Task } from '../types/api';
 import { makeBuildingFieldDraft } from '../utils/buildingFieldDraft';
@@ -367,6 +368,11 @@ export function FieldChecksPage() {
       </label>
       {query.error && <p role="alert">{query.error.message}</p>}
     </section>}
+    {!mine && !task && <EmptyState
+      icon={<ClipboardList className="h-5 w-5" />}
+      title="先选择一个任务"
+      description="外业巡查按任务组织：选任务后可以在地图上标记耕地、水域、建设用地的核查点，并分派调查员跟踪截止日。也可以切到「分派给我」查看别人分来的巡查。"
+    />}
     {!USE_MOCK && !mine && draftRequested && query.isSuccess && <div className={`${panel} flex flex-wrap items-center justify-between gap-2 text-sm`}>
       {loadingDraft ? <p role="status">正在读取建筑核查草稿…</p>
         : sourceReady && buildingDraft.isError ? <p role="alert" className="text-danger">

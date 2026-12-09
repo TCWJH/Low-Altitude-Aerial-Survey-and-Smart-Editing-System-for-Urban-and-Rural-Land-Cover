@@ -93,7 +93,17 @@ apiClient.interceptors.response.use(
     const accessToken = getStoredAccessToken();
     if (status === 401 && accessToken && error.config && !error.config.url?.includes('/auth/') &&
         error.config.headers.Authorization === `Bearer ${accessToken}`) {
+      // 只清 token 不够：authStore 里还有 user，页面会停在"有头像、没凭据"的空壳，
+      // 每个查询都 401 但菜单照常可点。清掉后回登录页，由用户重新登录。
       clearStoredTokens();
+      try {
+        sessionStorage.removeItem('lai_lcs_session_user');
+      } catch {
+        // Ignore
+      }
+      if (!window.location.pathname.startsWith('/login')) {
+        window.location.replace('/login');
+      }
     }
 
     const payload: ApiErrorPayload =

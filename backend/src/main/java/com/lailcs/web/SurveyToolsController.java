@@ -76,7 +76,13 @@ public class SurveyToolsController {
             throw new ApiException(409, "SCOPE_CONFLICT", "调查范围已更新，请重新载入后再保存", null);
         }
         var geometry = polygons.validate(input.geometry());
-        areas.insert(taskId, revision + 1, new WKTWriter(2).write(geometry), principal.id());
+        try {
+            areas.insert(taskId, revision + 1, new WKTWriter(2).write(geometry), principal.id());
+        } catch (org.springframework.dao.DuplicateKeyException race) {
+            // 两个调查员同时保存：都读到 revision N，都插 N+1，唯一键只放行一个。
+            // 不接住就是 500；接住转成和 baseRevision 过期一样的 409，前端本来就会提示重载。
+            throw new ApiException(409, "SCOPE_CONFLICT", "调查范围刚被其他人更新，请重新载入后再保存", null);
+        }
         return areas.latest(taskId);
     }
 

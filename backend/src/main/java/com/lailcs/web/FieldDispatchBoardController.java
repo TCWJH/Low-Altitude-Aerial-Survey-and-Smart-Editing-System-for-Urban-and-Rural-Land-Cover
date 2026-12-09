@@ -53,6 +53,7 @@ public class FieldDispatchBoardController {
                     JOIN tasks t ON t.id = f.task_id
                     LEFT JOIN users a ON a.id = f.assignee_id
                     WHERE f.due_date BETWEEN ? AND ?
+          AND t.deleted_at IS NULL
                         OR (f.status = 'pending' AND (f.due_date < ? OR f.due_date IS NULL))
                 )
                 SELECT id, task_id, task_name, title, category, priority, status, revision,

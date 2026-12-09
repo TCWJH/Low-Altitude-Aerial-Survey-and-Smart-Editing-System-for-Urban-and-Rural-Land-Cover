@@ -6,8 +6,8 @@
 
 | 层次 | 工具 | 数量 | 覆盖对象 |
 | --- | --- | --- | --- |
-| 后端单元测试 | JUnit 5（Maven surefire） | 38 | 状态机、JWT、契约常量、几何校验与导出格式 |
-| 后端接口级集成测试 | `@SpringBootTest(RANDOM_PORT)` + Testcontainers 同款真实 PG/Redis | 72 | 认证、任务、上传、版本、统计、导出、WebSocket、PDF、错误处理 |
+| 后端单元测试 | JUnit 5（Maven surefire） | 43 | 状态机、JWT、契约常量、几何校验与导出格式、影像分辨率解析 |
+| 后端接口级集成测试 | `@SpringBootTest(RANDOM_PORT)` + 真实 PG/Redis（库 `lailcs_it`） | 92 | 认证、任务、上传、版本、统计、导出、WebSocket、PDF、错误处理、加固、辐射归一化、质量门、变化证据 |
 | 前端单元测试 | Vitest | 15 | 坐标换序（接口 `[lng,lat]` ↔ Leaflet `[lat,lng]`）、几何预校验、版本差异比较 |
 | 端到端验收 | Node 脚本 `tests/e2e-acceptance.mjs` | 20 步 | 契约 §7 闭环 + 本轮新增模块（通知、审核问题、外业） |
 | 数据库冒烟 | `db/smoke.sql` | 12 组断言 | 存储过程版本语义、乐观锁、统计 7 行补零 |
@@ -26,7 +26,7 @@ BUILD SUCCESS
 | 测试类 | 条数 | 关注点 |
 | --- | --- | --- |
 | `AuthIT` | 9 | 双 token、`expires_in=86400`、错误码统一、停用账号 |
-| `TaskIT` | 12 | 任务名全局唯一、可见性（surveyor 404 / reviewer 全量）、分页过滤、submit 不改版本号 |
+| `TaskIT` | 13 | 任务名全局唯一、可见性（surveyor 404 / reviewer 全量）、分页过滤、submit 不改版本号 |
 | `UploadIT` | 7 | 部分成功 `failed[]`、`?token=` 预览、删光回 pending、无影像启动推理 409 |
 | `VersionIT` | 16 | 快照历史、`base_version` 乐观锁 409、类别 0/8/9 拦截、回退产生新版本、几何+类别一次提交只升一个版本 |
 | `ProgressWsIT` | 3 | WS 首帧完整 Progress、无 token 4401、越权 4404 |
@@ -36,11 +36,11 @@ BUILD SUCCESS
 | `ChangeEvidenceIT` | 2 | 影像差分证据：同图两期支持度≈0、无变化片仍返回 `evidence` 节点 |
 | `QualityGateIT` | 3 | 质量门四条规则落库且不阻断、重跑幂等、非参与人 404 |
 | `HardeningIT` | 11 | 软删除进回收站/恢复、done 只归档、重复上传 `IMAGE_DUPLICATE`、批量单版本、审计日志、统计覆盖度、图斑简化+分页 |
-| 其余 IT（通知/审核问题/外业/建筑提取等） | 15 | 本轮合并的新模块 |
+| 其余 IT（变化置信度/调查工具/交付预检/测试影像生成） | 8 | `ChangeConfidenceIT` 4 + `SurveyToolsIT` 2 + `DeliveryPreflightIT` 1 + `MakeTifTest` 1 |
 | `TaskStateTest` | 11 | 状态机合法/非法迁移、操作窗口 |
 | `JwtServiceTest` | 6 | 往返、类型错、异地密钥、短密钥拒绝启动 |
 | `ContractConstantsTest` | 9 | 存储过程错误码映射、BCrypt12、7 类枚举、亩换算 |
-| `GeometryAndExportTest` | 12 | 几何校验、GeoJSON/Shapefile/KML 细节、RFC5987 文件名 |
+| `GeometryAndExportTest` | 14 | 几何校验、GeoJSON/Shapefile/KML 细节、RFC5987 文件名 |
 
 > 注意：surefire 显式包含 `**/*IT.java`，否则 `mvn test` 会“看着全绿、其实接口用例一条没跑”。
 
@@ -202,13 +202,16 @@ Tests       15 passed (15)
 结果级 `evidence = {threshold: 0.25, method: "pixel_diff", sampled_patches: 15, supported_patches: 3,
 unsupported_patches: 12, supported_area_m2: 154510.18, unsupported_area_m2: 5665.57}`。
 
-阈值敏感性（同一批 15 片、共 160,176 m²）：
+阈值敏感性（同一批 15 片、共 160,176 m²）。下表是**离线探针**（Python、固定 RNG、每片 1,500 点）算出的；
+服务端实现换了抽样序列，同口径复跑 0.25 得到 **3 / 15**（逐片表里过线的是 0.508、0.701、0.260 三片），
+差异只来自抽样点不同，不改变结论方向：
 
 | 阈值 | 保留片数 | 保留面积 m² |
 | --- | --- | --- |
 | 0.15 | 10 / 15 | 157,329 |
 | 0.20 | 8 / 15 | 156,427 |
-| **0.25（默认）** | **5 / 15** | **155,652** |
+| 0.25（默认，离线探针） | 5 / 15 | 155,652 |
+| 0.25（服务端实测） | 3 / 15 | 154,510 |
 | 0.30 | 3 / 15 | 154,510 |
 | 0.40 | 0 / 15 | 0 |
 
@@ -324,7 +327,10 @@ coverage_ratio: 0.2301, weighted_confidence: 0.737}`）：
 ./start.bat -NoOpen
 
 # 2) 后端测试（需要主机能连 localhost:5432 与 localhost:6379；
-#    DB_PASSWORD 必须是 .env 里那一个，库名 lailcs_it 会自动建表）
+#    DB_PASSWORD 必须是 .env 里那一个）
+#    先建测试库（仓库与 compose 都不会自动建它，缺库时 IT 会报库不存在）：
+#    docker exec lailcs-db-1 createdb -U lailcs lailcs_it
+#    表结构与 db/01~13 由 IntegrationTestBase/DbInitializer 在首次运行时建齐
 cd backend; mvn test
 
 # 3) 前端测试
@@ -507,3 +513,43 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 明确**不迁**的三类：地图工具栏（S/B/M/E 是 32px 方形图标按钮）、页签（下划线样式）、类目九宫格与顶点开关（有 `aria-pressed` 选中态，`Button` 没有 pressed 变体）。这三类是"专门的控件"，硬套通用按钮反而要覆写更多样式。
 
 验证：`tsc --noUnusedLocals --noUnusedParameters` 0、`check:colors` 0、`vitest` 15/15、`build` 16.4 s、部署后 `e2e` **20/20**；三个编辑器验证脚本复跑全绿（`verify-vertex-draft` / `verify-batch-draft` / `verify-draft-drag`，均为 `writes=[]`、`VERDICT OK`）；截图 `editor-selected-dark.png`、`p2-archive-cards-dark.png`。
+
+## 15. 全项目审计（2026-12-09）
+
+四路只读审查（后端 / 数据库 / 前端 / 文档）+ 自测基线（`mvn test` 135、`vitest` 15、`e2e` 20、
+`db/smoke.sql`、77 条后端路由与前端 92 处调用逐一核对、数据库 10 项完整性兜底查询）后修掉的问题：
+
+| # | 位置 | 问题 | 修法 |
+| --- | --- | --- | --- |
+| 1 | `components/map/GisMapCanvas.tsx` | 点击处理器闭包捕获旧 `canEdit/toolMode`，切橡皮后点图斑不删 | 新增 `interactionRef` 每次渲染同步，处理器读 ref |
+| 2 | `pages/MapEditorPage.tsx` + `EditorModifyCard` | 缩远抽稀（`simplify=2m`）时编辑/撤销会把抽稀几何写回，顶点被静默删掉 | 抽稀视图禁止草稿/橡皮/删除，卡片按钮禁用并说明原因 |
+| 3 | `stores/undoStore.ts` | 只改类别时撤销也会提交 `before.geometry` | `update` 变体加 `geometryChanged`，仅在真改几何时带 geometry |
+| 4 | `pages/MapEditorPage.tsx` | 保存 409 时清空几何草稿，手工修边丢失 | 失败只 invalidate，保留草稿 |
+| 5 | `api/client.ts` | 401 只清 token 不清 user、不跳登录，留下"有头像没凭据"的空壳 | 清 token + session user 并 `location.replace('/login')` |
+| 6 | `components/CommandPalette.tsx` | 面板打开时按 Ctrl+K 无法关闭 | 开着先关，其它弹窗打开时不抢 |
+| 7 | `repo/ReviewIssueRepository.java` | JOIN 用 `p.id = i.feature_id`（行主键 vs 业务 ID）且 `(Double)` 强转 `real` 会崩 | 改 `p.feature_id/i.feature_id + task_id + valid_to IS NULL`，用 `Number.doubleValue()` |
+| 8 | `config/DbInitializer.java` | 01/02 只在首次启动跑，存储过程修复到不了已有库 | 02 每次启动重放（`CREATE OR REPLACE`） |
+| 9 | `db/02-procedures.sql` | 几何为 NULL 时 `ST_IsEmpty` 返回 NULL，落到 23502 变 500 | 显式 `v_geom IS NULL OR …` |
+| 10 | `db/09-hardening.sql` | 每次启动 DROP+CREATE 唯一索引（锁表 + 唯一性空窗） | 改 `CREATE UNIQUE INDEX IF NOT EXISTS` |
+| 11 | `db/13-perf-indexes.sql`（新增） | 缺"某任务当前版本"部分索引、审计按用户名/动作前缀查询无索引 | 三个索引 |
+| 12 | `web/OperationsOverviewController`、`FieldDispatchBoardController` | 回收站任务仍计入总览与派工看板 | 查询加 `t.deleted_at IS NULL` |
+| 13 | `web/ImageController.harmonize` | 参考期未做可见性校验，可拿别人的影像当基准 | `tasks.getForView(principal, referenceTaskId)` |
+| 14 | `web/SurveyToolsController` | 并发保存调查范围唯一键冲突 → 500 | 捕获 `DuplicateKeyException` → 409 `SCOPE_CONFLICT` |
+| 15 | `repo/TaskRepository` | status 拼 `{a,b}` 数组字面量，畸形输入 500 | 逐个 `?` 占位 |
+| 16 | `pages/FieldChecksPage.tsx` | 未选任务时整页空白，无指引 | 加 `EmptyState`（选任务 / 切到"分派给我"） |
+| 17 | `pages/AdminSettingsPage.tsx` | 用户界面泄漏契约文字「对接契约 §4.8 GET /users…」 | 换成面向用户的一句话 |
+
+**明确记录、暂不修**（改动面或产品决策超出"检查"范围）：
+
+1. `SeedConfig` 默认种子 `admin/admin123` 且启动日志打印明文口令——关掉会让演示账号消失，需先定部署策略；
+2. 归一化在事务内"先换库再删原图"，中途失败可能出现库指向已删文件——应改为全部成功后再删 + `afterCommit`；
+3. `TrashSweeper` 只回收 `{taskId}/` 目录，推理 geojson 与报告 PDF 落在根目录不回收；
+4. CORS `*` + `allowCredentials(true)`、WS token 放 query——课程环境可接受，生产需收紧；
+5. `/internal/**` 不进审计、内部 token 非常量时间比较；
+6. 前端列表多数写死 `page_size`、影像预览 blob URL 未 `revoke`、部分查询无错误态；
+7. 文档仍有历史遗留：`docs/00-项目说明.md` 与 `docs/00-backend-guide.md` 描述的是早期 Python 实现，`docs/01~05/07/08/10` 是 `## TODO` 空壳。
+
+回归：`mvn test` **135/135**、`npm test` 15/15、`tsc --noUnusedLocals` 0、`check:colors` 0、
+`e2e` 20/20、`verify-vertex-draft` / `verify-batch-draft` 均 `VERDICT OK`、
+迁移重放后 `sp_commit_version` 含 NULL 几何分支、三个新索引均存在。
+

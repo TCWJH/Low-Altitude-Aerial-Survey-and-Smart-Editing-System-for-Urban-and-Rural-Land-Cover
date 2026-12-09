@@ -32,7 +32,7 @@ public class ReviewIssueRepository {
             LEFT JOIN users ru ON ru.id = i.raised_by
             LEFT JOIN users fu ON fu.id = i.fixed_by
             LEFT JOIN users su ON su.id = i.resolved_by
-            LEFT JOIN polygons p ON p.id = i.feature_id AND p.valid_to IS NULL
+            LEFT JOIN polygons p ON p.feature_id = i.feature_id AND p.task_id = i.task_id AND p.valid_to IS NULL
             """;
 
     private static final RowMapper<ReviewIssueRow> MAP = (rs, i) -> new ReviewIssueRow(
@@ -60,9 +60,15 @@ public class ReviewIssueRepository {
             rs.getString("source"),
             rs.getString("severity"),
             rs.getString("rule_code"),
-            (Double) rs.getObject("anchored_confidence"));
+            // polygons.confidence 是 real（JDBC 的 Float），直接 (Double) 强转会 ClassCastException
+            anchoredConfidence(rs));
 
     private final JdbcTemplate jdbc;
+
+    private static Double anchoredConfidence(java.sql.ResultSet rs) throws java.sql.SQLException {
+        Number value = (Number) rs.getObject("anchored_confidence");
+        return value == null ? null : value.doubleValue();
+    }
 
     public ReviewIssueRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;

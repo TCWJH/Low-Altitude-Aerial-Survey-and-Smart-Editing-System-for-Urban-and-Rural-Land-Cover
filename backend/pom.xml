@@ -196,6 +196,7 @@
                         <include>10-analysis.sql</include>
                   <include>11-radiometry.sql</include>
                     <include>12-quality-gate.sql</include>
+                    <include>13-perf-indexes.sql</include>
                 </includes>
             </resource>
         </resources>

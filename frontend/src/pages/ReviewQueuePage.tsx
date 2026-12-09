@@ -6,7 +6,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
-  FileSearch,
   MessageSquareWarning,
   Search,
   XCircle,

@@ -22,6 +22,8 @@ export type UndoOperation =
       label: string;
       before: PolygonSnapshot;
       after: PolygonSnapshot;
+      /** 这次修改是否包含几何：只改类别时回滚不能再把几何写一遍（缩远时是抽稀轮廓） */
+      geometryChanged?: boolean;
     }
   | {
       type: 'delete';

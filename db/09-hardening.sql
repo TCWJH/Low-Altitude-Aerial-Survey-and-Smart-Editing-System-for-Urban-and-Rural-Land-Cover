@@ -21,8 +21,9 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS archived_by   uuid REFERENCES users(i
 
 -- 任务名唯一性只对“未删除”的任务生效：否则回收站里的任务会永久占用名字
 ALTER TABLE tasks DROP CONSTRAINT IF EXISTS tasks_name_key;
-DROP INDEX IF EXISTS uq_tasks_name_active;
-CREATE UNIQUE INDEX uq_tasks_name_active ON tasks(name) WHERE deleted_at IS NULL;
+-- 注意：09 现在每次启动都会重放（见 DbInitializer），所以这里必须幂等：
+-- 不要再 DROP + CREATE，否则每次重启都重建一遍唯一索引（锁表 + 留出唯一性空窗）。
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_name_active ON tasks(name) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_tasks_deleted  ON tasks(deleted_at)  WHERE deleted_at  IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_tasks_archived ON tasks(archived_at) WHERE archived_at IS NOT NULL;
 
@@ -60,8 +61,7 @@ CREATE TRIGGER trg_users_username_sync
 
 -- ------------------------------------------------------------------ 3) 去重
 ALTER TABLE images ADD COLUMN IF NOT EXISTS sha256 char(64);
-DROP INDEX IF EXISTS uq_images_task_sha;
-CREATE UNIQUE INDEX uq_images_task_sha ON images(task_id, sha256) WHERE sha256 IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_images_task_sha ON images(task_id, sha256) WHERE sha256 IS NOT NULL;
 
 -- -------------------------------------------------------------- 4) 审计日志
 CREATE TABLE IF NOT EXISTS audit_logs (

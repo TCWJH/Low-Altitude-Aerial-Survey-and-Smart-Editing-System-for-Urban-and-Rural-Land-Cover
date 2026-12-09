@@ -111,8 +111,10 @@ public class TaskRepository {
             args.add(ownerId.toString());
         }
         if (statuses != null && !statuses.isEmpty()) {
-            sb.append(" AND status = ANY(?::text[])");
-            args.add("{" + String.join(",", statuses) + "}");
+            // 逐个占位，不再把状态拼进 "{a,b}" 字面量：状态里带逗号/花括号时
+            // 旧写法会让 PostgreSQL 在解析数组时报错，变成 500。
+            sb.append(" AND status IN (").append(String.join(",", statuses.stream().map(s -> "?").toList())).append(")");
+            args.addAll(statuses);
         }
         if (keyword != null && !keyword.isBlank()) {
             sb.append(" AND (name ILIKE ? OR description ILIKE ? OR assignee ILIKE ?)");

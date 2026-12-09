@@ -66,7 +66,8 @@ public class OperationsOverviewController {
                                count(*) FILTER (WHERE due_date < ?) AS overdue_checks
                         FROM field_checks WHERE task_id = t.id AND status = 'pending'
                     ) field ON true
-                    WHERE ? OR t.owner_id = ? OR t.assignee = ?
+                    WHERE t.deleted_at IS NULL
+                      AND (? OR t.owner_id = ? OR t.assignee = ?)
                 )
                 SELECT * FROM work
                 ORDER BY overdue DESC, overdue_checks DESC, (blocking_issues > 0) DESC, awaiting_review DESC,

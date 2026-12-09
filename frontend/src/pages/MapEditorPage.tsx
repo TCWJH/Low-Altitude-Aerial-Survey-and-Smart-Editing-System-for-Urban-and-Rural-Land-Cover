@@ -335,7 +335,6 @@ export function MapEditorPage() {
     selectClass: setDraftClassId,
     setReason: setDraftReason,
     applyGeometry: applyDraftGeometry,
-    clearGeometry: clearDraftGeometry,
   } = draft;
   const draftDirty = draft.dirty;
 
@@ -513,6 +512,7 @@ export function MapEditorPage() {
       pushUndo(taskId, {
         type: 'update',
         label: vars.label,
+        geometryChanged: Boolean(vars.geometry),
         before: {
           id: vars.before.id,
           class_id: vars.before.properties.class_id,
@@ -531,9 +531,8 @@ export function MapEditorPage() {
     },
     onError: (err) => {
       handleWriteError(err);
-      // 保存失败（多为 409 版本冲突）：丢掉几何草稿、重新拉一次，
-      // 让画布回到服务端的真实状态，避免"看起来改了其实没写进去"。
-      clearDraftGeometry();
+      // 保存失败不丢草稿：409 冲突时用户刚拖好的顶点还在，重新拉一次数据后可直接重试。
+      // 之前这里清了几何草稿，同事并发提交一次就把手工修边全吃掉。
       invalidateTaskWorkspace();
     },
   });
@@ -802,7 +801,8 @@ export function MapEditorPage() {
         const res = await polygonsApi.update(op.before.id, {
           base_version: baseVersion,
           class_id: op.before.class_id,
-          geometry: op.before.geometry,
+          // 只改类别的那次修改，回滚时只写类别：几何可能来自抽稀视图，绝不能写回。
+          geometry: op.geometryChanged ? op.before.geometry : undefined,
           reason: `撤销：${op.label}`,
         });
         nextVersion = res.version;
@@ -866,7 +866,7 @@ export function MapEditorPage() {
         const res = await polygonsApi.update(op.after.id, {
           base_version: baseVersion,
           class_id: op.after.class_id,
-          geometry: op.after.geometry,
+          geometry: op.geometryChanged ? op.after.geometry : undefined,
           reason: `重做：${op.label}`,
         });
         nextVersion = res.version;
@@ -1602,6 +1602,17 @@ export function MapEditorPage() {
               onDrawComplete={(geom) => setPendingDrawGeom(geom)}
               onGeometryDraft={(feature, geometry, cause) => {
                 // 只记草稿：不请求、不升版本。真正写库在右侧「保存修改」。
+                // 缩远时列表拉的是 2 m 抽稀几何（polygonSimplify>0），此时改顶点、
+                // 或把这份几何写回服务端，都会把抽稀后的轮廓当成成果——直接拦住。
+                if (polygonSimplify > 0) {
+                  pushToast(
+                    'warning',
+                    '当前为抽稀视图，不能编辑顶点',
+                    '请放大到 15 级以上再改边界：缩远时加载的是简化轮廓，写回会丢精度',
+                  );
+                  invalidateTaskWorkspace();
+                  return;
+                }
                 if (draftDirty && feature.id !== selectedId) {
                   pushToast('warning', '另一个图斑有未保存的修改', '请先保存或放弃，再编辑这个图斑');
                   return;
@@ -1614,6 +1625,14 @@ export function MapEditorPage() {
                 }
               }}
               onEraseFeature={(feature) => {
+                if (polygonSimplify > 0) {
+                  pushToast(
+                    'warning',
+                    '当前为抽稀视图，暂不能删除',
+                    '删除后撤销需要完整轮廓，请放大到 15 级以上再删',
+                  );
+                  return;
+                }
                 deletePolygonMutation.mutate({
                   feature,
                   reason: '橡皮工具删除误判多边形',
@@ -1951,12 +1970,21 @@ export function MapEditorPage() {
                       }}
                       onSave={saveDraft}
                       onDiscard={discardDraft}
-                      onDelete={() =>
+                      geometryLocked={polygonSimplify > 0}
+                      onDelete={() => {
+                        if (polygonSimplify > 0) {
+                          pushToast(
+                            'warning',
+                            '当前为抽稀视图，暂不能删除',
+                            '删除后撤销需要完整轮廓，请放大到 15 级以上再删',
+                          );
+                          return;
+                        }
                         deletePolygonMutation.mutate({
                           feature: selectedFeature,
                           reason: draftReason.trim() || '从属性面板删除多边形',
-                        })
-                      }
+                        });
+                      }}
                     />
                   </div>
                 )}
