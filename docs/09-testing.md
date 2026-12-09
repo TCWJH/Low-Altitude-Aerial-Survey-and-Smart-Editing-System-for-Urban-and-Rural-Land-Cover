@@ -489,3 +489,21 @@ python scripts/eval-loveda-miou.py --limit 40 --quantize
 - **共享格式化函数只做截断**，不做时区换算：后端返回的 ISO 串已带本地时区偏移。
 
 验证：`tsc --noUnusedLocals --noUnusedParameters` 0、`check:colors` 0、`vitest` 15/15、`build` 9.96 s、部署后 `e2e` **20/20**；截图 `docs/images/ux/review-workspace-dark.png`、`docs/images/ux/pipeline-gate-dark.png`；面板交互用 CDP 脚本点开「审核问题」页签，确认标题与「提交问题」按钮都在（`PANEL {"header":true,"submit":true}`）。
+
+### 14.6 地图编辑页收口：草稿状态进 hook、左右栏拆组件（P1 收尾 / P2 第一批）
+
+`MapEditorPage.tsx` 从 **2,566 行降到 2,191 行**，拆法是"先把状态收口，再拆视图"，而不是直接搬 JSX：
+
+| 新增 | 职责 |
+| --- | --- |
+| `hooks/useEditorDraft.ts` | 草稿状态（`draftClassId` / `draftReason` / `draftGeometry` / `draftGeometryCause`）、`geometryDirty` / `classDirty` / `dirty`、默认原因 `suggestion` 的自动带出，以及 `selectClass` / `setReason` / `applyGeometry` / `clearGeometry` / `reset` |
+| `components/editor/EditorLayersPanel.tsx` | 左栏 264px：底图与正射、7 类图层显隐与"仅看"、质检筛选、图斑级审核问题 |
+| `components/editor/EditorModifyCard.tsx` | 右栏「修改」卡片：脏徽章与两个胶囊、顶点编辑开关、类目九宫格、原因输入、保存/放弃/删除 |
+
+为什么这样拆：左右栏读写同一份草稿状态，直接拆会把 ~30 个 props 换个文件、耦合不变；状态先进 hook 之后，两个面板都只拿"自己需要的字段 + 回传意图"，页面里只剩组合逻辑。
+
+顺带把 P2（手写 `<button>` → `ui/Button`）做了第一批：成果交付卡片的主/次操作与 GeoJSON/KML 导出、审核队列的「开始审核」。迁移后按钮高度（h-8）、圆角（6px）、hover 与 disabled 由组件统一，不再每处重复 6 个类名。
+
+明确**不迁**的三类：地图工具栏（S/B/M/E 是 32px 方形图标按钮）、页签（下划线样式）、类目九宫格与顶点开关（有 `aria-pressed` 选中态，`Button` 没有 pressed 变体）。这三类是"专门的控件"，硬套通用按钮反而要覆写更多样式。
+
+验证：`tsc --noUnusedLocals --noUnusedParameters` 0、`check:colors` 0、`vitest` 15/15、`build` 16.4 s、部署后 `e2e` **20/20**；三个编辑器验证脚本复跑全绿（`verify-vertex-draft` / `verify-batch-draft` / `verify-draft-drag`，均为 `writes=[]`、`VERDICT OK`）；截图 `editor-selected-dark.png`、`p2-archive-cards-dark.png`。

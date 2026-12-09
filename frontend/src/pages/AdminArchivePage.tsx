@@ -23,6 +23,7 @@ import { CHANGE_TYPE_LABELS, LAND_COVER_MAP } from '../constants/landCover';
 import { useI18n } from '../i18n/translations';
 import { useAuthStore } from '../stores/authStore';
 import { useToastStore } from '../stores/toastStore';
+import { Button } from '../components/ui/Button';
 import { formatBBoxCompact, formatDateTime } from '../utils/format';
 import {
   ApiError,
@@ -307,14 +308,15 @@ export function AdminArchivePage() {
           </p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => navigate('/stats')}
-          className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-medium text-ink bg-surface border border-line-strong hover:bg-subtle rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="shrink-0 whitespace-nowrap"
         >
-          <BarChart3 className="w-3.5 h-3.5" />
+          <BarChart3 className="h-3.5 w-3.5" />
           <span>{isEn ? 'Cross-Area Statistics' : '全局成果面积汇总'}</span>
-        </button>
+        </Button>
       </div>
 
       {/* 4-Column Architectural Summary Strip */}
@@ -586,43 +588,47 @@ export function AdminArchivePage() {
 
                     {/* Right 3 cols: Deliverable Inspection & Export Actions (Zero Edit/Review Actions) */}
                     <div className="lg:col-span-3 flex flex-col gap-2 lg:pl-4 lg:border-l border-line">
-                      <button
-                        type="button"
+                      <Button
+                        variant="primary"
+                        size="sm"
                         onClick={() => navigate(`/archive/${task.id}`)}
-                        className="w-full h-8 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover rounded transition-colors cursor-pointer"
+                        className="w-full"
                       >
                         <MapIcon className="w-3.5 h-3.5" />
                         <span>{isEn ? 'Inspect Final Map' : '查看成品卫星成果图'}</span>
-                      </button>
+                      </Button>
 
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => navigate(`/tasks/${task.id}/stats`)}
-                        className="w-full h-8 px-3 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-ink bg-surface border border-line-strong hover:bg-subtle rounded transition-colors cursor-pointer"
+                        className="w-full"
                       >
                         <BarChart3 className="w-3.5 h-3.5" />
                         <span>{isEn ? 'Area Breakdown & Report' : '查看面积统计报表'}</span>
-                      </button>
+                      </Button>
 
                       <div className="grid grid-cols-2 gap-1.5">
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           disabled={exportingKey === `${task.id}:geojson`}
                           onClick={() => handleExport(task.id, 'geojson')}
-                          className="h-8 px-2 inline-flex items-center justify-center gap-1 text-xs text-ink-2 bg-subtle hover:bg-subtle border border-line rounded transition-colors cursor-pointer"
+                          className="px-2"
                         >
-                          <Download className="w-3 h-3" />
+                          <Download className="h-3 w-3" />
                           <span>GeoJSON</span>
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           disabled={exportingKey === `${task.id}:kml`}
                           onClick={() => handleExport(task.id, 'kml')}
-                          className="h-8 px-2 inline-flex items-center justify-center gap-1 text-xs text-ink-2 bg-subtle hover:bg-subtle border border-line rounded transition-colors cursor-pointer"
+                          className="px-2"
                         >
-                          <Download className="w-3 h-3" />
+                          <Download className="h-3 w-3" />
                           <span>KML</span>
-                        </button>
+                        </Button>
                       </div>
 
                       <button

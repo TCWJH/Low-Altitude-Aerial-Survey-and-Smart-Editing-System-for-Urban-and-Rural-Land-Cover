@@ -15,6 +15,7 @@ import { issuesApi, tasksApi } from '../api/endpoints';
 import { useI18n } from '../i18n/translations';
 import type { Task } from '../types/api';
 import { useAuthStore } from '../stores/authStore';
+import { Button } from '../components/ui/Button';
 import { formatBBoxCompact, formatDateTime } from '../utils/format';
 import {
   ISSUE_CATEGORY_LABELS,
@@ -363,17 +364,17 @@ export function ReviewQueuePage() {
         </div>
 
         {firstUnreviewed && (
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => navigate(`/reviews/${firstUnreviewed.id}`)}
-            className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 text-xs font-medium text-on-accent bg-accent hover:bg-accent-hover rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="shrink-0 whitespace-nowrap"
           >
-            <FileSearch className="w-3.5 h-3.5" />
             <span>
               {t('start_review_queue')} ({counts.unreviewed})
             </span>
             <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         )}
       </div>
 
